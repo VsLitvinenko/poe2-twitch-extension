@@ -1,0 +1,19 @@
+{
+  "name": "poe2-twitch-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Twitch Extension (Overlay) for viewing a Path of Exile 2 character build",
+  "packageManager": "npm@11.21.3",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start:extension": "npm run start --workspace @poe2-twitch/extension",
+    "start:ebs": "npm run dev --workspace @poe2-twitch/ebs",
+    "build": "npm run build --workspace @poe2-twitch/shared && npm run build --workspace @poe2-twitch/ebs && npm run build --workspace @poe2-twitch/extension",
+    "build:extension": "npm run build --workspace @poe2-twitch/extension",
+    "build:ebs": "npm run build --workspace @poe2-twitch/ebs",
+    "build:shared": "npm run build --workspace @poe2-twitch/shared"
+  }
+}
