@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import type { PassivesSummaryDto, PassiveNodeRefDto } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 import { nodeFlagLabel } from '../../core/build-format';
@@ -28,9 +28,6 @@ interface NodeRow {
 export class PassivesTab {
   protected readonly store = inject(BuildStore);
 
-  /** Tree is expanded inside this tab instead of opening a separate overlay. */
-  protected readonly treeExpanded = signal(false);
-
   protected readonly passives = computed(() => this.store.build()?.passives ?? null);
   protected readonly tree = computed(() => this.store.tree());
   protected readonly className = computed(() => this.store.build()?.meta.className ?? '');
@@ -42,7 +39,6 @@ export class PassivesTab {
     return [
       { id: 'keystones', label: 'Keystones', nodes: summary.keystones },
       { id: 'ascendancy', label: 'Ascendancy', nodes: summary.ascendancyNotables },
-      { id: 'notables', label: 'Notables', nodes: summary.notables },
       { id: 'sockets', label: 'Jewel Sockets', nodes: summary.jewelSockets },
     ];
   });
@@ -73,18 +69,8 @@ export class PassivesTab {
     return [
       ...p.summary.keystones,
       ...p.summary.ascendancyNotables,
-      ...p.summary.notables,
       ...p.summary.jewelSockets,
     ];
-  }
-
-  protected toggleTree(): void {
-    this.treeExpanded.update((v) => !v);
-  }
-
-  protected openTree(): void {
-    this.treeExpanded.set(true);
-    this.store.ensureTreeLoaded();
   }
 
   protected retryTree(): void {

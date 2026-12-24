@@ -5,7 +5,6 @@ import type {
   TreeNodeDto,
   TreeNodeFlag,
 } from '@poe2-twitch/shared';
-import { resolveChosenOption } from './passive-options';
 
 export interface Bounds {
   minX: number;
@@ -35,10 +34,6 @@ export interface RenderNode {
   y: number;
   radius: number;
   allocated: boolean;
-  /** Node is drawn as an icon (when zoomed in enough) rather than a plain dot. */
-  iconNode: boolean;
-  /** Raw `.dds` icon path to use: the chosen option's icon for allocated multi-choice nodes. */
-  iconPath: string | null;
 }
 
 export interface TreeScene {
@@ -75,21 +70,6 @@ export function nodeRadius(node: TreeNodeDto): number {
   return 19;
 }
 
-/** Nodes that show an icon when zoomed in, even if not allocated. */
-export function isIconNode(node: TreeNodeDto): boolean {
-  const flags = node.flags;
-  return (
-    flags.includes('keystone') ||
-    flags.includes('notable') ||
-    flags.includes('jewelSocket') ||
-    flags.includes('ascendancyStart') ||
-    flags.includes('classStart') ||
-    flags.includes('multipleChoiceVariant') ||
-    flags.includes('multipleChoice') ||
-    Boolean(node.ascendancyName)
-  );
-}
-
 /**
  * Computes edge geometry using the same rules as PoB's `PassiveTreeClass:BuildConnector`:
  * - an edge with a connection orbit and a matching radius becomes an arc when the nodes are closer than 2r;
@@ -97,7 +77,7 @@ export function isIconNode(node: TreeNodeDto): boolean {
  * - everything else is a straight line.
  * Edges PoB skips (only-image nodes, class starts, cross-ascendancy) are filtered out.
  */
-export function buildScene(tree: TreeDataDto, passives: PassivesDto, className: string): TreeScene {
+export function buildScene(tree: TreeDataDto, passives: PassivesDto): TreeScene {
   const allocated = new Set(passives.allocatedNodeIds);
   const nodesById = new Map<number, TreeNodeDto>();
   for (const node of Object.values(tree.nodes)) {
@@ -190,16 +170,12 @@ export function buildScene(tree: TreeDataDto, passives: PassivesDto, className: 
     const radius = nodeRadius(node);
     if (radius <= 0) continue;
     const isAllocated = allocated.has(node.id);
-    const chosen = isAllocated ? resolveChosenOption(node, passives, className) : null;
-    const iconPath = chosen?.icon ?? node.icon ?? null;
     nodes.push({
       node,
       x: node.x,
       y: node.y,
       radius,
       allocated: isAllocated,
-      iconNode: isAllocated || isIconNode(node),
-      iconPath,
     });
     if (isAllocated) {
       if (node.x < minX) minX = node.x;

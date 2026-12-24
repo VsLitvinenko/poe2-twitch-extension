@@ -5,28 +5,23 @@
         <span class="passives__count">{{ totalAllocated() }}</span>
         <span class="passives__count-label">passive points allocated</span>
       </div>
-      <button class="tree-toggle" type="button" (click)="toggleTree()" [attr.aria-expanded]="treeExpanded()">
-        {{ treeExpanded() ? 'Hide full tree' : 'Open full tree' }}
-      </button>
     </div>
 
-    @if (treeExpanded()) {
-      <section class="tree-section" aria-label="Full passive skill tree">
-        @if (store.tree(); as tree) {
-          <app-passive-tree-view [tree]="tree" [passives]="p" [className]="className()" />
-        } @else if (store.treeError()) {
-          <div class="tree-state tree-state--error">
-            <p>{{ store.treeError() }}</p>
-            <button type="button" (click)="retryTree()">Retry</button>
-          </div>
-        } @else {
-          <div class="tree-state">
-            <span class="spinner" aria-hidden="true"></span>
-            <p>Loading passive tree…</p>
-          </div>
-        }
-      </section>
-    }
+    <section class="tree-section" aria-label="Full passive skill tree">
+      @if (store.tree(); as tree) {
+        <app-passive-tree-view [tree]="tree" [passives]="p" [className]="className()" />
+      } @else if (store.treeError()) {
+        <div class="tree-state tree-state--error">
+          <p>{{ store.treeError() }}</p>
+          <button type="button" (click)="retryTree()">Retry</button>
+        </div>
+      } @else {
+        <div class="tree-state">
+          <span class="spinner" aria-hidden="true"></span>
+          <p>Loading passive tree…</p>
+        </div>
+      }
+    </section>
 
     <div class="passives__sections">
       @for (section of sections(); track section.id) {

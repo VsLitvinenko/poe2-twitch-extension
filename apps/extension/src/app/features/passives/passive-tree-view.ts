@@ -14,7 +14,6 @@ import {
 import type { PassivesDto, TreeDataDto } from '@poe2-twitch/shared';
 import { nodeFlagLabel } from '../../core/build-format';
 import { resolveChosenOption } from './passive-options';
-import { getNodeIcon, setNodeIconListener } from './tree-icons';
 import {
   TAU,
   buildScene,
@@ -67,7 +66,6 @@ interface TooltipView {
 }
 
 const FIT_PADDING = 28;
-const ICON_MIN_RPX = 6;
 const MAX_SCALE = 0.6;
 const MIN_ALLOCATED_RPX = 2.2;
 const MIN_DOT_RPX = 0.8;
@@ -93,10 +91,9 @@ export class PassiveTreeView {
   protected readonly hovered = signal<RenderNode | null>(null);
   protected readonly pinned = signal<RenderNode | null>(null);
   protected readonly dragging = signal(false);
-  private readonly renderTick = signal(0);
 
   protected readonly scene = computed<TreeScene>(() =>
-    buildScene(this.tree(), this.passives(), this.className()),
+    buildScene(this.tree(), this.passives()),
   );
 
   protected readonly fitBuildScale = computed(() => {
@@ -174,7 +171,6 @@ export class PassiveTreeView {
       this.size();
       this.hovered();
       this.pinned();
-      this.renderTick();
       this.scheduleRender();
     });
 
@@ -190,12 +186,10 @@ export class PassiveTreeView {
 
       const onWheel = (event: WheelEvent) => this.handleWheel(event);
       canvas.addEventListener('wheel', onWheel, { passive: false });
-      setNodeIconListener(() => this.renderTick.update((v) => v + 1));
 
       this.destroyRef.onDestroy(() => {
         resizeObserver.disconnect();
         canvas.removeEventListener('wheel', onWheel);
-        setNodeIconListener(null);
         if (this.rafId) cancelAnimationFrame(this.rafId);
       });
     });
@@ -576,16 +570,6 @@ export class PassiveTreeView {
       const rPx = n.radius * scale;
       if (sx < -rPx - 8 || sx > width + rPx + 8 || sy < -rPx - 8 || sy > height + rPx + 8) continue;
 
-      if (n.iconNode && rPx >= ICON_MIN_RPX) {
-        const icon = getNodeIcon(n.iconPath);
-        if (icon?.status === 'ready' && icon.img) {
-          ctx.globalAlpha = 0.62;
-          ctx.drawImage(icon.img, sx - rPx, sy - rPx, rPx * 2, rPx * 2);
-          ctx.globalAlpha = 1;
-          continue;
-        }
-      }
-
       ctx.beginPath();
       ctx.arc(sx, sy, Math.max(rPx, MIN_DOT_RPX), 0, TAU);
       ctx.fillStyle = nodeColor(n);
@@ -608,19 +592,6 @@ export class PassiveTreeView {
       ctx.arc(sx, sy, rr + Math.max(2, rr * 0.4), 0, TAU);
       ctx.fillStyle = 'rgba(232, 201, 122, 0.16)';
       ctx.fill();
-
-      if (n.iconNode && rPx >= ICON_MIN_RPX) {
-        const icon = getNodeIcon(n.iconPath);
-        if (icon?.status === 'ready' && icon.img) {
-          ctx.drawImage(icon.img, sx - rPx, sy - rPx, rPx * 2, rPx * 2);
-          ctx.beginPath();
-          ctx.arc(sx, sy, rPx * 0.98, 0, TAU);
-          ctx.strokeStyle = 'rgba(246, 220, 150, 0.95)';
-          ctx.lineWidth = Math.max(1.2, rPx * 0.12);
-          ctx.stroke();
-          continue;
-        }
-      }
 
       ctx.beginPath();
       ctx.arc(sx, sy, rr, 0, TAU);

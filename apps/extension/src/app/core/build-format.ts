@@ -1,20 +1,5 @@
 import type { ItemRarity, TreeNodeFlag } from '@poe2-twitch/shared';
 
-export const ICON_BASE_URL = 'https://cdn.poe2db.tw/image/';
-
-/** Resolves a raw `.dds` path from `tree.json` to a webp icon on the poe2db CDN. */
-export function treeIconUrl(rawIcon: string | undefined | null): string | null {
-  if (!rawIcon) {
-    return null;
-  }
-  const webp = rawIcon.replace(/\.dds$/i, '.webp');
-  // `bonusicons` (tattoo/clan/quest artwork) are not published on the CDN: fall back to a drawn circle.
-  if (/bonusicons/i.test(webp)) {
-    return null;
-  }
-  return ICON_BASE_URL + webp;
-}
-
 export function rarityClass(rarity: ItemRarity): string {
   return 'rarity-' + rarity.toLowerCase();
 }

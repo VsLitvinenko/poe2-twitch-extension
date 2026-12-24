@@ -84,11 +84,11 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 - Ключи кэша: `gem:<nameSpec>`, `item:<имя униката или base type>`; на диске — `apps/ebs/data/icon-cache.json` (`null` = негативный кэш).
 - Источник — страницы `https://poe2db.tw/us/<Slug>` (slug: без апострофов, пробелы → `_`): активные камни — `img.gemSkill`, саппорты/lineage — `skillicons/support/4k/...`, иначе `og:image`; предметы — `og:image` с `2DItems`, иначе первая картинка `cdn.poe2db.tw/image/Art/2DItems/...`.
 - Таймаут 5 с, до 3 попыток, конкурентность 4, негативный кэш; при неудаче `iconUrl: null` (UI показывает плейсхолдер). Для уникатов пробуются имя, затем base type.
-- Иконки нод дерева на фронтенде строятся из `tree.json` (`*.dds` → `https://cdn.poe2db.tw/image/<path>.webp`); для `bonusicons` — fallback-круг.
+- Иконки нод дерева на Canvas не используются: ноды рисуются цветными точками по типу (иконки загружались с `cdn.poe2db.tw` из `tree.json`, но убраны по требованию).
 
 ## Текущий статус
 
 - **M0 — Скелет**: monorepo, Angular-приложение, EBS-приложение, пакет общих типов.
-- **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, иконки, подсветка выделенных), мок из реального PoB-билда.
+- **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Keystones / Ascendancy / Jewel Sockets, мок из реального PoB-билда.
 - **M4 — EBS-парсер + REST**: декодирование PoB-кода, парсинг в `BuildDto`, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с дисковым кэшем, 24 теста на фикстуре (парсер, роуты, иконки).
 - **M5 — Связка с EBS + Config/Live Config**, **M6/M7 — деплой/manifest/ревью** — следующие этапы.

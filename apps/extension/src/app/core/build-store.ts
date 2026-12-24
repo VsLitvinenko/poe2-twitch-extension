@@ -21,7 +21,6 @@ export class BuildStore {
   readonly tree = signal<TreeDataDto | null>(null);
   readonly treeLoading = signal(false);
   readonly treeError = signal<string | null>(null);
-  readonly treeOpen = signal(false);
 
   readonly meta = computed(() => this.build()?.meta ?? null);
   readonly stats = computed<StatDto[]>(() => this.build()?.stats ?? []);
@@ -47,7 +46,6 @@ export class BuildStore {
   closePanel(): void {
     this.panelOpen.set(false);
     this.selectedItem.set(null);
-    this.treeOpen.set(false);
   }
 
   selectTab(tab: TabId): void {
