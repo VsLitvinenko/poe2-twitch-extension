@@ -1,13 +1,32 @@
+import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
+import { ERROR_CODES, type ApiErrorDto } from '@poe2-twitch/shared';
+import { IconResolver } from './icons/icon-resolver.js';
+import { PobError, pobErrorStatus } from './pob/errors.js';
+import { parseBuild } from './pob/parse.js';
+import { normalizeImportRequest } from './pob/request.js';
+import { getTreeRawJson, isSupportedTreeVersion } from './pob/tree-data.js';
 
-export function createApp() {
+export interface CreateAppOptions {
+  /** Icon resolver used by `POST /api/build/parse`. Defaults to a disk-cached poe2db resolver. */
+  icons?: IconResolver;
+}
+
+function sendError(res: Response, status: number, code: string, message: string): void {
+  const body: ApiErrorDto = { error: code, message };
+  res.status(status).json(body);
+}
+
+export function createApp(options: CreateAppOptions = {}) {
   const app = express();
+  const icons = options.icons ?? new IconResolver();
 
   app.disable('x-powered-by');
   app.use(cors());
-  app.use(express.json());
+  app.use(compression());
+  app.use(express.json({ limit: '1mb' }));
 
   app.get('/health', (_req: Request, res: Response) => {
     res.json({
@@ -17,13 +36,68 @@ export function createApp() {
     });
   });
 
+  app.post('/api/build/parse', async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const request = normalizeImportRequest(req.body);
+      const build = await parseBuild(request, { icons });
+      res.json(build);
+    } catch (err) {
+      if (err instanceof PobError) {
+        sendError(res, pobErrorStatus(err.code), err.code, err.message);
+        return;
+      }
+      next(err);
+    }
+  });
+
+  app.get('/api/tree/:version', (req: Request, res: Response) => {
+    const versionParam = req.params.version;
+    const version = typeof versionParam === 'string' ? versionParam : (versionParam?.[0] ?? '');
+    if (!isSupportedTreeVersion(version)) {
+      sendError(
+        res,
+        404,
+        ERROR_CODES.UNSUPPORTED_TREE_VERSION,
+        `Passive tree version "${version}" is not supported.`,
+      );
+      return;
+    }
+    let raw: string | null;
+    try {
+      raw = getTreeRawJson(version);
+    } catch (err) {
+      console.error(`Failed to load tree asset for version "${version}"`, err);
+      sendError(res, 500, ERROR_CODES.INTERNAL_ERROR, 'Tree asset is unavailable.');
+      return;
+    }
+    if (raw === null) {
+      sendError(res, 404, ERROR_CODES.NOT_FOUND, `Passive tree version "${version}" was not found.`);
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('ETag', `"tree-${version}"`);
+    // Freshness (If-None-Match) is evaluated by Express' `res.send` → 304 with no body.
+    res.send(raw);
+  });
+
   app.use((_req: Request, res: Response) => {
-    res.status(404).json({ error: 'Not found' });
+    sendError(res, 404, ERROR_CODES.NOT_FOUND, 'Not found');
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    // Body-parser errors (malformed JSON, payload too large) carry a `status`/`type`.
+    const bodyErr = err as { status?: number; type?: string; message?: string };
+    if (bodyErr?.type === 'entity.too.large' || bodyErr?.status === 413) {
+      sendError(res, 413, ERROR_CODES.POB_TOO_LARGE, 'Request body is too large.');
+      return;
+    }
+    if (bodyErr?.type === 'entity.parse.failed' || bodyErr?.status === 400) {
+      sendError(res, 400, ERROR_CODES.INVALID_POB_CODE, 'Request body is not valid JSON.');
+      return;
+    }
     console.error(err);
-    res.status(500).json({ error: 'Internal server error' });
+    sendError(res, 500, ERROR_CODES.INTERNAL_ERROR, 'Internal server error');
   });
 
   return app;

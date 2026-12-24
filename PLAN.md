@@ -1,102 +1,113 @@
-# План разработки Twitch-расширения «Просмотр билда PoE2» (Overlay)
+# План разработки: Twitch-оверлей билда PoE2 на данных Path of Building
 
-## 1. Цель
-Twitch-расширение типа **Overlay (Video — Fullscreen)** для Path of Exile 2. Стример один раз подключает свой Path of Exile аккаунт (OAuth), после чего зритель может прямо на стриме открыть оверлей и посмотреть **экипировку, камни умений, пассивки и характеристики** выбранного персонажа.
+## 1. Цель и рамки
+Twitch-расширение типа **Video Overlay (Fullscreen)** для Path of Exile 2: зритель открывает панель прямо на стриме и смотрит **экипировку, камни умений, дерево пассивок и характеристики** билда стримера. Источник данных — **PoB2-код** (Path of Building Community для PoE2, MIT), без GGG API и OAuth.
 
-## 2. Вывод о реализуемости
-**Реализуемо**, но с одной важной поправкой:
-- У **poe.ninja нет публичного API для персонажей/сборок** (есть только экономика и data-дампы). Сборки poe.ninja сам берёт из официального API GGG.
-- Единственный легальный путь — **официальный API GGG** (`api.pathofexile.com`, OAuth 2.1 + PKCE). Данные персонажа доступны только после авторизации владельца аккаунта (стримера).
-- **Изображения — те же, что у poe.ninja**: оба используют CDN GGG (`web.poecdn.com`); URL картинки приходит в поле `icon` каждого предмета. «Те же изображения» — работает из коробки.
+Текущий объём (после пивота):
+- **Сначала UI на моках** (M1–M3): оболочка оверлея, 4 вкладки (Gear / Gems / Passives / Stats), полное дерево пассивок (Canvas), данные для моков — из вашего реального PoB-кода.
+- **Затем EBS-парсер** (M4): декодирование PoB-кода, XML-парсинг, REST, резолв и кэш иконок.
+- **M5** (подключение к EBS, Config/Live Config со вставкой raw-кода и необязательными именем персонажа / ссылкой на poe.ninja), **M6/M7** (деплой, manifest, hosted test, ревью) — следующие этапы, в текущую реализацию не входят.
 
-## 3. Архитектура
+## 2. Что подтверждено на вашем PoB-коде (факты)
+Декодировано: `base64url → zlib inflate` → XML 54 КБ, корень `<PathOfBuilding2>` (код ~14,4 КБ).
+
+- **Build**: `className="Witch"`, `ascendClassName="Blood Mage"`, `level="96"`, `mainSocketGroup="8"`, `targetVersion="0_1"`.
+- **PlayerStat**: 118 значений (`Life=3112`, `EnergyShield=4458`, `Mana=769`, `Spirit=158`, `Str/Dex/Int=77/52/159`, `TotalDPS=94588`, `CombinedDPS=94588`, `CritChance=46.35`, `CritMultiplier=5.36`, `TotalEHP=18811`, `Armour=307`, `Evasion=9`, резисты `75/75/75/62` и др.).
+- **Items**: 20 `<Item>`, 14 занятых слотов в активном `ItemSet` (`Weapon 1`, `Weapon 1 Swap`, `Helmet`, `Body Armour`, `Gloves`, `Boots`, `Amulet`, `Ring 1/2`, `Belt`, `Charm 1–3`, `Flask 1`). Внутри — clipboard-текст PoE2: `Rarity`, имя, база, свойства (`Energy Shield`, `Armour`, `Spirit`, `Charm Slots`), `Rune:`, `Sockets: S S`, `Implicits: N`, моды с `{tags:…}{prefix}{range:…}(min-max)…`, флаги `Corrupted/Twice Corrupted/Crafted`, дочерние `<ModRange>`.
+- **Skills**: 11 групп, 57 `<Gem>` (`nameSpec`, `gemId`, `skillId`, `level`, `quality`, `enabled`); у групп есть `mainActiveSkill`, `slot`, `source` (`Item:16:…`, `Tree:8415`). Главная группа — 8-я (Bonestorm).
+- **Tree**: `<Spec treeVersion="1_0" ascendancyInternalId="Witch2" nodes="…">` — 147 нод, **все найдены в `tree.json`**: 3 keystone, 5 ascendancy-notable, 25 notable, 5 jewel sockets, 32 attribute, 77 обычных. `<Overrides>` содержит 7 `VariantOverride` (татуировки, Clan Relics, Venom Draught, Karui Lesson, Goddess of Justice) и `AttributeOverride` (какие attribute-ноды стали Str/Dex/Int). `<Sockets>` — 5 джевелов в сокетах. `masteryEffects` пуст.
+- **Иконки**: в PoB-данных URL картинок нет. Проверено: страницы **poe2db.tw** (`poe2db.tw/us/<Slug>`) отдают `cdn.poe2db.tw/image/...webp` для предметов (все 20), камней (45/47 по имени, остальные 2 — lineage-саппорты, тоже находятся по slug), а иконки нод дерева доступны как `cdn.poe2db.tw/image/<icon из tree.json>.webp` (131/147 выделенных нод; 16 — служебные `bonusicons`, будет fallback).
+- **`tree.json` 1_0**: 5459 нод, 6462 рёбер, группы с координатами, `constants.orbitRadii/orbitAnglesByOrbit`; позиция ноды: `x = group.x + sin(angle)*r`, `y = group.y − cos(angle)*r`, где `angle = orbitAnglesByOrbit[orbit][orbitIndex]`, `r = orbitRadii[orbit]`. Облегчённая версия — ~840 КБ JSON (~190 КБ gzip).
+- **Ограничение Twitch**: PoB-код ~14 КБ не влезает в configuration segment (лимит 5 КБ) → хранить билд нужно в EBS по `channelId`.
+
+## 3. Архитектура после пивота
 ```
-┌──────────────────────────── Twitch ────────────────────────────┐
-│  Зритель/стример (браузер)                                     │
-│    └─ Overlay iframe → Angular frontend                       │
-│          │  JWT (Twitch.ext.onAuthorized)                     │
-│          ▼                                                    │
-│  EBS (Node.js + TypeScript)  ←— наш бэкенд                    │
-│    ├─ проверка JWT (Twitch shared secret)                     │
-│    ├─ OAuth GGG: хранение/обновление refresh_token            │
-│    ├─ запросы к GGG API + кэш                                 │
-│    └─ REST API для фронта                                     │
-└────────────────────────────────────────────────────────────────┘
-          │ OAuth / данные         │ иконки (item.icon)
-          ▼                        ▼
-  api.pathofexile.com        web.poecdn.com (CDN GGG)
+Twitch (Video Overlay iframe)
+  └─ Angular 22 (standalone, signals, OnPush, zoneless)
+        ├─ TwitchService (Twitch.ext: onAuthorized, onVisibilityChanged, onContext)
+        ├─ BuildStore / BuildApiService (fetch с JWT; mock-режим вне Twitch)
+        ├─ UI: панель, вкладки Gear / Gems / Passives (дерево Canvas) / Stats
+        └─ статика: data/tree/1_0.json (лениво при открытии дерева)
+              │ connect-src (EBS) + img-src (cdn.poe2db.tw)
+              ▼
+EBS (Node 26 + TS + Express)
+  ├─ POST /api/build/parse   raw PoB-код → BuildDto (stateless)
+  ├─ GET  /api/tree/:version → облегчённое дерево (gzip, ETag)
+  ├─ IconResolver: poe2db → URL иконки, дисковый кэш
+  └─ (M5) MongoDB + Mongoose: билд по channelId (код, имя персонажа, ссылка poe.ninja), JWT-проверка Twitch
 ```
+GGG OAuth и `api.pathofexile.com` — убираем.
 
-## 4. Поток данных (end-to-end)
-1. Стример открывает **Config** страницу расширения → кнопка «Подключить Path of Exile».
-2. OAuth GGG (Authorization Code + PKCE) → callback на EBS → сохраняем `refresh_token` (шифрованно, по `channelId`).
-3. Стример выбирает персонажа из списка `GET /character/poe2`.
-4. EBS по запросу/периодически тянет `GET /character/poe2/<name>`, кэширует (TTL ~5–10 мин) и отдаёт фронту.
-5. Зритель открывает оверлей → Angular получает JWT (`Twitch.ext.onAuthorized`) → запрос к EBS с JWT → рендер экипировки/камней/пассивок.
+## 4. Общие типы (`packages/shared`)
+Добавить зависимость `@poe2-twitch/shared` в оба приложения (npm workspaces).
 
-## 5. Технологии и структура проекта
-Monorepo (npm workspaces):
-```
-poe-ninja-twitch/
-  apps/extension/     # Angular (frontend оверлея)
-  apps/ebs/           # Node.js + TypeScript + Express (бэкенд)
-  packages/shared/    # общие типы (DTO персонажа, предмета)
-```
-- **Frontend**: Angular 22.3.4, standalone components, Signals, OnPush.
-- **EBS**: Express + TypeScript, `jsonwebtoken` (JWT), `axios`/`fetch`; хранилище — **MongoDB + Mongoose** (опционально Redis для кэша).
-- **Хостинг**: статика (сборка Angular) на CDN/статик-хостинге; EBS на Node-хостинге (Fly.io/Railway/Cloud Run).
+- `build.ts`:
+  - `BuildDto { meta, stats, items, skillGroups, passives }`
+  - `BuildMeta { className, ascendancy, level, mainSkillGroup, mainSkillName, treeVersion, characterName?, poeNinjaUrl? }`
+  - `StatDto { key, value }` + курируемые группы в UI (Offense / Defense / Resources / Attributes)
+  - `ItemDto { slot, rarity, name, baseType, itemLevel, quality, levelReq, corrupted, twiceCorrupted, mirrored, crafted, properties[], implicits[], explicits[], runes[], sockets, grantsSkills[], iconUrl, rawText }`
+  - `SkillGroupDto { index, label, enabled, isMain, source?, slot?, gems: GemDto[] }`, `GemDto { name, gemId, skillId, variantId, level, quality, enabled, isSupport, iconUrl }`
+  - `PassivesDto { allocatedNodeIds[], classStartNodeId, ascendStartNodeId, attributeOverride, variantOverrides[], jewelSockets[{nodeId,itemId}], summary { keystones[], ascendancyNotables[], notables[], jewelSockets[] } }`
+- `tree.ts`: `TreeData { version, bounds, constants, classes, groups, nodes, edges }`, `TreeNode { id, name, stats[], x, y, flags, ascendancyName?, classesStart?, icon?, options? }`, `TreeEdge [a, b, orbit]`.
+- `api.ts`: контракты запросов/ответов и коды ошибок (`INVALID_POB_CODE`, `POB_TOO_LARGE`, `UNSUPPORTED_TREE_VERSION`, `INVALID_POE_NINJA_URL`, `NO_BUILD`); `ImportBuildRequest { code, characterName?, poeNinjaUrl? }` — оба поля необязательны.
 
-## 6. Интеграция с GGG API (детали)
-- Регистрация приложения: `pathofexile.com/developer` → `client_id`, `client_secret`, `redirect_uri` (на EBS).
-- **OAuth 2.1 + PKCE**: `code_verifier`/`code_challenge` (S256), `www.pathofexile.com/oauth/authorize` → `POST www.pathofexile.com/oauth/token`. Access-токен живёт 30 дней + `refresh_token`.
-- **Scopes**: `account:characters` (персонажи и инвентарь) + `account:profile` (для имени аккаунта / привязки Twitch).
-- **Базовый хост API**: `https://api.pathofexile.com`.
-- **Эндпоинты**:
-  - `GET /character/poe2` — список персонажей (name, class, level).
-  - `GET /character/poe2/<name>` — полные данные: `equipment[]`, `skills[]` (камни, PoE2), `jewels[]`, `passives` (hashes, specialisations set1/2/3), `metadata`.
-- **Item (предмет)**: `icon` (URL картинки), `name`, `typeLine`, `rarity`, `identified`, `ilvl`, `properties[]`, `requirements[]`, `explicitMods[]`/`implicitMods[]` (текст модов уже готовый), `socketedItems[]`, `gemSockets` (PoE2).
-- **Камни**: `skills[]` — это объекты Item с полями гемов (`gemSkill`, `gemSockets`, `properties` с уровнями).
-- **Изображения**: `item.icon` → hotlink в `<img>` на CDN GGG (CORS для `<img>` не нужен).
-- ⚠️ GGG помечает: «limited APIs that return PoE2 game information» — поддержка PoE2 ещё дозревает (см. риски).
+## 5. Данные дерева: скрипт и формат
+- `scripts/build-tree-data.mjs` (npm script `build:tree`): скачивает `src/TreeData/<ver>/tree.json` из `PathOfBuildingCommunity/PathOfBuilding-PoE2` (ветка `dev`, версия по умолчанию `1_0`), считает координаты нод по формуле PoB, собирает: `nodes` (имя, статы, координаты, флаги keystone/notable/jewel/attribute/ascendancy/multiple-choice/switchable, `ascendancyName`, `classesStart`, `icon`, `options` для variant/attribute нод), `edges` (уникальные неориентированные `[a,b,orbit]`), `groups` (x,y), `constants`, `classes`. Результат — `data/tree/1_0.json` (коммитим в репозиторий; в README — как перегенерировать).
+- Файл читают и EBS (для классификации нод), и фронтенд (через `GET /api/tree/1_0` или как ассет; в mock-режиме — из `public/tree/`).
+- Поддерживаем только `1_0`; для других версий — ошибка `UNSUPPORTED_TREE_VERSION` (в репозитории PoB есть `0_1…0_5`, `1_0` — актуальная).
 
-## 7. Интеграция с Twitch (детали)
-- **Тип**: Video — Fullscreen (Overlay). Прозрачный фон, интерактивные элементы поверх видео.
-- **Helper**: `window.Twitch.ext.onAuthorized(auth => …)` → `auth.token` (JWT), `auth.channelId`, `auth.userId`. JWT передаём в EBS заголовком для проверки.
-- **EBS**: проверка JWT (`verify(jwt, sharedSecret)`), при необходимости — подпись собственных JWT (`role: external`, `user_id`) для вызовов Twitch API.
-- **Страницы** (Asset Hosting):
-  - `Viewer Path` — оверлей.
-  - `Config Path` — подключение PoE + выбор персонажа (install-time).
-  - `Live Config Path` — кнопка refresh/смена персонажа во время стрима.
-- **Allowlist**: данные идут через EBS, поэтому внешние fetch-домены фронту почти не нужны (иконки — `<img>`, можно добавить `web.poecdn.com` в allowlist при необходимости).
-- **Ревью**: категория Game = Path of Exile 2, review-канал + walkthrough, живой EBS на время проверки.
+## 6. EBS: парсер PoB и REST (M4)
+Зависимости: `fast-xml-parser` (настройки: `ignoreAttributes: false`, `attributeNamePrefix: ''`, `parseTagValue: false`, `parseAttributeValue: false`, `trimValues: false`, `isArray` для повторяющихся тегов).
 
-## 8. UI/UX оверлея
-- Прозрачный оверлей, по умолчанию скрыт; компактная кнопка-триггер открывает панель персонажа (например, слева/справа).
-- Панель: шапка (имя, класс, уровень) → вкладки «Экипировка» / «Камни» / «Пассивки и статы».
-- Экипировка: сетка слотов с иконками (`icon`), hover/клик → детали (моды, статы, требования, сокеты).
-- Камни: список активных/поддерживающих камней с уровнями и качеством.
-- Пассивки/статы: сводка характеристик + (позже) отрисовка выделенных нод на дереве.
-- Учитывать pointer-events оверлея: интерактивны только элементы панели, остальное прозрачно и «кликабельно насквозь».
+- `pob/decode.ts`: проверка base64url и размера (≤ 256 КБ кода), `zlib.inflateSync` с `maxOutputLength` (~5 МБ), проверка `<PathOfBuilding2>`.
+- `pob/items.ts`: разбор raw-текста предмета: `Rarity`, имя/база (MAGIC/RARE — первая строка имени, UNIQUE — имя + база), свойства, `Implicits: N` (следующие N строк — имплиситы, включая `{enchant}{rune}`), остальные строки — эксплиситы; очистка модов от `{tags:…}`, `{prefix}`, `{suffix}`, `{fractured}`, `{range:…}`, `{enchant}`, `{rune}`; подстановка ролла `min + range*(max−min)` (округление до целого, если min/max целые); служебные строки (`Unique ID`, `Prefix:`, `Suffix:`, `LevelReq`, `Quality`, `Sockets`, `Rune:`, `Corrupted` и т.п.) — в соответствующие поля; активный `ItemSet` по `activeItemSet`; пустые слоты пропускаем.
+- `pob/skills.ts`: активный `SkillSet`; `isMain = index === mainSocketGroup`; `isSupport` по `gemId` (`/support/i`); источник из `source` (`Item:…`, `Tree:…`) для бейджей «от предмета/дерева».
+- `pob/passives.ts`: `Spec` активной ветки (`activeSpec`), `nodes`, `attributeOverride`, `VariantOverride` → имя/статы выбранной опции из `tree.json` (`options[].effectId`), `Socket` → `jewelSockets`; классификация и summary по `tree.json`; class start — нода, у которой `classesStart` содержит `className`.
+- `pob/stats.ts`: `PlayerStat` → `StatDto[]`; курируемый набор ключей (Offense: `CombinedDPS/TotalDPS/AverageHit/Speed/HitSpeed/CritChance/CritMultiplier/HitChance`; Defense: `Life/EnergyShield/Mana/Spirit/Armour/Evasion/Ward/TotalEHP/PhysicalMaximumHitTaken/…MaximumHitTaken/FireResist…ChaosResist/…OverCap/EffectiveBlockChance/EffectiveSpellSuppressionChance/EffectiveMovementSpeedMod`; Attributes: `Str/Dex/Int/PowerChargesMax/FrenzyChargesMax/EnduranceChargesMax`). `CritMultiplier` показываем как `5.36x`.
+- `icons/`: `IconResolver` — кэш `apps/ebs/data/icon-cache.json` (gitignored), ключ → URL; промах → запрос страницы `poe2db.tw/us/<Slug>` (уникаты/базы — по имени/базе, магические/редкие — по базе, камни — по имени), извлечение иконки: активный камень — `img.gemSkill`, саппорт/lineage — `skillicons/support/4k/...` или `2DItems/Gems/...`; таймаут 5 с, до 3 ретраев, конкурентность 4, негативный кэш; при неудаче `iconUrl: null` (UI покажет плейсхолдер).
+- Роуты: `POST /api/build/parse` (`ImportBuildRequest` → `BuildDto`; 400/413/422 с кодом ошибки; `characterName` и `poeNinjaUrl` валидируются и попадают в `meta`), `GET /api/tree/:version` (gzip, ETag, 404), `/health` остаётся. CORS — как сейчас; JWT-проверка появится в M5.
+- Тесты (`node:test` + `tsx --test`): фикстура с вашим PoB-кодом; проверки: декодирование, 20 предметов / 14 слотов, 11 групп / 58 камней, 147 нод, 3 keystone / 5 ascendancy / 25 notable, корректность одного мода с range.
 
-## 9. Этапы разработки (с критериями приёмки)
-- **M0 — Скелет**: monorepo, Angular-проект, EBS-проект, общие типы. ✔ оба приложения стартуют локально.
-- **M1 — OAuth + список персонажей**: PKCE-флоу, сохранение refresh_token, `GET /character/poe2`. ✔ стример подключает PoE и видит список персонажей в конфиге.
-- **M2 — Данные персонажа**: `GET /character/poe2/<name>` + кэш + REST API для фронта. ✔ EBS отдаёт экипировку/камни/пассивки в JSON.
-- **M3 — Frontend: helper + экипировка**: интеграция `Twitch.ext`, auth к EBS, рендер сетки экипировки с иконками и деталями. ✔ зритель видит вещи персонажа.
-- **M4 — Камни + пассивки + панель**: вкладки камней и статов, collapsible overlay UI, прозрачность. ✔ весь билд доступен зрителю.
-- **M5 — Config/Live Config**: страницы подключения PoE, выбора персонажа, refresh. ✔ полный цикл настройки стримером.
-- **M6 — Деплой + manifest + Hosted Test**: хостинг статики и EBS, manifest.json, hosted test на канале. ✔ работает на реальном канале.
+## 7. Frontend: оверлей (M1–M3, сначала на моках)
+- `index.html`: **первым** `<script src="https://extension-files.twitch.tv/helper/v1/twitch-ext.min.js"></script>` (без async/defer), без inline-скриптов и inline-обработчиков.
+- `app.config.ts`: `provideZonelessChangeDetection()`, `provideHttpClient(withFetch())`. Все компоненты — standalone, `ChangeDetectionStrategy.OnPush`, signals (`signal/computed`), `input()/output()`.
+- `core/`: `TwitchService` (`Twitch.ext.onAuthorized` → `{ token, channelId, userId }`; `onVisibilityChanged`; `onContext`; dev-fallback: если авторизации нет за ~1,5 с или `Twitch.ext` недоступен → `channelId = 'dev'`, mock-режим), `BuildApiService`, `BuildStore` (build, loading, error, activeTab, selectedItem, panelOpen), `IconUrl` helper (базовый URL `https://cdn.poe2db.tw/image/`).
+- Оболочка: корень `pointer-events: none`, `pointer-events: auto` только у кнопки-триггера и панели; фон прозрачный (убрать тёмный фон из `styles.scss`); безопасные зоны Twitch: сверху `max(90px, 12vh)`, снизу `80px`, справа `80px`; панель слева, кнопка-триггер слева по центру/внизу над safe zone; скрытие по `onVisibilityChanged`.
+- Компоненты:
+  - `BuildPanel`: шапка (имя персонажа, если задано, иначе класс/ассенданси; класс, ассенданси, уровень, основной скилл; ссылка на poe.ninja, если задана), вкладки **Gear / Gems / Passives / Stats**, закрытие.
+  - `GearTab` + `ItemSlot` + `ItemTooltip`: сетка слотов как в PoE2 (слева оружие/свап, центр шлем/броня/пояс/сапоги/перчатки, справа амулет/кольца/чармы/фляги); пустые слоты приглушены; иконка с fallback-плейсхолдером; редкость цветом (Normal/Magic/Rare/Unique); клик/наведение → тултип: свойства, имплиситы, эксплиситы (синим для магических/редких, коричневым для уникатов), руны, сокеты, флаги (Corrupted и т.п.). На тач-устройствах — закрепление по клику.
+  - `GemsTab`: группы камней, главная группа выделена; активный камень крупно + саппорты; бейджи уровня/качества, `disabled` приглушён, бейдж источника (`Item`/`Tree`).
+  - `StatsTab`: карточки статов (Offense / Defense / Resources / Attributes).
+  - `PassivesTab`: списки Keystones / Ascendancy / Notables / Jewel Sockets (с выбранными опциями вариантов/атрибутов) + кнопка **Open full tree**; дерево открывается на этой вкладке (ленивая загрузка `tree/1_0.json`).
+  - `PassiveTreeView` (**Canvas 2D**, вкладка Passives): рёбра (прямые + дуги по правилам PoB `BuildConnector`: `orbit != 0` и радиус существует → дуга; та же группа/орбита при `orbit == 0` → дуга по орбите; иначе прямая), ноды (маленькие — цветные точки по типу; notable/keystone/jewel/ascendancy/выделенные — иконки с `cdn.poe2db.tw`, fallback круг), выделенные — золотым, остальные приглушены; pan (drag) и zoom (wheel), DPR-aware; старт — fit по bounding box выделенных нод, кнопки «Fit build» / «Fit all» / «Reset»; hit-test по координатам, hover/click → HTML-тултип (имя, тип, статы, выделена ли, выбранная опция варианта/атрибута); для 16 нод с `bonusicons` — fallback-круг. Дерево грузится лениво при открытии вкладки Passives.
+- Mock-данные: `mock/mock-build.ts` — реальные значения из вашего билда (статы, 20 предметов, 11 групп камней, 147 нод, overrides, сокеты, реальные URL иконок poe2db для наглядности), заполненные `characterName` и `poeNinjaUrl` для демонстрации шапки, + `data/tree/1_0.json` как ассет для mock-режима.
+
+## 8. Иконки: стратегия
+- В PoB иконок нет; **poe2db.tw** проверен и даёт иконки предметов, камней и нод дерева (в отличие от trade2 API с жёстким rate limit).
+- EBS резолвит URL по имени/базе/каме и кэширует на диск; фронтенд грузит `<img>`/Canvas-изображения напрямую с `cdn.poe2db.tw` (lazy, fallback при ошибке). Для Twitch Review понадобится добавить `cdn.poe2db.tw` в **Allowlist for Image Domains** (M6); альтернатива — проксирование через EBS, если ревью потребует.
+- Иконки нод дерева: путь из `tree.json` (`Art/2DArt/.../*.dds` → `https://cdn.poe2db.tw/image/...webp`), без запросов к страницам.
+
+## 9. Этапы и критерии приёмки
+- **M1 — Shared DTO + оболочка оверлея + Gear**: типы в `packages/shared`, mock-DTO, Twitch helper, `TwitchService` с dev-fallback, прозрачная оболочка с safe zones, панель и вкладки, сетка слотов и тултип предмета. ✔ зритель (или dev-режим) открывает панель и видит экипировку с деталями.
+- **M2 — Gems + Passives + Stats**: группы камней, списки пассивок, карточки статов. ✔ вкладки Gems, Passives и Stats работают на моках.
+- **M3 — Полное дерево пассивок**: скрипт `build:tree`, ассет `data/tree/1_0.json`, Canvas-дерево с pan/zoom/тултипами/подсветкой/иконками. ✔ дерево интерактивно, выделенные ноды видны, тултипы с name/stats.
+- **M4 — EBS-парсер + REST**: декодирование, парсинг, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с кэшем, тесты на фикстуре. ✔ sample-код даёт DTO, совпадающий с моком по составу; иконки резолвятся и кэшируются.
+- **M5 — Связка с EBS + Config/Live Config** (следующий этап): `PUT /api/channel/:channelId/build` (JWT broadcaster), `GET /api/channel/:channelId/build` (JWT viewer), вставка raw-кода стримером, необязательные поля «имя персонажа» и «ссылка на poe.ninja», хранение в MongoDB (Mongoose, коллекция `builds` по `channelId`), состояния «билд не настроен / ошибка кода», обновление по кнопке Refresh. ✔ полный цикл на тестовом канале.
+- **M6 — Деплой + manifest + Hosted Test**: хостинг статики и EBS, manifest.json, allowlist `connect-src` (домен EBS) и `img-src` (`cdn.poe2db.tw`), hosted test. ✔ работает на реальном канале.
 - **M7 — Ревью Twitch**: версия для ревью, walkthrough, live EBS. ✔ статус «Released».
 
 ## 10. Риски и открытые вопросы
-- **PoE2 API «limited»**: некоторые поля/эндпоинты PoE2 могут отсутствовать или меняться — заложить быстрый мониторинг и обработку ошибок.
-- **Полное пассивное дерево**: для отрисовки дерева нужен tree-JSON GGG + координаты нод — самая трудоёмкая UI-часть. На MVP — сводка статов/выделенные ноды, полное дерево — отдельный этап.
-- **OAuth внутри iframe конфига**: редирект на GGG и обратно в iframe — делать через popup/redirect с возвратом и `postMessage`, чтобы корректно завершить флоу.
-- **Overlay pointer-events / прозрачность**: особенности Twitch — проверять на hosted test.
-- **Rate limits / протухание токена**: корректно обновлять access_token по `refresh_token`, кэшировать данные.
-- **Точные названия scopes**: подтверждены из доков (`account:characters`, `account:profile`) — сверить при регистрации приложения.
+- **poe2db.tw — неофициальный фан-ресурс**: вёрстка/доступность могут измениться, вопросы к ToS и ревью Twitch. Митигация: изолированный `IconResolver`, дисковый кэш, fallback-плейсхолдеры, возможность заменить провайдер (trade2 / ручной маппинг) или проксировать через EBS.
+- **Версии дерева**: PoB обновляет `TreeData` каждый сезон; поддерживаем `1_0`, для прочих версий — понятная ошибка; скрипт параметризован версией.
+- **Размер дерева**: 840 КБ JSON (190 КБ gzip) — грузим лениво и кэшируем (ETag); Canvas держит 5,5k нод / 6,5k рёбер без проблем.
+- **Статы — снимок PoB**: берём сохранённые `<PlayerStat>` (без пересчёта в PoB); если стример изменил конфиг в PoB — нужно заново скопировать код.
+- **Нет имени персонажа** в PoB-коде — стример может вручную указать имя при импорте (необязательно); если не задано, шапка показывает класс/ассенданси/уровень/основной скилл. Ссылка на poe.ninja тоже необязательна и используется только как ссылка в шапке (данные с poe.ninja не парсим; URL валидируется на домен `poe.ninja`).
+- **PoB-код > 5 КБ** — не помещается в Twitch configuration segment, поэтому хранение в EBS обязательно.
+- **16 нод с `bonusicons`** не имеют иконок на poe2db — рисуем fallback-круг (или иконку предмета-джевела).
+- **Наборы предметов/скиллов**: используем активные (`activeItemSet`, `activeSkillSet`), `Weapon 1 Swap` показываем при наличии предмета; остальные наборы игнорируем.
+- **MAGIC-предметы**: в PoB-тексте у них нет отдельной строки базового типа — базовый тип определяется по списку `data/item-bases.json` (из `src/Data/Bases/*.lua` PoB2, скрипт `npm run build:bases`): точное совпадение, иначе самое длинное вхождение базы в имя (как в PoB `Item.lua`).
 
-## 11. Допущения (подтвердить при старте)
-- У стримера есть аккаунт на `pathofexile.com` и доступ к регистрации приложения в developer-кабинете.
-- EBS размещаем на собственном хостинге (Twitch не хостит произвольный EBS-код).
-- Персонаж стримера публичный (для корректной выдачи через API).
+## 11. Изменения в репозитории
+- Обновить `PLAN.md` (этот план) и `README.md` (PoB-подход, скрипт `build:tree`, dev-режим, переменные окружения, `MONGODB_URI` для M5).
+- Новые файлы: `packages/shared/src/{build,tree,api}.ts`, `scripts/build-tree-data.mjs`, `scripts/build-item-bases.mjs`, `data/tree/1_0.json`, `data/item-bases.json`, `apps/ebs/src/pob/*`, `apps/ebs/src/icons/*`, `apps/ebs/src/routes/*`, `apps/ebs/src/db/*` (Mongoose-модель билда), `apps/ebs/test/*`, `apps/extension/src/app/{core,features,mock}/*`.
+- Зависимости: `fast-xml-parser`, `compression`, `mongoose` (EBS), `@poe2-twitch/shared` (EBS и extension).

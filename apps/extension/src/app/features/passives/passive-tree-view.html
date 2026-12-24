@@ -1,0 +1,77 @@
+<div class="tree" [class.tree--dragging]="dragging()">
+  <canvas
+    #canvas
+    class="tree__canvas"
+    tabindex="0"
+    role="application"
+    aria-label="Passive skill tree. Drag to pan, scroll to zoom. Use arrow keys to pan, plus and minus to zoom, F to fit the build, A to fit the whole tree."
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerUp($event)"
+    (pointerleave)="onPointerLeave()"
+    (keydown)="onKeydown($event)"
+  ></canvas>
+
+  <div class="tree__toolbar" role="toolbar" aria-label="Tree view controls">
+    <button type="button" (click)="fitBuild()" title="Fit the allocated build in view (F)">Fit build</button>
+    <button type="button" (click)="fitAll()" title="Fit the whole passive tree in view (A)">Fit all</button>
+    <button type="button" (click)="resetView()" title="Reset zoom and pan (0)">Reset</button>
+    <span class="tree__spacer" aria-hidden="true"></span>
+    <button type="button" class="tree__icon-btn" aria-label="Zoom out" title="Zoom out (-)" (click)="zoomOut()">−</button>
+    <span class="tree__zoom" aria-live="off">{{ zoomLabel() }}</span>
+    <button type="button" class="tree__icon-btn" aria-label="Zoom in" title="Zoom in (+)" (click)="zoomIn()">+</button>
+  </div>
+
+  <div class="tree__legend" aria-hidden="true">
+    <span class="legend"><i class="legend__dot legend__dot--allocated"></i>Allocated</span>
+    <span class="legend"><i class="legend__dot legend__dot--notable"></i>Notable</span>
+    <span class="legend"><i class="legend__dot legend__dot--keystone"></i>Keystone</span>
+    <span class="legend"><i class="legend__dot legend__dot--asc"></i>Ascendancy</span>
+    <span class="legend"><i class="legend__dot legend__dot--socket"></i>Jewel socket</span>
+  </div>
+
+  @if (tooltipView(); as tip) {
+    <div
+      class="tree-tip"
+      role="tooltip"
+      [class.tree-tip--flip-x]="tip.flipX"
+      [class.tree-tip--flip-y]="tip.flipY"
+      [style.left.px]="tip.x"
+      [style.top.px]="tip.y"
+    >
+      <div class="tree-tip__head">
+        <span class="tree-tip__title">{{ tip.title }}</span>
+        @if (tip.allocated) {
+          <span class="tree-tip__badge">Allocated</span>
+        }
+      </div>
+      @if (tip.subtitle) {
+        <div class="tree-tip__subtitle">{{ tip.subtitle }}</div>
+      }
+      <div class="tree-tip__type">
+        {{ tip.type }}
+        @if (tip.ascendancyName) {
+          <span class="tree-tip__asc">· {{ tip.ascendancyName }}</span>
+        }
+      </div>
+      @if (tip.optionName) {
+        <div class="tree-tip__option">Selected: {{ tip.optionName }}</div>
+      }
+      @if (tip.stats.length) {
+        <ul class="tree-tip__stats">
+          @for (line of tip.stats; track $index) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      }
+      <div class="tree-tip__hint">
+        @if (tip.pinned) {
+          Pinned · click again to unpin
+        } @else {
+          Click to pin
+        }
+      </div>
+    </div>
+  }
+</div>

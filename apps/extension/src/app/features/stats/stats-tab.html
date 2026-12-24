@@ -1,0 +1,18 @@
+<div class="stats">
+  @for (group of groups(); track group.id) {
+    <section class="group" [attr.aria-label]="group.label">
+      <h3 class="group__title">{{ group.label }}</h3>
+      <div class="group__cards">
+        @for (stat of group.stats; track stat.key) {
+          <div class="stat">
+            <div class="stat__label">{{ stat.label }}</div>
+            <div class="stat__value">{{ stat.value }}</div>
+            @if (stat.note) {
+              <div class="stat__note">{{ stat.note }}</div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

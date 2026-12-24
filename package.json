@@ -14,6 +14,9 @@
     "build": "npm run build --workspace @poe2-twitch/shared && npm run build --workspace @poe2-twitch/ebs && npm run build --workspace @poe2-twitch/extension",
     "build:extension": "npm run build --workspace @poe2-twitch/extension",
     "build:ebs": "npm run build --workspace @poe2-twitch/ebs",
-    "build:shared": "npm run build --workspace @poe2-twitch/shared"
+    "build:shared": "npm run build --workspace @poe2-twitch/shared",
+    "build:tree": "node scripts/build-tree-data.mjs",
+    "build:bases": "node scripts/build-item-bases.mjs",
+    "test": "npm run test --workspace @poe2-twitch/ebs"
   }
 }

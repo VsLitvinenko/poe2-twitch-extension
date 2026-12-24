@@ -1,4 +1,15 @@
-<main class="app">
-  <h1>{{ title() }}</h1>
-  <p>Overlay scaffold is ready. Character build UI will be added in M3/M4.</p>
-</main>
+<div class="overlay" [class.overlay--hidden]="!twitch.visible()">
+  @if (store.panelOpen()) {
+    <app-build-panel />
+  } @else {
+    <button
+      class="trigger"
+      type="button"
+      aria-label="Open character build panel"
+      (click)="store.openPanel()"
+    >
+      <span class="trigger__sigil" aria-hidden="true">⚔</span>
+      <span class="trigger__text">Build</span>
+    </button>
+  }
+</div>

@@ -1,0 +1,383 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { test } from 'node:test';
+import { ERROR_CODES, type BuildDto, type TreeDataDto } from '@poe2-twitch/shared';
+import { decodePobCode, encodePobCode } from '../src/pob/decode.js';
+import { PobError } from '../src/pob/errors.js';
+import { parseItemText } from '../src/pob/items.js';
+import { parseBuild } from '../src/pob/parse.js';
+import { normalizeImportRequest, validatePoeNinjaUrl } from '../src/pob/request.js';
+import { parsePobXml } from '../src/pob/xml.js';
+
+const fixturePath = path.join(import.meta.dirname, 'fixtures', 'pob-code.txt');
+const fixtureCode = fs.readFileSync(fixturePath, 'utf8').trim();
+const fixtureXml = decodePobCode(fixtureCode);
+
+function expectPobError(fn: () => unknown, code: string): PobError {
+  try {
+    fn();
+  } catch (err) {
+    assert.ok(err instanceof PobError, `expected PobError, got ${String(err)}`);
+    assert.equal(err.code, code);
+    return err;
+  }
+  assert.fail('expected PobError to be thrown');
+}
+
+test('decode: fixture PoB code inflates to PathOfBuilding2 XML', () => {
+  assert.match(fixtureXml, /<PathOfBuilding2[\s>]/);
+  assert.ok(fixtureXml.length > 10_000);
+});
+
+test('decode: rejects empty, malformed, non-PoB and oversized payloads', () => {
+  expectPobError(() => decodePobCode('   '), ERROR_CODES.INVALID_POB_CODE);
+  expectPobError(() => decodePobCode('not valid base64!!!'), ERROR_CODES.INVALID_POB_CODE);
+  expectPobError(
+    () => decodePobCode(zlib.deflateSync(Buffer.from('<NotPoB/>')).toString('base64url')),
+    ERROR_CODES.INVALID_POB_CODE,
+  );
+  expectPobError(() => decodePobCode('A'.repeat(300 * 1024)), ERROR_CODES.POB_TOO_LARGE);
+
+  // Valid PoB XML that inflates beyond the 5 MB XML limit.
+  const huge = `<PathOfBuilding2>${'x'.repeat(6 * 1024 * 1024)}</PathOfBuilding2>`;
+  const hugeCode = encodePobCode(huge);
+  expectPobError(() => decodePobCode(hugeCode), ERROR_CODES.POB_TOO_LARGE);
+});
+
+test('decode: accepts whitespace-wrapped codes', () => {
+  const wrapped = `${fixtureCode.slice(0, 100)}\n${fixtureCode.slice(100)}`;
+  assert.equal(decodePobCode(wrapped), fixtureXml);
+});
+
+test('request: validates code, characterName and poeNinjaUrl', () => {
+  expectPobError(() => normalizeImportRequest(null), ERROR_CODES.INVALID_POB_CODE);
+  expectPobError(() => normalizeImportRequest([]), ERROR_CODES.INVALID_POB_CODE);
+  expectPobError(() => normalizeImportRequest({}), ERROR_CODES.INVALID_POB_CODE);
+  expectPobError(() => normalizeImportRequest({ code: '  ' }), ERROR_CODES.INVALID_POB_CODE);
+
+  assert.deepEqual(normalizeImportRequest({ code: 'abc' }), { code: 'abc' });
+  assert.deepEqual(
+    normalizeImportRequest({ code: 'abc', characterName: '  Demo  ', poeNinjaUrl: '   ' }),
+    { code: 'abc', characterName: 'Demo' },
+  );
+  assert.deepEqual(
+    normalizeImportRequest({
+      code: 'abc',
+      poeNinjaUrl: 'https://poe.ninja/poe2/builds/demo',
+    }),
+    { code: 'abc', poeNinjaUrl: 'https://poe.ninja/poe2/builds/demo' },
+  );
+  assert.equal(
+    validatePoeNinjaUrl('https://poe.ninja/poe2/builds/demo'),
+    'https://poe.ninja/poe2/builds/demo',
+  );
+
+  for (const bad of [
+    'not a url',
+    'ftp://poe.ninja/x',
+    'https://evil.example/poe.ninja',
+    'https://poe.ninja.evil.example/x',
+    'javascript:alert(1)',
+  ]) {
+    expectPobError(
+      () => normalizeImportRequest({ code: 'abc', poeNinjaUrl: bad }),
+      ERROR_CODES.INVALID_POE_NINJA_URL,
+    );
+  }
+});
+
+test('parseItemText: unique item with implicits, runes, sockets, grants and corruption', () => {
+  const item = parseItemText(`
+Rarity: UNIQUE
+Screamcatcher
+Roaring Staff
+Unique ID: abc
+Item Level: 53
+Quality: 20
+Sockets: S S
+Rune: Hedgewitch Assandra's Rune of Wisdom
+Rune: Perfect Iron Rune
+LevelReq: 50
+Implicits: 7
+{enchant}{rune}60% increased Spell Damage
+{enchant}{rune}+1 to Level of all Spell Skills
+{enchant}{rune}Bonded: Archon recovery period expires 30% faster
+{enchant}{rune}Bonded: 15% increased Immobilisation Buildup
+{tags:elemental,lightning,ailment}{enchant}{range:0.1}(20-30)% increased chance to Shock
+Grants Skill: Level 20 Unleash
+Grants Skill: Level 20 Eternal Screams
+112% more Spell Damage
+{tags:attribute}+36 to Intelligence
+{range:0.5}Debuffs you inflict have (20-30)% increased Slow Magnitude
+Twice Corrupted
+`);
+
+  assert.equal(item.rarity, 'UNIQUE');
+  assert.equal(item.name, 'Screamcatcher');
+  assert.equal(item.baseType, 'Roaring Staff');
+  assert.equal(item.itemLevel, 53);
+  assert.equal(item.quality, 20);
+  assert.equal(item.levelReq, 50);
+  assert.deepEqual(item.sockets, ['S', 'S']);
+  assert.deepEqual(item.runes, ["Hedgewitch Assandra's Rune of Wisdom", 'Perfect Iron Rune']);
+  assert.equal(item.corrupted, true);
+  assert.equal(item.twiceCorrupted, true);
+  assert.equal(item.mirrored, false);
+  assert.equal(item.crafted, false);
+  assert.deepEqual(item.grantsSkills, ['Level 20 Unleash', 'Level 20 Eternal Screams']);
+  assert.equal(item.implicits.length, 7);
+  assert.equal(item.implicits[4], '21% increased chance to Shock');
+  assert.equal(item.implicits[5], 'Grants Skill: Level 20 Unleash');
+  assert.deepEqual(item.explicits, [
+    '112% more Spell Damage',
+    '+36 to Intelligence',
+    'Debuffs you inflict have 25% increased Slow Magnitude',
+  ]);
+});
+
+test('parseItemText: magic item resolves base type, properties and flags', () => {
+  const item = parseItemText(`
+Rarity: MAGIC
+Emperor's Lumbering Talisman of the Virtuoso
+Unique ID: xyz
+Crafted: true
+Item Level: 80
+Quality: 0
+Sockets: S
+Rune: Greater Resolve Rune
+LevelReq: 52
+Implicits: 3
+{enchant}{rune}Bonded: Adds 6 to 10 Physical Damage to Attacks
+{enchant}{rune}Bonded: Adds 5 to 8 Cold damage to Attacks
+{enchant}{rune}+12 to Intelligence
+{tags:physical_damage,damage,physical,attack}{prefix}{range:0.555556}(65-74)% increased Physical Damage
+{tags:physical_damage,damage,physical,attack}{prefix}{range:0.666667}+(150-174) to Accuracy Rating
+{tags:attribute}{suffix}{range:0}+(31-33) to Intelligence
+`);
+
+  assert.equal(item.rarity, 'MAGIC');
+  assert.equal(item.name, "Emperor's Lumbering Talisman of the Virtuoso");
+  assert.equal(item.baseType, 'Lumbering Talisman');
+  assert.equal(item.crafted, true);
+  assert.deepEqual(item.explicits, [
+    '70% increased Physical Damage',
+    '+166 to Accuracy Rating',
+    '+31 to Intelligence',
+  ]);
+});
+
+test('parseItemText: rare armour keeps properties, joins continuation lines, drops red-herring lines', () => {
+  const item = parseItemText(`
+Rarity: RARE
+Foe Veil
+Vermeil Circlet
+Energy Shield: 328
+Unique ID: q
+Crafted: true
+Item Level: 66
+Quality: 20
+Sockets: S S
+Rune: Soul Core of Opiloti
+LevelReq: 45
+Implicits: 2
+{enchant}{rune}+13% to Chaos Resistance
+{enchant}{rune}25% increased Pin Duration
+{tags:defences,energy_shield}{prefix}{fractured}{range:0.375}(92-100)% increased Energy Shield
+{tags:attack}20% chance to gain Onslaught for 3 seconds when you kill an
+enemy affected by Abyssal Wasting
+{tags:red_herring}Historic
+Corrupted
+`);
+
+  assert.equal(item.rarity, 'RARE');
+  assert.equal(item.name, 'Foe Veil');
+  assert.equal(item.baseType, 'Vermeil Circlet');
+  assert.deepEqual(item.properties, [{ name: 'Energy Shield', value: '328' }]);
+  assert.deepEqual(item.implicits, ['+13% to Chaos Resistance', '25% increased Pin Duration']);
+  assert.deepEqual(item.explicits, [
+    '95% increased Energy Shield',
+    '20% chance to gain Onslaught for 3 seconds when you kill an enemy affected by Abyssal Wasting',
+  ]);
+  assert.equal(item.corrupted, true);
+  assert.equal(item.twiceCorrupted, false);
+});
+
+test('parseBuild: fixture matches the expected DTO shape', async () => {
+  const build = await parseBuild({ code: fixtureCode });
+
+  assert.deepEqual(build.meta, {
+    className: 'Witch',
+    ascendancy: 'Blood Mage',
+    level: 96,
+    mainSkillGroup: 8,
+    mainSkillName: 'Bonestorm',
+    treeVersion: '1_0',
+  });
+
+  // Items: 14 filled slots out of 20 items in the XML.
+  assert.equal(build.items.length, 14);
+  assert.deepEqual(
+    build.items.map((i) => i.slot),
+    [
+      'Weapon 1',
+      'Weapon 1 Swap',
+      'Helmet',
+      'Body Armour',
+      'Gloves',
+      'Boots',
+      'Amulet',
+      'Ring 1',
+      'Ring 2',
+      'Belt',
+      'Charm 1',
+      'Charm 2',
+      'Charm 3',
+      'Flask 1',
+    ],
+  );
+  const bySlot = new Map(build.items.map((i) => [i.slot, i]));
+  const weapon = bySlot.get('Weapon 1')!;
+  assert.equal(weapon.name, 'Screamcatcher');
+  assert.equal(weapon.baseType, 'Roaring Staff');
+  assert.equal(weapon.corrupted, true);
+  assert.equal(weapon.twiceCorrupted, true);
+  assert.equal(weapon.iconUrl, null);
+  assert.equal(weapon.grantsSkills.length, 2);
+  assert.equal(bySlot.get('Gloves')!.explicits[0], '159% increased Armour');
+  assert.equal(bySlot.get('Helmet')!.explicits[0], '95% increased Energy Shield');
+  assert.deepEqual(bySlot.get('Belt')!.properties, [{ name: 'Charm Slots', value: '2' }]);
+  assert.equal(bySlot.get('Ring 1')!.name, 'Grip of Kulemak');
+  assert.equal(
+    bySlot.get('Ring 1')!.explicits.at(-1),
+    '20% chance to gain Onslaught for 3 seconds when you kill an enemy affected by Abyssal Wasting',
+  );
+  assert.equal(bySlot.get('Weapon 1 Swap')!.baseType, 'Lumbering Talisman');
+  assert.equal(bySlot.get('Charm 1')!.baseType, 'Stone Charm');
+  assert.equal(bySlot.get('Charm 2')!.baseType, 'Thawing Charm');
+  assert.equal(bySlot.get('Charm 3')!.baseType, 'Silver Charm');
+  assert.equal(bySlot.get('Flask 1')!.baseType, 'Ultimate Life Flask');
+  assert.equal(bySlot.get('Flask 1')!.explicits[0], '73% increased Amount Recovered');
+
+  // Raw XML contains 20 <Item> elements (jewels and an unused flask are not in the item set).
+  const root = parsePobXml(fixtureXml);
+  assert.equal(root.Items?.Item?.length, 20);
+
+  // Skills: 11 groups / 58 gems (46 supports, 12 actives).
+  assert.equal(build.skillGroups.length, 11);
+  const gems = build.skillGroups.flatMap((g) => g.gems);
+  assert.equal(gems.length, 58);
+  assert.equal(gems.filter((g) => g.isSupport).length, 46);
+  assert.equal(gems.filter((g) => !g.isSupport).length, 12);
+  const main = build.skillGroups.find((g) => g.isMain)!;
+  assert.equal(main.index, 8);
+  assert.equal(main.label, 'Bonestorm');
+  assert.equal(main.gems[0]!.name, 'Bonestorm');
+  assert.equal(main.gems[0]!.level, 20);
+  assert.equal(build.skillGroups.filter((g) => g.isMain).length, 1);
+  assert.equal(build.skillGroups[0]!.label, 'Life Remnants');
+  assert.equal(build.skillGroups[2]!.source, 'Item:16:Screamcatcher, Roaring Staff');
+  assert.equal(build.skillGroups[2]!.slot, 'Weapon 1');
+  assert.equal(build.skillGroups[10]!.source, 'Tree:26282');
+  assert.equal(build.skillGroups[1]!.source, null);
+  assert.equal(build.skillGroups[1]!.slot, null);
+
+  // Passives: 147 allocated nodes; 3 keystones / 5 ascendancy notables / 25 notables / 5 sockets.
+  const p = build.passives;
+  assert.equal(p.allocatedNodeIds.length, 147);
+  assert.equal(p.classStartNodeId, 54447);
+  assert.equal(p.ascendStartNodeId, 59822);
+  assert.equal(p.summary.keystones.length, 3);
+  assert.deepEqual(
+    p.summary.keystones.map((n) => n.name),
+    ["Zealot's Oath", 'Whispers of Doom', 'Wildsurge Incantation'],
+  );
+  assert.equal(p.summary.ascendancyNotables.length, 5);
+  assert.ok(p.summary.ascendancyNotables.every((n) => n.ascendancyName === 'Blood Mage'));
+  assert.equal(p.summary.notables.length, 25);
+  assert.equal(p.summary.jewelSockets.length, 5);
+  assert.deepEqual(
+    p.jewelSockets.map((s) => s.nodeId),
+    [344, 21984, 29123, 36130, 38615],
+  );
+  assert.deepEqual(
+    p.attributeOverride.strNodes.length +
+      p.attributeOverride.dexNodes.length +
+      p.attributeOverride.intNodes.length,
+    32,
+  );
+  assert.equal(p.variantOverrides.length, 7);
+  const fireTattoo = p.variantOverrides.find((v) => v.nodeId === 7855)!;
+  assert.equal(fireTattoo.name, 'Fire Tattoo of Ngamahu');
+  assert.deepEqual(fireTattoo.stats, ['+5% to Fire Resistance']);
+
+  // Stats: curated list of 41 keys in display order.
+  assert.equal(build.stats.length, 41);
+  assert.deepEqual(build.stats[0], { key: 'CombinedDPS', value: 94588.161366667 });
+  assert.deepEqual(build.stats.at(-1), { key: 'EnduranceChargesMax', value: 3 });
+  assert.equal(build.stats.find((s) => s.key === 'Life')!.value, 3112);
+});
+
+test('parseBuild: copies optional characterName / poeNinjaUrl into meta', async () => {
+  const build = await parseBuild({
+    code: fixtureCode,
+    characterName: ' DemoBloodMage ',
+    poeNinjaUrl: 'https://poe.ninja/poe2/builds/example',
+  });
+  assert.equal(build.meta.characterName, 'DemoBloodMage');
+  assert.equal(build.meta.poeNinjaUrl, 'https://poe.ninja/poe2/builds/example');
+});
+
+test('parseBuild: rejects unsupported tree versions', async () => {
+  const oldTreeXml = fixtureXml.replace('treeVersion="1_0"', 'treeVersion="0_5"');
+  assert.notEqual(oldTreeXml, fixtureXml);
+  await assert.rejects(
+    () => parseBuild({ code: encodePobCode(oldTreeXml) }),
+    (err: unknown) => err instanceof PobError && err.code === ERROR_CODES.UNSUPPORTED_TREE_VERSION,
+  );
+});
+
+test('parseBuild: fills icons via the provided resolver', async () => {
+  const requested: string[] = [];
+  const fakeFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    requested.push(url);
+    if (url.includes('Bonestorm')) {
+      return new Response(
+        '<img loading="lazy" class="gemSkill" src="https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/witchbonestorm.webp"/>',
+        { status: 200 },
+      );
+    }
+    return new Response('<html><head></head><body>no icon</body></html>', { status: 200 });
+  }) as typeof fetch;
+
+  const cachePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-icons-')), 'cache.json');
+  const { IconResolver } = await import('../src/icons/icon-resolver.js');
+  const icons = new IconResolver({ cachePath, fetchImpl: fakeFetch, concurrency: 8 });
+  const build: BuildDto = await parseBuild({ code: fixtureCode }, { icons });
+  await icons.flush();
+
+  const mainGem = build.skillGroups.find((g) => g.isMain)!.gems[0]!;
+  assert.equal(
+    mainGem.iconUrl,
+    'https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/witchbonestorm.webp',
+  );
+  assert.ok(build.items.every((i) => i.iconUrl === null));
+  // Cache was persisted: a second run must not issue any network requests.
+  const before = requested.length;
+  const icons2 = new IconResolver({ cachePath, fetchImpl: fakeFetch, concurrency: 8 });
+  const again: BuildDto = await parseBuild({ code: fixtureCode }, { icons: icons2 });
+  assert.equal(requested.length, before);
+  assert.equal(again.skillGroups.find((g) => g.isMain)!.gems[0]!.iconUrl, mainGem.iconUrl);
+  assert.ok(requested.length > 0);
+});
+
+test('tree asset is loadable through tree-data', async () => {
+  const { loadTreeData } = await import('../src/pob/tree-data.js');
+  const tree: TreeDataDto | null = loadTreeData('1_0');
+  assert.ok(tree);
+  assert.equal(Object.keys(tree.nodes).length, 5459);
+  assert.equal(loadTreeData('0_5'), null);
+});

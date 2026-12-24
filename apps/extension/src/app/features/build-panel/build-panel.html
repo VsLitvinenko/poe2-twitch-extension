@@ -1,0 +1,82 @@
+<section
+  class="panel"
+  role="dialog"
+  aria-label="Character build"
+  aria-modal="false"
+>
+  @if (store.build(); as build) {
+    <header class="panel__header">
+      <div class="identity">
+        <div class="identity__name">
+          {{ build.meta.characterName || (build.meta.className + ' · ' + build.meta.ascendancy) }}
+        </div>
+        <div class="identity__meta">
+          <span>{{ build.meta.className }}</span>
+          <span class="dot" aria-hidden="true">•</span>
+          <span class="ascendancy">{{ build.meta.ascendancy }}</span>
+          <span class="dot" aria-hidden="true">•</span>
+          <span>Level {{ build.meta.level }}</span>
+          @if (build.meta.mainSkillName) {
+            <span class="dot" aria-hidden="true">•</span>
+            <span class="main-skill">{{ build.meta.mainSkillName }}</span>
+          }
+        </div>
+        @if (build.meta.poeNinjaUrl) {
+          <a
+            class="identity__link"
+            [href]="build.meta.poeNinjaUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on poe.ninja ↗
+          </a>
+        }
+      </div>
+      <button class="close" type="button" aria-label="Close build panel" (click)="close()">
+        ✕
+      </button>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Build sections">
+      @for (tab of tabs; track tab.id; let i = $index) {
+        <button
+          class="tabs__tab"
+          type="button"
+          role="tab"
+          [id]="'tab-' + tab.id"
+          [attr.aria-selected]="store.activeTab() === tab.id"
+          [attr.aria-controls]="'panel-' + tab.id"
+          [attr.tabindex]="store.activeTab() === tab.id ? 0 : -1"
+          [class.tabs__tab--active]="store.activeTab() === tab.id"
+          (click)="selectTab(tab.id)"
+          (keydown)="onTabKeydown($event, i)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </nav>
+
+    <div class="panel__body" [attr.id]="'panel-' + store.activeTab()" role="tabpanel">
+      @switch (store.activeTab()) {
+        @case ('gear') {
+          <app-gear-tab />
+        }
+        @case ('gems') {
+          <app-gems-tab />
+        }
+        @case ('passives') {
+          <app-passives-tab />
+        }
+        @case ('stats') {
+          <app-stats-tab />
+        }
+      }
+    </div>
+  } @else if (store.loading()) {
+    <div class="panel__state">Loading build…</div>
+  } @else {
+    <div class="panel__state">
+      {{ store.error() || 'No build configured yet.' }}
+    </div>
+  }
+</section>

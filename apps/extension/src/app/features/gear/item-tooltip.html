@@ -1,0 +1,96 @@
+<article class="tip" [class]="'tip ' + rarityClass(item().rarity)">
+  <header class="tip__header">
+    <div class="tip__name">{{ item().name }}</div>
+    @if (showBaseLine()) {
+      <div class="tip__base">{{ item().baseType }}</div>
+    }
+    <div class="tip__rarity">{{ rarityLabel(item().rarity) }} · {{ item().slot }}</div>
+  </header>
+
+  @if (item().properties.length) {
+    <div class="tip__section tip__properties">
+      @for (prop of item().properties; track prop.name) {
+        <div class="tip__prop">
+          <span>{{ prop.name }}</span>
+          <span class="tip__prop-value">{{ prop.value }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  @if (item().implicits.length) {
+    <div class="tip__section tip__implicits">
+      @for (line of item().implicits; track $index) {
+        <div class="tip__line">{{ line }}</div>
+      }
+    </div>
+  }
+
+  @if (item().explicits.length) {
+    <div class="tip__section tip__explicits" [class.tip__explicits--unique]="isUnique()">
+      @for (line of item().explicits; track $index) {
+        <div class="tip__line">{{ line }}</div>
+      }
+    </div>
+  }
+
+  @if (item().runes.length) {
+    <div class="tip__section tip__runes">
+      <div class="tip__section-title">Runes</div>
+      @for (rune of item().runes; track $index) {
+        <div class="tip__line">{{ rune }}</div>
+      }
+    </div>
+  }
+
+  @if (item().sockets.length || item().grantsSkills.length || item().itemLevel !== null || item().levelReq !== null || item().quality !== null) {
+    <div class="tip__section tip__meta">
+      @if (item().sockets.length) {
+        <div class="tip__meta-row">
+          <span>Sockets</span>
+          <span class="tip__sockets">
+            @for (socket of item().sockets; track $index) {
+              <span class="tip__socket" [attr.data-color]="socket">{{ socket }}</span>
+            }
+          </span>
+        </div>
+      }
+      @if (item().itemLevel !== null) {
+        <div class="tip__meta-row">
+          <span>Item Level</span>
+          <span>{{ item().itemLevel }}</span>
+        </div>
+      }
+      @if (item().levelReq !== null) {
+        <div class="tip__meta-row">
+          <span>Requires Level</span>
+          <span>{{ item().levelReq }}</span>
+        </div>
+      }
+      @if (item().quality !== null) {
+        <div class="tip__meta-row">
+          <span>Quality</span>
+          <span>{{ item().quality }}%</span>
+        </div>
+      }
+      @if (item().grantsSkills.length) {
+        <div class="tip__section-title">Grants Skills</div>
+        @for (skill of item().grantsSkills; track $index) {
+          <div class="tip__line tip__line--granted">{{ skill }}</div>
+        }
+      }
+    </div>
+  }
+
+  @if (flags().length) {
+    <footer class="tip__flags">
+      @for (flag of flags(); track flag) {
+        <span class="tip__flag">{{ flag }}</span>
+      }
+    </footer>
+  }
+
+  @if (pinned()) {
+    <div class="tip__pinned-note">Pinned · tap item again to close</div>
+  }
+</article>

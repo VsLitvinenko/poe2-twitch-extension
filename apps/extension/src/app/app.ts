@@ -1,11 +1,16 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { BuildPanel } from './features/build-panel/build-panel';
+import { BuildStore } from './core/build-store';
+import { TwitchService } from './core/twitch.service';
 
 @Component({
   selector: 'app-root',
-  imports: [],
+  imports: [BuildPanel],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  protected readonly title = signal('PoE2 Twitch Extension');
+  protected readonly store = inject(BuildStore);
+  protected readonly twitch = inject(TwitchService);
 }

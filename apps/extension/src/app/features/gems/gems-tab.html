@@ -1,0 +1,68 @@
+<div class="gems">
+  @for (view of groups(); track view.group.index) {
+    <article class="group" [class.group--main]="view.group.isMain" [class.group--disabled]="!view.group.enabled">
+      <header class="group__header">
+        <div class="group__title">
+          <span class="group__index">#{{ view.group.index }}</span>
+          <span class="group__name">{{ view.group.label }}</span>
+          @if (view.group.isMain) {
+            <span class="badge badge--main">Main</span>
+          }
+          @if (!view.group.enabled) {
+            <span class="badge badge--off">Disabled</span>
+          }
+          @if (view.sourceBadge) {
+            <span class="badge badge--source" [title]="view.sourceTitle || ''">{{ view.sourceBadge }}</span>
+          }
+        </div>
+        @if (view.group.slot) {
+          <div class="group__slot">{{ view.group.slot }}</div>
+        }
+      </header>
+
+      <div class="group__body">
+        @if (view.active; as active) {
+          <div class="active-gem" [class.active-gem--disabled]="!active.enabled">
+            <div class="active-gem__icon">
+              @if (active.iconUrl) {
+                <img [src]="active.iconUrl" [alt]="active.name" loading="lazy" decoding="async" />
+              } @else {
+                <span class="icon-fallback">{{ active.name.slice(0, 1) }}</span>
+              }
+            </div>
+            <div class="active-gem__info">
+              <div class="active-gem__name">{{ active.name }}</div>
+              <div class="active-gem__badges">
+                <span class="chip">Lv {{ active.level }}</span>
+                @if (active.quality > 0) {
+                  <span class="chip chip--quality">Q {{ active.quality }}%</span>
+                }
+                @if (!active.enabled) {
+                  <span class="chip chip--off">Off</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (view.supports.length) {
+          <div class="supports" aria-label="Support gems">
+            @for (gem of view.supports; track gem.skillId + gem.name) {
+              <div class="support" [class.support--disabled]="!gem.enabled" [title]="gemTitle(gem)">
+                <div class="support__icon">
+                  @if (gem.iconUrl) {
+                    <img [src]="gem.iconUrl" [alt]="gem.name" loading="lazy" decoding="async" />
+                  } @else {
+                    <span class="icon-fallback">{{ gem.name.slice(0, 1) }}</span>
+                  }
+                </div>
+                <div class="support__name">{{ gem.name }}</div>
+                <div class="support__lvl">Lv {{ gem.level }}</div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </article>
+  }
+</div>

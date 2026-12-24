@@ -1,0 +1,49 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import type { GemDto, SkillGroupDto } from '@poe2-twitch/shared';
+import { BuildStore } from '../../core/build-store';
+
+interface GroupView {
+  group: SkillGroupDto;
+  active: GemDto | null;
+  supports: GemDto[];
+  sourceBadge: string | null;
+  sourceTitle: string | null;
+}
+
+@Component({
+  selector: 'app-gems-tab',
+  templateUrl: './gems-tab.html',
+  styleUrl: './gems-tab.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GemsTab {
+  protected readonly store = inject(BuildStore);
+
+  protected readonly groups = computed<GroupView[]>(() => {
+    const groups = this.store.build()?.skillGroups ?? [];
+    return groups.map((group) => {
+      const active = group.gems.find((g) => !g.isSupport) ?? group.gems[0] ?? null;
+      const supports = group.gems.filter((g) => g !== active);
+      const { badge, title } = this.describeSource(group);
+      return { group, active, supports, sourceBadge: badge, sourceTitle: title };
+    });
+  });
+
+  private describeSource(group: SkillGroupDto): { badge: string | null; title: string | null } {
+    const source = group.source;
+    if (!source) return { badge: null, title: null };
+    if (source.startsWith('Item:')) {
+      const parts = source.split(':');
+      const detail = parts.slice(2).join(':');
+      return { badge: 'Item', title: detail ? `${detail}${group.slot ? ' (' + group.slot + ')' : ''}` : null };
+    }
+    if (source.startsWith('Tree:')) {
+      return { badge: 'Tree', title: `Granted by passive tree node #${source.slice(5)}` };
+    }
+    return { badge: source, title: null };
+  }
+
+  protected gemTitle(gem: GemDto): string {
+    return `${gem.name} — level ${gem.level}${gem.quality ? ', ' + gem.quality + '% quality' : ''}`;
+  }
+}

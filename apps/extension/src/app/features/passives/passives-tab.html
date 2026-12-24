@@ -1,0 +1,74 @@
+@if (passives(); as p) {
+  <div class="passives">
+    <div class="passives__toolbar">
+      <div class="passives__summary">
+        <span class="passives__count">{{ totalAllocated() }}</span>
+        <span class="passives__count-label">passive points allocated</span>
+      </div>
+      <button class="tree-toggle" type="button" (click)="toggleTree()" [attr.aria-expanded]="treeExpanded()">
+        {{ treeExpanded() ? 'Hide full tree' : 'Open full tree' }}
+      </button>
+    </div>
+
+    @if (treeExpanded()) {
+      <section class="tree-section" aria-label="Full passive skill tree">
+        @if (store.tree(); as tree) {
+          <app-passive-tree-view [tree]="tree" [passives]="p" [className]="className()" />
+        } @else if (store.treeError()) {
+          <div class="tree-state tree-state--error">
+            <p>{{ store.treeError() }}</p>
+            <button type="button" (click)="retryTree()">Retry</button>
+          </div>
+        } @else {
+          <div class="tree-state">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>Loading passive tree…</p>
+          </div>
+        }
+      </section>
+    }
+
+    <div class="passives__sections">
+      @for (section of sections(); track section.id) {
+        <section class="section" [attr.aria-label]="section.label">
+          <h3 class="section__title">
+            {{ section.label }}
+            <span class="section__count">{{ section.nodes.length }}</span>
+          </h3>
+          @if (section.nodes.length) {
+            <ul class="section__list">
+              @for (node of section.nodes; track node.id) {
+                <li class="node-row">
+                  <div class="node-row__head">
+                    <span class="node-row__name">{{ node.name }}</span>
+                    @if (node.ascendancyName) {
+                      <span class="node-row__asc">{{ node.ascendancyName }}</span>
+                    }
+                    @if (expandedRows().get(node.id); as row) {
+                      @if (row.optionName) {
+                        <span class="node-row__option">{{ row.optionName }}</span>
+                      }
+                    }
+                  </div>
+                  @if (expandedRows().get(node.id); as row) {
+                    @if (row.stats.length) {
+                      <ul class="node-row__stats">
+                        @for (line of row.stats; track $index) {
+                          <li>{{ line }}</li>
+                        }
+                      </ul>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="section__empty">None</p>
+          }
+        </section>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="passives-state">No passive data in this build.</div>
+}

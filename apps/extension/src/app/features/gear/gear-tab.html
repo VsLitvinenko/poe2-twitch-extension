@@ -1,0 +1,27 @@
+<div class="gear">
+  <div class="gear__grid" role="list" aria-label="Equipment slots">
+    @for (slot of slots(); track slot.label) {
+      <app-item-slot
+        class="gear__cell"
+        [style.grid-area]="slot.area"
+        [slotLabel]="slot.label"
+        [item]="slot.item"
+        [active]="detailItem()?.slot === slot.label"
+        [pinned]="pinnedItem()?.slot === slot.label"
+        (hoverChange)="onHover($event)"
+        (activate)="onActivate($event)"
+      />
+    }
+  </div>
+
+  <aside class="gear__detail" aria-live="polite">
+    @if (detailItem(); as item) {
+      <app-item-tooltip [item]="item" [pinned]="pinnedItem()?.slot === item.slot" />
+    } @else {
+      <div class="gear__hint">
+        <p>Hover or tap an item to inspect its modifiers.</p>
+        <p class="gear__hint-dim">Tap again to unpin the tooltip.</p>
+      </div>
+    }
+  </aside>
+</div>

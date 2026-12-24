@@ -1,0 +1,135 @@
+import type { BuildDto, BuildMetaDto, ImportBuildRequest } from '@poe2-twitch/shared';
+import { ERROR_CODES } from '@poe2-twitch/shared';
+import {
+  gemIconKey,
+  itemIconKey,
+  type IconRequest,
+  type IconResolver,
+} from '../icons/icon-resolver.js';
+import { decodePobCode } from './decode.js';
+import { PobError } from './errors.js';
+import { parseItems } from './items.js';
+import { getActiveSpecTreeVersion, parsePassives } from './passives.js';
+import { resolveMainSkillName, parseSkillGroups } from './skills.js';
+import { parseStats } from './stats.js';
+import { loadTreeData } from './tree-data.js';
+import { toNumber } from './util.js';
+import { parsePobXml } from './xml.js';
+
+export interface ParseBuildOptions {
+  /** Icon resolver used to fill `iconUrl` fields. When omitted, icons stay `null`. */
+  icons?: IconResolver;
+}
+
+/** Builds icon requests for all items and gems of a parsed build. */
+export function collectIconRequests(build: BuildDto): IconRequest[] {
+  const requests: IconRequest[] = [];
+  const seen = new Set<string>();
+
+  for (const item of build.items) {
+    const keyName = item.rarity === 'UNIQUE' ? item.name : item.baseType;
+    if (!keyName) continue;
+    const key = itemIconKey(keyName);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const queries =
+      item.rarity === 'UNIQUE' && item.baseType && item.baseType !== item.name
+        ? [item.name, item.baseType]
+        : [keyName];
+    requests.push({ key, kind: 'item', queries });
+  }
+
+  for (const group of build.skillGroups) {
+    for (const gem of group.gems) {
+      if (!gem.name) continue;
+      const key = gemIconKey(gem.name);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      requests.push({ key, kind: 'gem', queries: [gem.name] });
+    }
+  }
+
+  return requests;
+}
+
+/** Fills `iconUrl` of items and gems from resolved icon URLs (mutates the build). */
+export function applyIcons(build: BuildDto, icons: ReadonlyMap<string, string | null>): void {
+  for (const item of build.items) {
+    const keyName = item.rarity === 'UNIQUE' ? item.name : item.baseType;
+    item.iconUrl = keyName ? (icons.get(itemIconKey(keyName)) ?? null) : null;
+  }
+  for (const group of build.skillGroups) {
+    for (const gem of group.gems) {
+      gem.iconUrl = gem.name ? (icons.get(gemIconKey(gem.name)) ?? null) : null;
+    }
+  }
+}
+
+/**
+ * Parses a raw PoB2 export code into a `BuildDto` (stateless).
+ * Throws `PobError` with codes: `INVALID_POB_CODE`, `POB_TOO_LARGE`, `UNSUPPORTED_TREE_VERSION`.
+ */
+export async function parseBuild(
+  request: ImportBuildRequest,
+  options: ParseBuildOptions = {},
+): Promise<BuildDto> {
+  const xml = decodePobCode(request.code);
+  const root = parsePobXml(xml);
+  const buildXml = root.Build;
+  if (!buildXml) {
+    throw new PobError(ERROR_CODES.INVALID_POB_CODE, 'PoB XML has no <Build> element.');
+  }
+
+  const treeVersion = getActiveSpecTreeVersion(root.Tree);
+  if (!treeVersion) {
+    throw new PobError(
+      ERROR_CODES.UNSUPPORTED_TREE_VERSION,
+      'PoB build has no passive tree version in its active spec.',
+    );
+  }
+  const tree = loadTreeData(treeVersion);
+  if (!tree) {
+    throw new PobError(
+      ERROR_CODES.UNSUPPORTED_TREE_VERSION,
+      `Passive tree version "${treeVersion}" is not supported.`,
+    );
+  }
+
+  const className = (buildXml.className ?? '').trim();
+  const ascendancy = (buildXml.ascendClassName ?? '').trim();
+  const level = toNumber(buildXml.level) ?? 0;
+  const mainSkillGroup = toNumber(buildXml.mainSocketGroup);
+  const skillGroups = parseSkillGroups(root.Skills, buildXml.mainSocketGroup);
+  const mainSkillName = resolveMainSkillName(skillGroups, buildXml.mainSocketGroup);
+
+  const meta: BuildMetaDto = {
+    className,
+    ascendancy,
+    level,
+    mainSkillGroup: mainSkillGroup !== null && mainSkillGroup >= 1 ? mainSkillGroup : null,
+    mainSkillName,
+    treeVersion,
+  };
+  const characterName = request.characterName?.trim();
+  if (characterName) meta.characterName = characterName;
+  const poeNinjaUrl = request.poeNinjaUrl?.trim();
+  if (poeNinjaUrl) meta.poeNinjaUrl = poeNinjaUrl;
+
+  const { passives } = parsePassives(root.Tree, tree, { className, ascendancy });
+
+  const build: BuildDto = {
+    meta,
+    stats: parseStats(buildXml),
+    items: parseItems(root.Items),
+    skillGroups,
+    passives,
+  };
+
+  if (options.icons) {
+    const requests = collectIconRequests(build);
+    const icons = await options.icons.resolveAll(requests);
+    applyIcons(build, icons);
+  }
+
+  return build;
+}
