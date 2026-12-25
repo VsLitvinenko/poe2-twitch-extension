@@ -8,7 +8,7 @@ import {
 } from '../icons/icon-resolver.js';
 import { decodePobCode } from './decode.js';
 import { PobError } from './errors.js';
-import { parseItems } from './items.js';
+import { parseItems, parseWeaponSet } from './items.js';
 import { getActiveSpecTreeVersion, parsePassives } from './passives.js';
 import { resolveMainSkillName, parseSkillGroups } from './skills.js';
 import { parseStats } from './stats.js';
@@ -121,6 +121,7 @@ export async function parseBuild(
     meta,
     stats: parseStats(buildXml),
     items: parseItems(root.Items),
+    weaponSet: parseWeaponSet(root.Items),
     skillGroups,
     passives,
   };

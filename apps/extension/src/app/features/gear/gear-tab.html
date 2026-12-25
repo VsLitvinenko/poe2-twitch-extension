@@ -1,17 +1,66 @@
 <div class="gear">
-  <div class="gear__grid" role="list" aria-label="Equipment slots">
-    @for (slot of slots(); track slot.label) {
-      <app-item-slot
-        class="gear__cell"
-        [style.grid-area]="slot.area"
-        [slotLabel]="slot.label"
-        [item]="slot.item"
-        [active]="detailItem()?.slot === slot.label"
-        [pinned]="pinnedItem()?.slot === slot.label"
-        (hoverChange)="onHover($event)"
-        (activate)="onActivate($event)"
-      />
-    }
+  <div class="gear__board">
+    <div class="gear__sets gear__sets--left" role="group" aria-label="Weapon set (left weapon)">
+      @for (set of weaponSets; track set) {
+        <button
+          type="button"
+          class="sets__btn"
+          [class.sets__btn--active]="weaponSet() === set"
+          [attr.aria-pressed]="weaponSet() === set"
+          [attr.aria-label]="'Weapon set ' + set"
+          [title]="'Weapon set ' + set"
+          (click)="selectWeaponSet(set)"
+        >
+          <span class="sets__mark" [class.sets__mark--double]="set === 2" aria-hidden="true"></span>
+        </button>
+      }
+    </div>
+
+    <div class="gear__sets gear__sets--right" role="group" aria-label="Weapon set (right weapon)">
+      @for (set of weaponSets; track set) {
+        <button
+          type="button"
+          class="sets__btn"
+          [class.sets__btn--active]="weaponSet() === set"
+          [attr.aria-pressed]="weaponSet() === set"
+          [attr.aria-label]="'Weapon set ' + set"
+          [title]="'Weapon set ' + set"
+          (click)="selectWeaponSet(set)"
+        >
+          <span class="sets__mark" [class.sets__mark--double]="set === 2" aria-hidden="true"></span>
+        </button>
+      }
+    </div>
+
+    <div class="gear__field" role="group" aria-label="Equipment slots">
+      @for (slot of slots(); track slot.key) {
+        <app-item-slot
+          class="gear__cell"
+          [style.grid-area]="slot.area"
+          [slotLabel]="slot.label"
+          [item]="slot.item"
+          [active]="detailItem()?.slot === slot.label"
+          [pinned]="pinnedItem()?.slot === slot.label"
+          (hoverChange)="onHover($event)"
+          (activate)="onActivate($event)"
+        />
+      }
+
+      <div class="gear__charms" role="group" aria-label="Charms">
+        @for (charm of charms(); track charm.key; let i = $index) {
+          <app-item-slot
+            [style.grid-column]="charmColumn(i)"
+            [style.grid-row]="charmRow(i)"
+            [slotLabel]="charm.label"
+            [item]="charm.item"
+            [active]="detailItem()?.slot === charm.label"
+            [pinned]="pinnedItem()?.slot === charm.label"
+            (hoverChange)="onHover($event)"
+            (activate)="onActivate($event)"
+          />
+        }
+      </div>
+    </div>
   </div>
 
   <aside class="gear__detail" aria-live="polite">

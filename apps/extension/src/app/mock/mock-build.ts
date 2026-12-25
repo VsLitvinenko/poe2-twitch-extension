@@ -662,6 +662,7 @@ export const MOCK_BUILD: BuildDto = {
       "rawText": "Rarity: MAGIC\nPotent Ultimate Life Flask of the Bountiful\nUnique ID: b31992a58240f4745abb666c86b1e130065eb6211ee083af4ca43be33ac97c90\nCrafted: true\nPrefix: {range:0.5}FlaskIncreasedRecoveryAmount7\nSuffix: {range:0}FlaskExtraCharges4__\nItem Level: 80\nQuality: 20\nLevelReq: 60\nImplicits: 0\n{tags:flask}{prefix}{range:0.5}(71-75)% increased Amount Recovered\n{tags:flask}{suffix}{range:0}(47-54)% increased maximum Charges"
     }
   ],
+  "weaponSet": 1,
   "skillGroups": [
     {
       "index": 1,

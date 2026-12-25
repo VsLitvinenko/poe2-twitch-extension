@@ -223,6 +223,7 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
 
   // Items: 14 filled slots out of 20 items in the XML.
   assert.equal(build.items.length, 14);
+  assert.equal(build.weaponSet, 1);
   assert.deepEqual(
     build.items.map((i) => i.slot),
     [

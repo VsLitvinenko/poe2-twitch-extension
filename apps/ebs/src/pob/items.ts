@@ -7,6 +7,8 @@ import type { PobItemXml, PobItemsXml } from './xml-types.js';
 export const SUPPORTED_SLOTS = [
   'Weapon 1',
   'Weapon 1 Swap',
+  'Weapon 2',
+  'Weapon 2 Swap',
   'Helmet',
   'Body Armour',
   'Gloves',
@@ -14,11 +16,16 @@ export const SUPPORTED_SLOTS = [
   'Amulet',
   'Ring 1',
   'Ring 2',
+  'Ring 3',
   'Belt',
   'Charm 1',
   'Charm 2',
   'Charm 3',
+  'Charm 4',
+  'Charm 5',
+  'Charm 6',
   'Flask 1',
+  'Flask 2',
 ] as const;
 
 const SUPPORTED_SLOT_SET = new Set<string>(SUPPORTED_SLOTS);
@@ -339,6 +346,18 @@ export function parseRawItems(itemsXml: PobItemsXml | undefined): ParsedItem[] {
 
 function findItemXml(itemsXml: PobItemsXml, itemId: number): PobItemXml | undefined {
   return (itemsXml.Item ?? []).find((item) => toNumber(item.id) === itemId);
+}
+
+/**
+ * Active weapon set of the active `ItemSet` (`ItemSet weaponSet`, falling back to the
+ * `<Items weaponSet>` attribute and then to set 1). Sets 3+ are treated as set 2.
+ */
+export function parseWeaponSet(itemsXml: PobItemsXml | undefined): 1 | 2 {
+  if (!itemsXml) return 1;
+  const sets = itemsXml.ItemSet ?? [];
+  const activeSet = sets.find((set) => set.id === itemsXml.activeItemSet) ?? sets[0];
+  const raw = toNumber(activeSet?.weaponSet ?? itemsXml.weaponSet) ?? 1;
+  return raw >= 2 ? 2 : 1;
 }
 
 /**

@@ -33,11 +33,13 @@ export interface PobSlotXml {
 export interface PobItemSetXml {
   id?: string;
   title?: string;
+  weaponSet?: string;
   Slot?: PobSlotXml[];
 }
 
 export interface PobItemsXml {
   activeItemSet?: string;
+  weaponSet?: string;
   Item?: PobItemXml[];
   ItemSet?: PobItemSetXml[];
 }

@@ -42,7 +42,7 @@ GGG OAuth и `api.pathofexile.com` — убираем.
 Добавить зависимость `@poe2-twitch/shared` в оба приложения (npm workspaces).
 
 - `build.ts`:
-  - `BuildDto { meta, stats, items, skillGroups, passives }`
+  - `BuildDto { meta, stats, items, weaponSet, skillGroups, passives }`
   - `BuildMetaDto { className, ascendancy, level, mainSkillGroup, mainSkillName, treeVersion, characterName?, poeNinjaUrl? }`
   - `StatDto { key, value }` + курируемые группы в UI (Offense / Defense / Resources / Attributes)
   - `ItemDto { slot, rarity, name, baseType, itemLevel, quality, levelReq, corrupted, twiceCorrupted, mirrored, crafted, properties[], implicits[], explicits[], runes[], sockets, grantsSkills[], iconUrl, rawText }`
@@ -75,7 +75,7 @@ GGG OAuth и `api.pathofexile.com` — убираем.
 - Оболочка: корень `pointer-events: none`, `pointer-events: auto` только у кнопки-триггера и панели; фон прозрачный (убрать тёмный фон из `styles.scss`); безопасные зоны Twitch: сверху `max(90px, 12vh)`, снизу `80px`, справа `80px`; панель слева, кнопка-триггер слева по центру/внизу над safe zone; скрытие по `onVisibilityChanged`.
 - Компоненты:
   - `BuildPanel`: шапка (имя персонажа, если задано, иначе класс/ассенданси; класс, ассенданси, уровень, основной скилл; ссылка на poe.ninja, если задана), вкладки **Gear / Gems / Passives / Stats**, закрытие.
-  - `GearTab` + `ItemSlot` + `ItemTooltip`: сетка слотов как в PoE2 (слева оружие/свап, центр шлем/броня/пояс/сапоги/перчатки, справа амулет/кольца/чармы/фляги); пустые слоты приглушены; иконка с fallback-плейсхолдером; редкость цветом (Normal/Magic/Rare/Unique); клик/наведение → тултип: свойства, имплиситы, эксплиситы (синим для магических/редких, коричневым для уникатов), руны, сокеты, флаги (Corrupted и т.п.). На тач-устройствах — закрепление по клику.
+  - `GearTab` + `ItemSlot` + `ItemTooltip`: сетка по схеме пользователя (12 треков `2fr 2fr + 8×1fr + 2fr 2fr` × 8 рядов, квадратная область 1:1, доска до 620px): Weapon 1 и Weapon 2 (2×4) по бокам, шлем 2×2, броня 2×3, перчатки/сапоги 2×2, пояс 2×1, амулет и кольца 1×1 (Ring 3 — над левым кольцом), фляги 2×1 внизу по бокам, между ними чармы в 6 полуколонках (по 3 в ряд, Charm 4–6 переносятся во второй ряд); над оружием — переключатели weapon set I/II (23×38, активная светлее), переключают `Weapon 1 ↔ Weapon 1 Swap` и `Weapon 2 ↔ Weapon 2 Swap`. Пустые слоты приглушены; иконка с fallback-плейсхолдером; рамка/фон по редкости (Normal/Magic/Rare/Unique); клик/наведение → тултип: свойства, имплиситы, эксплиситы (синим для магических/редких, коричневым для уникатов), руны, сокеты, флаги (Corrupted и т.п.). На тач-устройствах — закрепление по клику.
   - `GemsTab`: группы камней, главная группа выделена; активный камень крупно + саппорты; бейджи уровня/качества, `disabled` приглушён, бейдж источника (`Item`/`Tree`).
   - `StatsTab`: карточки статов (Offense / Defense / Resources / Attributes).
   - `PassivesTab`: дерево пассивок открыто всегда (кнопки Open/Hide full tree нет), под ним списки Keystones / Ascendancy / Jewel Sockets (с выбранными опциями вариантов/атрибутов); список Notables не показывается. Дерево грузится лениво при открытии вкладки Passives (`tree/1_0.json`).
@@ -103,7 +103,7 @@ GGG OAuth и `api.pathofexile.com` — убираем.
 - **Статы — снимок PoB**: берём сохранённые `<PlayerStat>` (без пересчёта в PoB); если стример изменил конфиг в PoB — нужно заново скопировать код.
 - **Нет имени персонажа** в PoB-коде — стример может вручную указать имя при импорте (необязательно); если не задано, шапка показывает класс/ассенданси/уровень/основной скилл. Ссылка на poe.ninja тоже необязательна и используется только как ссылка в шапке (данные с poe.ninja не парсим; URL валидируется на домен `poe.ninja`).
 - **PoB-код > 5 КБ** — не помещается в Twitch configuration segment, поэтому хранение в EBS обязательно.
-- **Наборы предметов/скиллов**: используем активные (`activeItemSet`, `activeSkillSet`). Из активного `ItemSet` показываем только 14 слотов UI (`Weapon 1`, `Weapon 1 Swap`, `Helmet`, `Body Armour`, `Gloves`, `Boots`, `Amulet`, `Ring 1`, `Ring 2`, `Belt`, `Charm 1–3`, `Flask 1`) — остальные слоты (Weapon 2, Ring 3, Charm 4–6, Flask 2, Arm/Leg и т.п.) и прочие наборы игнорируем; `Weapon 1 Swap` показываем при наличии предмета.
+- **Наборы предметов/скиллов**: используем активные (`activeItemSet`, `activeSkillSet`). Из активного `ItemSet` берём слоты UI: `Weapon 1`, `Weapon 1 Swap`, `Weapon 2`, `Weapon 2 Swap`, `Helmet`, `Body Armour`, `Gloves`, `Boots`, `Amulet`, `Ring 1–3`, `Belt`, `Charm 1–6`, `Flask 1/2`; `Ring 3` и `Charm 4–6` показываются только при наличии предмета (как и `Weapon 2`/`Flask 2`). Активный weapon set (`ItemSet weaponSet`, иначе `<Items weaponSet>`, иначе 1) отдаётся в `BuildDto.weaponSet`; переключатель I/II в UI меняет `Weapon 1 ↔ Weapon 1 Swap` и `Weapon 2 ↔ Weapon 2 Swap` (наборы `Set 3` и `Arm/Leg`/`Prospero's Coin` не показываем).
 - **MAGIC-предметы**: в PoB-тексте у них нет отдельной строки базового типа — базовый тип определяется по списку `data/item-bases.json` (из `src/Data/Bases/*.lua` PoB2, скрипт `npm run build:bases`): точное совпадение, иначе самое длинное вхождение базы в имя (как в PoB `Item.lua`).
 
 ## 11. Изменения в репозитории

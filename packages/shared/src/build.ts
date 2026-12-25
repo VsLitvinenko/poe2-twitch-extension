@@ -117,6 +117,8 @@ export interface BuildDto {
   meta: BuildMetaDto;
   stats: StatDto[];
   items: ItemDto[];
+  /** Active weapon set of the active item set (1 or 2). */
+  weaponSet: 1 | 2;
   skillGroups: SkillGroupDto[];
   passives: PassivesDto;
 }

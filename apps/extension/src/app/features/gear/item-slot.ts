@@ -17,7 +17,7 @@ export class ItemSlot {
   readonly hoverChange = output<ItemDto | null>();
   readonly activate = output<ItemDto>();
 
-  protected readonly iconFailed = signal(false);
+  protected readonly failedIcon = signal<string | null>(null);
   protected readonly rarityClass = rarityClass;
   protected readonly rarityLabel = rarityLabel;
 

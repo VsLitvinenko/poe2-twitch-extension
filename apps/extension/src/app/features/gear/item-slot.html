@@ -14,30 +14,19 @@
     (keydown)="onKeydown($event)"
   >
     <span class="slot__icon">
-      @if (it.iconUrl && !iconFailed()) {
+      @if (it.iconUrl && it.iconUrl !== failedIcon()) {
         <img
           [src]="it.iconUrl"
           [alt]="it.name"
           loading="lazy"
           decoding="async"
-          (error)="iconFailed.set(true)"
+          (error)="failedIcon.set(it.iconUrl)"
         />
       } @else {
         <span class="slot__fallback" aria-hidden="true">{{ it.name.slice(0, 1) }}</span>
       }
     </span>
-    <span class="slot__info">
-      <span class="slot__label">{{ slotLabel() }}</span>
-      <span class="slot__name">{{ it.name }}</span>
-      <span class="slot__base">{{ it.baseType }}</span>
-    </span>
   </button>
 } @else {
-  <div class="slot slot--empty" aria-label="{{ slotLabel() }}: empty">
-    <span class="slot__icon slot__icon--empty" aria-hidden="true"></span>
-    <span class="slot__info">
-      <span class="slot__label">{{ slotLabel() }}</span>
-      <span class="slot__empty-text">Empty</span>
-    </span>
-  </div>
+  <div class="slot slot--empty" role="img" [attr.aria-label]="slotLabel() + ': empty'"></div>
 }
