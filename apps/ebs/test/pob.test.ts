@@ -57,6 +57,10 @@ test('request: validates code, characterName and poeNinjaUrl', () => {
   expectPobError(() => normalizeImportRequest([]), ERROR_CODES.INVALID_POB_CODE);
   expectPobError(() => normalizeImportRequest({}), ERROR_CODES.INVALID_POB_CODE);
   expectPobError(() => normalizeImportRequest({ code: '  ' }), ERROR_CODES.INVALID_POB_CODE);
+  expectPobError(
+    () => normalizeImportRequest({ code: 'abc', characterName: 42 }),
+    ERROR_CODES.INVALID_POB_CODE,
+  );
 
   assert.deepEqual(normalizeImportRequest({ code: 'abc' }), { code: 'abc' });
   assert.deepEqual(

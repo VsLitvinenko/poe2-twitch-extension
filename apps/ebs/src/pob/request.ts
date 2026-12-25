@@ -41,7 +41,7 @@ export function normalizeImportRequest(body: unknown): NormalizedImportRequest {
   const characterName = record['characterName'];
   if (characterName !== undefined && characterName !== null) {
     if (typeof characterName !== 'string') {
-      throw new PobError('INVALID_REQUEST', 'Field "characterName" must be a string.');
+      throw new PobError(ERROR_CODES.INVALID_POB_CODE, 'Field "characterName" must be a string.');
     }
     const trimmed = characterName.trim();
     if (trimmed) normalized.characterName = trimmed;

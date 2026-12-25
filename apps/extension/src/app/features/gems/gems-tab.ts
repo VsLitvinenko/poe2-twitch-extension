@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { GemDto, SkillGroupDto } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 
@@ -18,6 +18,13 @@ interface GroupView {
 })
 export class GemsTab {
   protected readonly store = inject(BuildStore);
+
+  /** Icon URLs that failed to load; they fall back to the first-letter placeholder. */
+  protected readonly failedIcons = signal<ReadonlySet<string>>(new Set());
+
+  protected onIconError(url: string): void {
+    this.failedIcons.update((prev) => new Set(prev).add(url));
+  }
 
   protected readonly groups = computed<GroupView[]>(() => {
     const groups = this.store.build()?.skillGroups ?? [];

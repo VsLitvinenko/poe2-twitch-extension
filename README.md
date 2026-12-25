@@ -65,8 +65,9 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 
 - `GET /health` — проверка живости сервиса.
 - `POST /api/build/parse` — `ImportBuildRequest { code, characterName?, poeNinjaUrl? }` → `BuildDto`. Stateless: декодирует PoB-код (`base64url` + zlib), парсит XML, резолвит иконки через `IconResolver` (кэш `apps/ebs/data/icon-cache.json`, gitignored).
-  - Ошибки: `400 INVALID_POB_CODE`, `413 POB_TOO_LARGE` (код > 256 КБ или XML > 5 МБ), `422 UNSUPPORTED_TREE_VERSION`, `422 INVALID_POE_NINJA_URL` (URL должен указывать на `poe.ninja`).
+  - Ошибки: `400 INVALID_POB_CODE` (некорректный JSON тела, отсутствует `code`, неверный тип `characterName`), `413 POB_TOO_LARGE` (код > 256 КБ, XML > 5 МБ), `422 UNSUPPORTED_TREE_VERSION`, `422 INVALID_POE_NINJA_URL` (URL должен указывать на `poe.ninja`).
 - `GET /api/tree/:version` — JSON дерева пассивок (gzip через `compression`, `ETag`, `304`, `Cache-Control`); неизвестная версия — `404 UNSUPPORTED_TREE_VERSION`.
+- Общее для всех роутов: неизвестный путь — `404 NOT_FOUND`, внутренняя ошибка — `500 INTERNAL_ERROR`.
 - Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`; `MONGODB_URI` понадобится в M5).
 
 ### Парсер PoB (`apps/ebs/src/pob/`)
