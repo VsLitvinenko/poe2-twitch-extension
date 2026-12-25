@@ -46,6 +46,10 @@ export class BuildPanel {
     this.store.selectMockBuild(id);
   }
 
+  protected refresh(): void {
+    this.store.refresh();
+  }
+
   protected onTabKeydown(event: KeyboardEvent, index: number): void {
     let next = -1;
     if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;

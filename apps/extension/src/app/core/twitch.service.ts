@@ -28,6 +28,17 @@ declare global {
 const DEV_CHANNEL_ID = 'dev';
 const AUTH_TIMEOUT_MS = 1500;
 
+/** Extension view: viewer overlay, broadcaster config (Build Manager) or live config (dashboard). */
+export type ExtensionView = 'overlay' | 'config' | 'dashboard';
+
+function viewFromQuery(search: string): ExtensionView {
+  const requested = new URLSearchParams(search).get('view');
+  if (requested === 'config' || requested === 'dashboard' || requested === 'overlay') {
+    return requested;
+  }
+  return 'overlay';
+}
+
 /**
  * Thin wrapper around the Twitch Extension helper (`window.Twitch.ext`).
  * Outside Twitch (plain `ng serve`, or if the helper never authorizes) it falls back to dev mode.
@@ -44,7 +55,23 @@ export class TwitchService {
   readonly visible = signal(true);
   readonly contextMode = signal<'viewer' | 'config' | 'dashboard'>('viewer');
   readonly ready = signal(false);
+  /** Dev mode only: `?view=overlay|config|dashboard` (defaults to `overlay`). */
+  readonly devView = signal<ExtensionView>(
+    viewFromQuery(typeof window !== 'undefined' ? window.location.search : ''),
+  );
   readonly isViewer = computed(() => this.contextMode() === 'viewer');
+  /** Effective view: Twitch context mode, or the dev query parameter outside Twitch. */
+  readonly view = computed<ExtensionView>(() => {
+    if (this.mode() === 'dev') return this.devView();
+    switch (this.contextMode()) {
+      case 'config':
+        return 'config';
+      case 'dashboard':
+        return 'dashboard';
+      default:
+        return 'overlay';
+    }
+  });
 
   constructor() {
     const ext = typeof window !== 'undefined' ? window.Twitch?.ext : undefined;

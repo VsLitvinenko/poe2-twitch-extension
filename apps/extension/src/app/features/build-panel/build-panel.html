@@ -52,7 +52,7 @@
             View on poe.ninja ↗
           </a>
         }
-        @if (twitch.mode() === 'dev') {
+        @if (twitch.mode() === 'dev' && store.mockMode()) {
           <div class="mock-switch" role="group" aria-label="Mock build">
             <span class="mock-switch__label">Mock</span>
             @for (mock of store.mockBuilds; track mock.id) {
@@ -69,10 +69,28 @@
           </div>
         }
       </div>
-      <button class="close" type="button" aria-label="Close build panel" (click)="close()">
-        ✕
-      </button>
+      <div class="panel__actions">
+        <button
+          class="refresh"
+          type="button"
+          aria-label="Refresh build"
+          [disabled]="store.loading()"
+          (click)="refresh()"
+        >
+          ↻
+        </button>
+        <button class="close" type="button" aria-label="Close build panel" (click)="close()">
+          ✕
+        </button>
+      </div>
     </header>
+
+    @if (build.meta.note) {
+      <div class="note" role="note">
+        <div class="note__label">Note from the streamer</div>
+        <div class="note__text">{{ build.meta.note }}</div>
+      </div>
+    }
 
     <nav class="tabs" role="tablist" aria-label="Build sections">
       @for (tab of tabs; track tab.id; let i = $index) {
@@ -113,7 +131,8 @@
     <div class="panel__state">Loading build…</div>
   } @else {
     <div class="panel__state">
-      {{ store.error() || 'No build configured yet.' }}
+      <div>{{ store.error() || 'No build configured yet.' }}</div>
+      <button class="panel__retry" type="button" (click)="refresh()">Try again</button>
     </div>
   }
 </section>
