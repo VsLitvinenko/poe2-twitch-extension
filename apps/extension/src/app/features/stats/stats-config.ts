@@ -104,7 +104,6 @@ const GROUP_LAYOUT: Record<StatGroupId, readonly StatRowDef[]> = {
     },
     single('EffectiveBlockChance', 'Block Chance', 'percent'),
     single('EffectiveSpellSuppressionChance', 'Spell Suppression', 'percent'),
-    single('EffectiveMovementSpeedMod', 'Movement Speed', 'multiplier'),
   ],
   resources: [
     single('Life', 'Life', 'int'),
@@ -133,6 +132,7 @@ const GROUP_LAYOUT: Record<StatGroupId, readonly StatRowDef[]> = {
         { key: 'PowerChargesMax', label: 'Power Charges', format: 'int', tone: 'int' },
       ],
     },
+    single('EffectiveMovementSpeedMod', 'Movement Speed', 'multiplier'),
   ],
 };
 
