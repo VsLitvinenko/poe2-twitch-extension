@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { BuildStore, type TabId } from '../../core/build-store';
+import { characterIconUrl } from '../../core/character-icons';
 import { TwitchService } from '../../core/twitch.service';
 import { GearTab } from '../gear/gear-tab';
 import { GemsTab } from '../gems/gems-tab';
@@ -21,6 +22,13 @@ interface TabDef {
 export class BuildPanel {
   protected readonly store = inject(BuildStore);
   protected readonly twitch = inject(TwitchService);
+
+  protected readonly characterIcon = computed(() => {
+    const meta = this.store.meta();
+    return meta ? characterIconUrl(meta.className, meta.ascendancy) : null;
+  });
+
+  protected readonly failedIcon = signal<string | null>(null);
 
   protected readonly tabs: readonly TabDef[] = [
     { id: 'gear', label: 'Gear' },

@@ -7,19 +7,40 @@
   @if (store.build(); as build) {
     <header class="panel__header">
       <div class="identity">
-        <div class="identity__name">
-          {{ build.meta.characterName || (build.meta.className + ' · ' + build.meta.ascendancy) }}
-        </div>
-        <div class="identity__meta">
-          <span>{{ build.meta.className }}</span>
-          <span class="dot" aria-hidden="true">•</span>
-          <span class="ascendancy">{{ build.meta.ascendancy }}</span>
-          <span class="dot" aria-hidden="true">•</span>
-          <span>Level {{ build.meta.level }}</span>
-          @if (build.meta.mainSkillName) {
-            <span class="dot" aria-hidden="true">•</span>
-            <span class="main-skill">{{ build.meta.mainSkillName }}</span>
+        <div class="identity__main">
+          @if (characterIcon(); as icon) {
+            @if (icon !== failedIcon()) {
+              <img
+                class="identity__icon"
+                [src]="icon"
+                [alt]="build.meta.ascendancy || build.meta.className"
+                (error)="failedIcon.set(icon)"
+              />
+            }
           }
+          <div class="identity__text">
+            <div class="identity__name">
+              {{
+                build.meta.characterName ||
+                  (build.meta.ascendancy
+                    ? build.meta.className + ' · ' + build.meta.ascendancy
+                    : build.meta.className)
+              }}
+            </div>
+            <div class="identity__meta">
+              <span>{{ build.meta.className }}</span>
+              @if (build.meta.ascendancy) {
+                <span class="dot" aria-hidden="true">•</span>
+                <span class="ascendancy">{{ build.meta.ascendancy }}</span>
+              }
+              <span class="dot" aria-hidden="true">•</span>
+              <span>Level {{ build.meta.level }}</span>
+              @if (build.meta.mainSkillName) {
+                <span class="dot" aria-hidden="true">•</span>
+                <span class="main-skill">{{ build.meta.mainSkillName }}</span>
+              }
+            </div>
+          </div>
         </div>
         @if (build.meta.poeNinjaUrl) {
           <a
