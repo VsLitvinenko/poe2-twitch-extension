@@ -5,9 +5,10 @@
 
 .panel {
   position: absolute;
-  top: max(90px, 12vh);
-  bottom: 80px;
+  top: 16px;
   left: 16px;
+  // bottom: 80px;
+  height: min(840px, calc(100vh - 80px - 32px));
   width: min(780px, calc(100vw - 80px - 32px));
   display: flex;
   flex-direction: column;
@@ -185,8 +186,9 @@
 }
 
 .note {
+  flex: none;
   padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
+  border-top: 1px solid var(--border);
   background: rgba(197, 160, 89, 0.07);
 
   &__label {

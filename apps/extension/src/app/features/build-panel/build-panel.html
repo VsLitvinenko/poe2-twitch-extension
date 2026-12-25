@@ -85,13 +85,6 @@
       </div>
     </header>
 
-    @if (build.meta.note) {
-      <div class="note" role="note">
-        <div class="note__label">Note from the streamer</div>
-        <div class="note__text">{{ build.meta.note }}</div>
-      </div>
-    }
-
     <nav class="tabs" role="tablist" aria-label="Build sections">
       @for (tab of tabs; track tab.id; let i = $index) {
         <button
@@ -127,6 +120,13 @@
         }
       }
     </div>
+
+    @if (build.meta.note) {
+      <footer class="note" role="note">
+        <div class="note__label">Note from the streamer</div>
+        <div class="note__text">{{ build.meta.note }}</div>
+      </footer>
+    }
   } @else if (store.loading()) {
     <div class="panel__state">Loading build…</div>
   } @else {

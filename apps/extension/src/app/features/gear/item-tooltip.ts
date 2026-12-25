@@ -26,7 +26,7 @@ export class ItemTooltip {
     if (item.corrupted) flags.push('Corrupted');
     if (item.twiceCorrupted) flags.push('Twice Corrupted');
     if (item.mirrored) flags.push('Mirrored');
-    if (item.crafted) flags.push('Crafted');
+    // if (item.crafted) flags.push('Crafted');
     return flags;
   });
 

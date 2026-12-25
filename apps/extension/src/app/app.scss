@@ -18,7 +18,7 @@
 .trigger {
   position: absolute;
   left: 16px;
-  bottom: calc(80px + 16px);
+  top: 16px;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -37,16 +37,10 @@
     0 6px 18px rgba(0, 0, 0, 0.55);
   transition:
     border-color 120ms ease,
-    transform 120ms ease,
     background 120ms ease;
 
   &:hover {
     border-color: var(--gold-bright);
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    transform: translateY(0);
   }
 
   &:focus-visible {
