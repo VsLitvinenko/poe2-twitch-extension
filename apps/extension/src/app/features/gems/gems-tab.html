@@ -5,14 +5,24 @@
         <div class="group__title">
           <span class="group__index">#{{ view.group.index }}</span>
           <span class="group__name">{{ view.group.label }}</span>
-          @if (view.group.isMain) {
-            <span class="badge badge--main">Main</span>
-          }
           @if (!view.group.enabled) {
             <span class="badge badge--off">Disabled</span>
           }
+
+          @if (view.active; as active) {
+            <span class="chip"> lvl {{ active.level }}</span>
+            @if (active.quality > 0) {
+              <span class="chip chip--quality">Q {{ active.quality }}%</span>
+            }
+            @if (!active.enabled) {
+              <span class="chip chip--off">Off</span>
+            }
+          }
+
           @if (view.sourceBadge) {
-            <span class="badge badge--source" [title]="view.sourceTitle || ''">{{ view.sourceBadge }}</span>
+            <span class="badge badge--source" [title]="view.sourceTitle || ''">
+              {{ view.sourceBadge }}
+            </span>
           }
         </div>
         @if (view.group.slot) {
@@ -36,18 +46,6 @@
                 <span class="icon-fallback">{{ active.name.slice(0, 1) }}</span>
               }
             </div>
-            <div class="active-gem__info">
-              <div class="active-gem__name">{{ active.name }}</div>
-              <div class="active-gem__badges">
-                <span class="chip">Lv {{ active.level }}</span>
-                @if (active.quality > 0) {
-                  <span class="chip chip--quality">Q {{ active.quality }}%</span>
-                }
-                @if (!active.enabled) {
-                  <span class="chip chip--off">Off</span>
-                }
-              </div>
-            </div>
           </div>
         }
 
@@ -69,7 +67,6 @@
                   }
                 </div>
                 <div class="support__name">{{ gem.name }}</div>
-                <div class="support__lvl">Lv {{ gem.level }}</div>
               </div>
             }
           </div>
