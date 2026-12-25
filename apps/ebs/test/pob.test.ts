@@ -219,6 +219,7 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
     mainSkillGroup: 8,
     mainSkillName: 'Bonestorm',
     treeVersion: '1_0',
+    iconUrl: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
   });
 
   // Items: 14 filled slots out of 20 items in the XML.
@@ -345,6 +346,25 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   assert.deepEqual(build.stats[0], { key: 'CombinedDPS', value: 94588.161366667 });
   assert.deepEqual(build.stats.at(-1), { key: 'EnduranceChargesMax', value: 3 });
   assert.equal(build.stats.find((s) => s.key === 'Life')!.value, 3112);
+});
+
+test('characterIconUrl: ascendancy portrait, class fallback, null for unknown', async () => {
+  const { characterIconUrl } = await import('../src/icons/character-icons.js');
+  assert.equal(
+    characterIconUrl('Witch', 'Blood Mage'),
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
+  );
+  assert.equal(
+    characterIconUrl('Monk', 'Acolyte of Chayula'),
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFourb_Monk3.webp',
+  );
+  // Unknown/empty ascendancy falls back to the base class portrait.
+  assert.equal(
+    characterIconUrl('Witch', ''),
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour.webp',
+  );
+  assert.equal(characterIconUrl('  ranger ', 'Unknown Ascendancy'), 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexFour.webp');
+  assert.equal(characterIconUrl('Unknown', ''), null);
 });
 
 test('parseBuild: copies optional characterName / poeNinjaUrl into meta', async () => {

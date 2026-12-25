@@ -111,6 +111,8 @@ export interface BuildMetaDto {
   treeVersion: string;
   characterName?: string;
   poeNinjaUrl?: string;
+  /** Character portrait URL resolved by the EBS (ascendancy portrait, else class portrait), or null. */
+  iconUrl: string | null;
 }
 
 export interface BuildDto {

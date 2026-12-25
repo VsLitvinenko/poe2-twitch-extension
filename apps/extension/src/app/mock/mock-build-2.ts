@@ -11,7 +11,8 @@ export const MOCK_BUILD_2: BuildDto = {
     "level": 100,
     "mainSkillGroup": 7,
     "mainSkillName": "Poisonburst Arrow",
-    "treeVersion": "1_0"
+    "treeVersion": "1_0",
+    "iconUrl": "https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFourb_Monk3.webp"
   },
   "stats": [
     {

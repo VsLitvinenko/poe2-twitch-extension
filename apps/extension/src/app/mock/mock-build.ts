@@ -13,7 +13,8 @@ export const MOCK_BUILD: BuildDto = {
     "mainSkillName": "Bonestorm",
     "treeVersion": "1_0",
     "characterName": "DemoBloodMage",
-    "poeNinjaUrl": "https://poe.ninja/poe2/builds/example"
+    "poeNinjaUrl": "https://poe.ninja/poe2/builds/example",
+    "iconUrl": "https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp"
   },
   "stats": [
     {

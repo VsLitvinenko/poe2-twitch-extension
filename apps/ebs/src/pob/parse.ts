@@ -1,5 +1,6 @@
 import type { BuildDto, BuildMetaDto, ImportBuildRequest } from '@poe2-twitch/shared';
 import { ERROR_CODES } from '@poe2-twitch/shared';
+import { characterIconUrl } from '../icons/character-icons.js';
 import {
   gemIconKey,
   itemIconKey,
@@ -109,6 +110,7 @@ export async function parseBuild(
     mainSkillGroup: mainSkillGroup !== null && mainSkillGroup >= 1 ? mainSkillGroup : null,
     mainSkillName,
     treeVersion,
+    iconUrl: characterIconUrl(className, ascendancy),
   };
   const characterName = request.characterName?.trim();
   if (characterName) meta.characterName = characterName;

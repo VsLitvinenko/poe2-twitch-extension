@@ -88,21 +88,23 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 - `items.ts` — разбор текста `<Item>`: редкость, имя/база (MAGIC — по списку баз, как в PoB `Item.lua`), свойства (`Energy Shield`, `Armour`, `Charm Slots` и т.п.), `Implicits: N`, очистка модов от тегов и подстановка ролла `min + range * (max - min)`, руны/сокеты/`Grants Skill`, флаги (`Corrupted`, `Twice Corrupted`, `Mirrored`, `Crafted`), активный `ItemSet`; отдельно `parseJewelItems` — джевелы из сокетов активной ветки (`Jewel 1…N` в порядке сокетов).
 - `skills.ts` — активный `SkillSet`, `isMain` по `mainSocketGroup`, `isSupport` по `gemId` (`/support/i`), источник `Item:…`/`Tree:…`.
 - `passives.ts` — активный `Spec`: ноды, `AttributeOverride`, `VariantOverride` (имя/статы опции из `tree.json`), `Socket` → `jewelSockets`, summary (keystones / ascendancy notables / notables / jewel sockets), class/ascend start.
-- `stats.ts` — курируемый набор из 41 `<PlayerStat>` в порядке отображения.
+- `stats.ts` — курируемый набор из 41 `<PlayerStat>` (порядок ключей в `CURATED_STAT_KEYS`); в UI статы раскладываются по группам Offense / Defense / Resources / Character, показываются строки/сегменты только с присутствующим ненулевым значением.
 - `request.ts` — валидация тела запроса и `poeNinjaUrl`.
 - `xml.ts`, `xml-types.ts`, `tree-data.ts`, `item-bases.ts`, `util.ts` — XML-парсер (`fast-xml-parser`), загрузка дерева/баз, хелперы.
 
-### Иконки (`apps/ebs/src/icons/icon-resolver.ts`)
+### Иконки (`apps/ebs/src/icons/icon-resolver.ts`, `apps/ebs/src/icons/character-icons.ts`)
 
 - Ключи кэша: `gem:<nameSpec>`, `item:<имя униката или base type>`; на диске — `apps/ebs/data/icon-cache.json` (`null` = негативный кэш).
 - Источник — страницы `https://poe2db.tw/us/<Slug>` (slug: без апострофов, пробелы → `_`): активные камни — `img.gemSkill`, саппорты/lineage — `skillicons/support/4k/...`, иначе `og:image`; предметы — `og:image` с `2DItems`, иначе первая картинка `cdn.poe2db.tw/image/Art/2DItems/...`.
 - Таймаут 5 с, до 3 попыток, конкурентность 4, негативный кэш; при неудаче `iconUrl: null` (UI показывает плейсхолдер). Для уникатов пробуются имя, затем base type.
+- Портрет персонажа (`meta.iconUrl`): `characterIconUrl(className, ascendancy)` — статические карты `ASCENDANCY_ICONS`/`CLASS_ICONS` (имя нормализуется: trim, схлопывание пробелов, lower case), база `cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/`; приоритет — ассенданси, иначе класс, иначе `null`; сеть и кэш не используются.
 - Иконки нод дерева на Canvas не используются: ноды рисуются цветными точками по типу (иконки загружались с `cdn.poe2db.tw` из `tree.json`, но убраны по требованию).
+- Портрет класса/ассенданси в шапке `BuildPanel` приходит с EBS в `meta.iconUrl`; EBS резолвит его в `parseBuild` через `apps/ebs/src/icons/character-icons.ts` (захардкоженные карты `CLASS_ICONS`/`ASCENDANCY_ICONS`, URL `cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/<file>.webp`; в `IconResolver`/кэш не входит). Приоритет — иконка ассенданси, иначе базового класса, иначе `null`; при `null` или ошибке загрузки `<img>` не показывается.
 
 ## Текущий статус
 
 - **M0 — Скелет**: monorepo, Angular-приложение, EBS-приложение, пакет общих типов.
-- **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Keystones / Ascendancy / Jewel Sockets, ряд джевелов 1×1 в Gear (как кольца, кликабельны), мок из реального PoB-билда.
+- **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Ascendancy / Keystones (Jewel Sockets не показываются), ряд джевелов 1×1 в Gear (как кольца, кликабельны), переключатель weapon set I/II, портрет класса/ассенданси в шапке, редизайн Stats (строки с сегментами, группы Offense / Defense / Resources / Character), переключатель mock-билдов в шапке, мок из реального PoB-билда.
 - **M4 — EBS-парсер + REST**: декодирование PoB-кода, парсинг в `BuildDto`, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с дисковым кэшем, 24 теста на фикстуре (парсер, роуты, иконки).
 - **M5 — Несколько билдов на канал**: CRUD билдов (`/api/channel/:channelId/builds`), активный билд канала, заметка с чекбоксом «показывать зрителям» (по умолчанию скрыта и не отдаётся в viewer API), Build Manager в Config view и Live Config в dashboard view, авторизация по Twitch JWT, хранение в MongoDB (in-memory в dev).
 - **M6/M7 — деплой/manifest/ревью** — следующие этапы.
