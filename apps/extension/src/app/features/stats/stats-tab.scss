@@ -1,15 +1,30 @@
 :host {
   display: block;
+
+  --tone-fire: #e06c6c;
+  --tone-cold: #7f9fe8;
+  --tone-lightning: #e2c15a;
+  --tone-chaos: #b48cdc;
+  --tone-str: #e06c6c;
+  --tone-dex: #7ec87e;
+  --tone-int: #7f9fe8;
 }
 
 .stats {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+}
+
+.group {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(24, 20, 15, 0.65);
+  padding: 10px 12px 7px;
 }
 
 .group__title {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -17,38 +32,75 @@
   color: var(--gold);
 }
 
-.group__cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
+.group__rows {
+  display: flex;
+  flex-direction: column;
 }
 
-.stat {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: linear-gradient(180deg, rgba(38, 32, 24, 0.8), rgba(20, 16, 12, 0.8));
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 5px 0;
+
+  & + & {
+    border-top: 1px solid rgba(197, 160, 89, 0.12);
+  }
+}
+
+.row__label {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+.row__data {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
   min-width: 0;
 }
 
-.stat__label {
-  font-size: 11px;
-  color: var(--text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.stat__value {
-  margin-top: 2px;
-  font-size: 18px;
-  line-height: 1.15;
+.row__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 14px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.stat__note {
-  margin-top: 1px;
-  font-size: 10.5px;
+.row__sep {
   color: var(--text-muted);
+}
+
+.row__num {
+  color: var(--text);
+
+  &[data-tone='fire'],
+  &[data-tone='str'] {
+    color: var(--tone-fire);
+  }
+
+  &[data-tone='cold'],
+  &[data-tone='int'] {
+    color: var(--tone-cold);
+  }
+
+  &[data-tone='lightning'] {
+    color: var(--tone-lightning);
+  }
+
+  &[data-tone='chaos'] {
+    color: var(--tone-chaos);
+  }
+
+  &[data-tone='dex'] {
+    color: var(--tone-dex);
+  }
 }

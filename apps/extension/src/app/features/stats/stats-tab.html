@@ -2,14 +2,24 @@
   @for (group of groups(); track group.id) {
     <section class="group" [attr.aria-label]="group.label">
       <h3 class="group__title">{{ group.label }}</h3>
-      <div class="group__cards">
-        @for (stat of group.stats; track stat.key) {
-          <div class="stat">
-            <div class="stat__label">{{ stat.label }}</div>
-            <div class="stat__value">{{ stat.value }}</div>
-            @if (stat.note) {
-              <div class="stat__note">{{ stat.note }}</div>
-            }
+      <div class="group__rows">
+        @for (row of group.rows; track row.id) {
+          <div class="row">
+            <div class="row__label">{{ row.label }}</div>
+            <div class="row__data">
+              <div class="row__value">
+                @for (segment of row.segments; track segment.key; let i = $index) {
+                  @if (i > 0) {
+                    <span class="row__sep" aria-hidden="true">/</span>
+                  }
+                  <span
+                    class="row__num"
+                    [attr.data-tone]="segment.tone"
+                    [attr.title]="segment.title"
+                  >{{ segment.value }}</span>
+                }
+              </div>
+            </div>
           </div>
         }
       </div>

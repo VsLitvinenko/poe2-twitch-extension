@@ -1,78 +1,165 @@
 import type { StatDto } from '@poe2-twitch/shared';
 
-export type StatGroupId = 'offense' | 'defense' | 'resources' | 'attributes';
+export type StatGroupId = 'offense' | 'defense' | 'resources' | 'character';
 
-export interface StatFormat {
+export type StatFormat =
+  | 'int'
+  | 'dec2'
+  | 'percent'
+  | 'percent2'
+  | 'multiplier'
+  | 'perSec'
+  | 'compact';
+
+/** Semantic colour of a stat value (element / attribute). */
+export type StatTone = 'fire' | 'cold' | 'lightning' | 'chaos' | 'str' | 'dex' | 'int';
+
+interface StatItemDef {
+  key: string;
+  /** Full name, used for tooltips and accessibility. */
   label: string;
-  group: StatGroupId;
-  format: 'int' | 'dec2' | 'percent' | 'percent2' | 'multiplier' | 'perSec';
-  /** Key of the corresponding over-cap stat, shown as a secondary note. */
+  format: StatFormat;
+  tone?: StatTone;
+  /** Key of the corresponding over-cap stat. */
   overCapKey?: string;
-  /** Higher values are usually better (used only for subtle styling). */
-  goodWhenHigh?: boolean;
 }
 
-export const STAT_FORMATS: Record<string, StatFormat> = {
-  CombinedDPS: { label: 'Combined DPS', group: 'offense', format: 'int' },
-  TotalDPS: { label: 'Total DPS', group: 'offense', format: 'int' },
-  AverageHit: { label: 'Average Hit', group: 'offense', format: 'int' },
-  Speed: { label: 'Skill Speed', group: 'offense', format: 'dec2' },
-  HitSpeed: { label: 'Hit Rate', group: 'offense', format: 'dec2' },
-  CritChance: { label: 'Critical Hit Chance', group: 'offense', format: 'percent2' },
-  CritMultiplier: { label: 'Critical Damage Bonus', group: 'offense', format: 'multiplier' },
-  HitChance: { label: 'Hit Chance', group: 'offense', format: 'percent' },
+interface StatRowDef {
+  id: string;
+  label: string;
+  items: readonly StatItemDef[];
+}
 
-  Armour: { label: 'Armour', group: 'defense', format: 'int' },
-  Evasion: { label: 'Evasion', group: 'defense', format: 'int' },
-  Ward: { label: 'Ward', group: 'defense', format: 'int' },
-  TotalEHP: { label: 'Effective Hit Pool', group: 'defense', format: 'int' },
-  PhysicalMaximumHitTaken: { label: 'Physical Max Hit', group: 'defense', format: 'int' },
-  FireMaximumHitTaken: { label: 'Fire Max Hit', group: 'defense', format: 'int' },
-  ColdMaximumHitTaken: { label: 'Cold Max Hit', group: 'defense', format: 'int' },
-  LightningMaximumHitTaken: { label: 'Lightning Max Hit', group: 'defense', format: 'int' },
-  ChaosMaximumHitTaken: { label: 'Chaos Max Hit', group: 'defense', format: 'int' },
-  FireResist: { label: 'Fire Resistance', group: 'defense', format: 'percent', overCapKey: 'FireResistOverCap' },
-  ColdResist: { label: 'Cold Resistance', group: 'defense', format: 'percent', overCapKey: 'ColdResistOverCap' },
-  LightningResist: { label: 'Lightning Resistance', group: 'defense', format: 'percent', overCapKey: 'LightningResistOverCap' },
-  ChaosResist: { label: 'Chaos Resistance', group: 'defense', format: 'percent', overCapKey: 'ChaosResistOverCap' },
-  EffectiveBlockChance: { label: 'Block Chance', group: 'defense', format: 'percent' },
-  EffectiveSpellSuppressionChance: { label: 'Spell Suppression', group: 'defense', format: 'percent' },
-  EffectiveMovementSpeedMod: { label: 'Movement Speed', group: 'defense', format: 'multiplier' },
+export interface StatSegmentView {
+  key: string;
+  label: string;
+  value: string;
+  tone: StatTone | null;
+  title: string;
+}
 
-  Life: { label: 'Life', group: 'resources', format: 'int' },
-  EnergyShield: { label: 'Energy Shield', group: 'resources', format: 'int' },
-  Mana: { label: 'Mana', group: 'resources', format: 'int' },
-  Spirit: { label: 'Spirit', group: 'resources', format: 'int' },
-  SpiritUnreserved: { label: 'Unreserved Spirit', group: 'resources', format: 'int' },
-  LifeRegenRecovery: { label: 'Life Regen', group: 'resources', format: 'perSec' },
-  ManaRegenRecovery: { label: 'Mana Regen', group: 'resources', format: 'perSec' },
+export interface StatRowView {
+  id: string;
+  label: string;
+  segments: StatSegmentView[];
+}
 
-  Str: { label: 'Strength', group: 'attributes', format: 'int' },
-  Dex: { label: 'Dexterity', group: 'attributes', format: 'int' },
-  Int: { label: 'Intelligence', group: 'attributes', format: 'int' },
-  PowerChargesMax: { label: 'Power Charges', group: 'attributes', format: 'int' },
-  FrenzyChargesMax: { label: 'Frenzy Charges', group: 'attributes', format: 'int' },
-  EnduranceChargesMax: { label: 'Endurance Charges', group: 'attributes', format: 'int' },
-};
+const single = (key: string, label: string, format: StatFormat): StatRowDef => ({
+  id: key,
+  label,
+  items: [{ key, label, format }],
+});
+
+export const STAT_GROUP_ORDER: readonly StatGroupId[] = ['offense', 'defense', 'resources', 'character'];
 
 export const STAT_GROUP_LABELS: Record<StatGroupId, string> = {
   offense: 'Offense',
   defense: 'Defense',
   resources: 'Resources',
-  attributes: 'Attributes',
+  character: 'Character',
 };
 
-export interface StatView {
-  key: string;
-  label: string;
-  value: string;
-  note: string | null;
-}
+const GROUP_LAYOUT: Record<StatGroupId, readonly StatRowDef[]> = {
+  offense: [
+    single('CombinedDPS', 'Combined DPS', 'int'),
+    single('TotalDPS', 'Total DPS', 'int'),
+    single('AverageHit', 'Average Hit', 'int'),
+    single('Speed', 'Skill Speed', 'dec2'),
+    single('HitSpeed', 'Hit Rate', 'dec2'),
+    single('CritChance', 'Critical Hit Chance', 'percent2'),
+    single('CritMultiplier', 'Critical Damage Bonus', 'multiplier'),
+    single('HitChance', 'Hit Chance', 'percent'),
+  ],
+  defense: [
+    single('Armour', 'Armour', 'int'),
+    single('Evasion', 'Evasion', 'int'),
+    single('Ward', 'Ward', 'int'),
+    {
+      id: 'resistances',
+      label: 'Resistances',
+      items: [
+        { key: 'FireResist', label: 'Fire Resistance', format: 'percent', tone: 'fire', overCapKey: 'FireResistOverCap' },
+        { key: 'ColdResist', label: 'Cold Resistance', format: 'percent', tone: 'cold', overCapKey: 'ColdResistOverCap' },
+        {
+          key: 'LightningResist',
+          label: 'Lightning Resistance',
+          format: 'percent',
+          tone: 'lightning',
+          overCapKey: 'LightningResistOverCap',
+        },
+        { key: 'ChaosResist', label: 'Chaos Resistance', format: 'percent', tone: 'chaos', overCapKey: 'ChaosResistOverCap' },
+      ],
+    },
+    single('TotalEHP', 'Effective Hit Pool', 'int'),
+    {
+      id: 'maxHit',
+      label: 'Max Hit',
+      items: [
+        { key: 'PhysicalMaximumHitTaken', label: 'Physical Max Hit', format: 'compact' },
+        { key: 'FireMaximumHitTaken', label: 'Fire Max Hit', format: 'compact', tone: 'fire' },
+        { key: 'ColdMaximumHitTaken', label: 'Cold Max Hit', format: 'compact', tone: 'cold' },
+        { key: 'LightningMaximumHitTaken', label: 'Lightning Max Hit', format: 'compact', tone: 'lightning' },
+        { key: 'ChaosMaximumHitTaken', label: 'Chaos Max Hit', format: 'compact', tone: 'chaos' },
+      ],
+    },
+    single('EffectiveBlockChance', 'Block Chance', 'percent'),
+    single('EffectiveSpellSuppressionChance', 'Spell Suppression', 'percent'),
+    single('EffectiveMovementSpeedMod', 'Movement Speed', 'multiplier'),
+  ],
+  resources: [
+    single('Life', 'Life', 'int'),
+    single('EnergyShield', 'Energy Shield', 'int'),
+    single('Mana', 'Mana', 'int'),
+    single('Spirit', 'Spirit', 'int'),
+    single('LifeRegenRecovery', 'Life Regen', 'perSec'),
+    single('ManaRegenRecovery', 'Mana Regen', 'perSec'),
+  ],
+  character: [
+    {
+      id: 'attributes',
+      label: 'Attributes',
+      items: [
+        { key: 'Str', label: 'Strength', format: 'int', tone: 'str' },
+        { key: 'Dex', label: 'Dexterity', format: 'int', tone: 'dex' },
+        { key: 'Int', label: 'Intelligence', format: 'int', tone: 'int' },
+      ],
+    },
+    {
+      id: 'charges',
+      label: 'Charges',
+      items: [
+        { key: 'EnduranceChargesMax', label: 'Endurance Charges', format: 'int', tone: 'str' },
+        { key: 'FrenzyChargesMax', label: 'Frenzy Charges', format: 'int', tone: 'dex' },
+        { key: 'PowerChargesMax', label: 'Power Charges', format: 'int', tone: 'int' },
+      ],
+    },
+  ],
+};
 
 const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const dec2Fmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function formatStatValue(value: number, format: StatFormat['format']): string {
+function trimZero(value: string): string {
+  return value.endsWith('.0') ? value.slice(0, -2) : value;
+}
+
+/** Compact notation for large values: 9076 → 9.1k, 32310 → 32k, 17940 → 18k. */
+function formatCompact(value: number): string {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 1_000_000) {
+    return `${sign}${trimZero((abs / 1_000_000).toFixed(1))}m`;
+  }
+  if (abs >= 10_000) {
+    return `${sign}${Math.round(abs / 1_000)}k`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}${trimZero((abs / 1_000).toFixed(1))}k`;
+  }
+  return intFmt.format(Math.round(value));
+}
+
+export function formatStatValue(value: number, format: StatFormat): string {
   switch (format) {
     case 'int':
       return intFmt.format(Math.round(value));
@@ -86,33 +173,55 @@ export function formatStatValue(value: number, format: StatFormat['format']): st
       return `${value.toFixed(2)}x`;
     case 'perSec':
       return `${Math.round(value * 10) / 10}/s`;
+    case 'compact':
+      return formatCompact(value);
   }
 }
 
-export function buildStatGroups(stats: readonly StatDto[]): Record<StatGroupId, StatView[]> {
+export function buildStatGroups(stats: readonly StatDto[]): Record<StatGroupId, StatRowView[]> {
   const byKey = new Map(stats.map((s) => [s.key, s.value]));
-  const groups: Record<StatGroupId, StatView[]> = {
+  const groups: Record<StatGroupId, StatRowView[]> = {
     offense: [],
     defense: [],
     resources: [],
-    attributes: [],
+    character: [],
   };
-  for (const stat of stats) {
-    const fmt = STAT_FORMATS[stat.key];
-    if (!fmt) continue;
-    let note: string | null = null;
-    if (fmt.overCapKey) {
-      const overCap = byKey.get(fmt.overCapKey);
-      if (overCap !== undefined && overCap > 0) {
-        note = `+${overCap}% over cap`;
+
+  for (const groupId of STAT_GROUP_ORDER) {
+    for (const rowDef of GROUP_LAYOUT[groupId]) {
+      const segments: StatSegmentView[] = [];
+
+      for (const item of rowDef.items) {
+        const raw = byKey.get(item.key);
+        if (raw === undefined || raw === 0) continue;
+
+        const value = formatStatValue(raw, item.format);
+        let title = `${item.label}: ${value}`;
+        if (item.overCapKey) {
+          const overCap = byKey.get(item.overCapKey);
+          if (overCap !== undefined && overCap > 0) {
+            title += ` (+${overCap}% over cap)`;
+          }
+        }
+
+        segments.push({
+          key: item.key,
+          label: item.label,
+          value,
+          tone: item.tone ?? null,
+          title,
+        });
       }
+
+      if (segments.length === 0) continue;
+
+      groups[groupId].push({
+        id: rowDef.id,
+        label: rowDef.label,
+        segments,
+      });
     }
-    groups[fmt.group].push({
-      key: stat.key,
-      label: fmt.label,
-      value: formatStatValue(stat.value, fmt.format),
-      note,
-    });
   }
+
   return groups;
 }
