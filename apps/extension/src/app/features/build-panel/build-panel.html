@@ -31,6 +31,22 @@
             View on poe.ninja ↗
           </a>
         }
+        @if (twitch.mode() === 'dev') {
+          <div class="mock-switch" role="group" aria-label="Mock build">
+            <span class="mock-switch__label">Mock</span>
+            @for (mock of store.mockBuilds; track mock.id) {
+              <button
+                class="mock-switch__btn"
+                type="button"
+                [class.mock-switch__btn--active]="store.mockBuildId() === mock.id"
+                [attr.aria-pressed]="store.mockBuildId() === mock.id"
+                (click)="selectMockBuild(mock.id)"
+              >
+                {{ mock.label }}
+              </button>
+            }
+          </div>
+        }
       </div>
       <button class="close" type="button" aria-label="Close build panel" (click)="close()">
         ✕

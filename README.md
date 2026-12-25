@@ -39,7 +39,7 @@ npm run start:extension
 npm run start:ebs
 ```
 
-Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в mock-режим (`channelId = 'dev'`) и показывает `MOCK_BUILD` (реальный PoB-билд из фикстуры). Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`).
+Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в mock-режим (`channelId = 'dev'`) и показывает `MOCK_BUILD` (реальный PoB-билд из фикстуры). В dev-режиме в шапке панели доступно переключение между mock-билдами (`mock/mock-builds.ts`: `blood-mage` и `chayula`), стартовый можно задать через `?mock=<id|номер>`. Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`).
 
 ## Сборка и тесты
 

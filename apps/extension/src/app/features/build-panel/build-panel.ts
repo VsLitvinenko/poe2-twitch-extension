@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { BuildStore, type TabId } from '../../core/build-store';
+import { TwitchService } from '../../core/twitch.service';
 import { GearTab } from '../gear/gear-tab';
 import { GemsTab } from '../gems/gems-tab';
 import { PassivesTab } from '../passives/passives-tab';
@@ -19,6 +20,7 @@ interface TabDef {
 })
 export class BuildPanel {
   protected readonly store = inject(BuildStore);
+  protected readonly twitch = inject(TwitchService);
 
   protected readonly tabs: readonly TabDef[] = [
     { id: 'gear', label: 'Gear' },
@@ -33,6 +35,10 @@ export class BuildPanel {
 
   protected close(): void {
     this.store.closePanel();
+  }
+
+  protected selectMockBuild(id: string): void {
+    this.store.selectMockBuild(id);
   }
 
   protected onTabKeydown(event: KeyboardEvent, index: number): void {
