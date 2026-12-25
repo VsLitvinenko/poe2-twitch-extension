@@ -14,13 +14,13 @@
     (keydown)="onKeydown($event)"
   >
     <span class="slot__icon">
-      @if (it.iconUrl && it.iconUrl !== failedIcon()) {
+      @if (it.iconUrl && !iconFallback.isFailed(it.iconUrl)) {
         <img
           [src]="it.iconUrl"
           [alt]="it.name"
           loading="lazy"
           decoding="async"
-          (error)="failedIcon.set(it.iconUrl)"
+          (error)="iconFallback.onError(it.iconUrl)"
         />
       } @else {
         <span class="slot__fallback" aria-hidden="true">{{ it.name.slice(0, 1) }}</span>

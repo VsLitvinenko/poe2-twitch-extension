@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import type { GemDto, SkillGroupDto } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
+import { IconFallback } from '../../core/icon-fallback';
 
 interface GroupView {
   group: SkillGroupDto;
@@ -20,10 +21,10 @@ export class GemsTab {
   protected readonly store = inject(BuildStore);
 
   /** Icon URLs that failed to load; they fall back to the first-letter placeholder. */
-  protected readonly failedIcons = signal<ReadonlySet<string>>(new Set());
+  protected readonly iconFallback = new IconFallback();
 
   protected onIconError(url: string): void {
-    this.failedIcons.update((prev) => new Set(prev).add(url));
+    this.iconFallback.onError(url);
   }
 
   protected readonly groups = computed<GroupView[]>(() => {

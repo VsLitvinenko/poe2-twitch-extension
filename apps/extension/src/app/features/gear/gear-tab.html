@@ -1,36 +1,26 @@
 <div class="gear">
   <div class="gear__board">
-    <div class="gear__sets gear__sets--left" role="group" aria-label="Weapon set (left weapon)">
-      @for (set of weaponSets; track set) {
-        <button
-          type="button"
-          class="sets__btn"
-          [class.sets__btn--active]="weaponSet() === set"
-          [attr.aria-pressed]="weaponSet() === set"
-          [attr.aria-label]="'Weapon set ' + set"
-          [title]="'Weapon set ' + set"
-          (click)="selectWeaponSet(set)"
-        >
-          <span class="sets__mark" [class.sets__mark--double]="set === 2" aria-hidden="true"></span>
-        </button>
-      }
-    </div>
-
-    <div class="gear__sets gear__sets--right" role="group" aria-label="Weapon set (right weapon)">
-      @for (set of weaponSets; track set) {
-        <button
-          type="button"
-          class="sets__btn"
-          [class.sets__btn--active]="weaponSet() === set"
-          [attr.aria-pressed]="weaponSet() === set"
-          [attr.aria-label]="'Weapon set ' + set"
-          [title]="'Weapon set ' + set"
-          (click)="selectWeaponSet(set)"
-        >
-          <span class="sets__mark" [class.sets__mark--double]="set === 2" aria-hidden="true"></span>
-        </button>
-      }
-    </div>
+    @for (group of weaponSetGroups; track group.key) {
+      <div
+        [class]="'gear__sets gear__sets--' + group.modifier"
+        role="group"
+        [attr.aria-label]="group.label"
+      >
+        @for (set of weaponSets; track set) {
+          <button
+            type="button"
+            class="sets__btn"
+            [class.sets__btn--active]="weaponSet() === set"
+            [attr.aria-pressed]="weaponSet() === set"
+            [attr.aria-label]="'Weapon set ' + set"
+            [title]="'Weapon set ' + set"
+            (click)="selectWeaponSet(set)"
+          >
+            <span class="sets__mark" [class.sets__mark--double]="set === 2" aria-hidden="true"></span>
+          </button>
+        }
+      </div>
+    }
 
     <div class="gear__field" role="group" aria-label="Equipment slots">
       @for (slot of slots(); track slot.key) {

@@ -9,12 +9,12 @@
       <div class="identity">
         <div class="identity__main">
           @if (characterIcon(); as icon) {
-            @if (icon !== failedIcon()) {
+            @if (!iconFallback.isFailed(icon)) {
               <img
                 class="identity__icon"
                 [src]="icon"
                 [alt]="build.meta.ascendancy || build.meta.className"
-                (error)="failedIcon.set(icon)"
+                (error)="iconFallback.onError(icon)"
               />
             }
           }

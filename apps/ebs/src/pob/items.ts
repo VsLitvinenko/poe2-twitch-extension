@@ -1,34 +1,10 @@
 import type { ItemDto, ItemPropertyDto, ItemRarity, JewelSocketDto } from '@poe2-twitch/shared';
+import { ITEM_SLOTS } from '@poe2-twitch/shared';
 import { isBaseName, resolveMagicBaseType } from './item-bases.js';
 import { toNumber } from './util.js';
 import type { PobItemXml, PobItemsXml } from './xml-types.js';
 
-/** Slot labels rendered by the overlay (see `gear-tab.ts` SLOT_LAYOUT). */
-export const SUPPORTED_SLOTS = [
-  'Weapon 1',
-  'Weapon 1 Swap',
-  'Weapon 2',
-  'Weapon 2 Swap',
-  'Helmet',
-  'Body Armour',
-  'Gloves',
-  'Boots',
-  'Amulet',
-  'Ring 1',
-  'Ring 2',
-  'Ring 3',
-  'Belt',
-  'Charm 1',
-  'Charm 2',
-  'Charm 3',
-  'Charm 4',
-  'Charm 5',
-  'Charm 6',
-  'Flask 1',
-  'Flask 2',
-] as const;
-
-const SUPPORTED_SLOT_SET = new Set<string>(SUPPORTED_SLOTS);
+const SUPPORTED_SLOT_SET = new Set<string>(ITEM_SLOTS);
 
 /** Item header lines like `Energy Shield: 328` that are shown as properties in the tooltip. */
 const PROPERTY_KEYS = new Set([

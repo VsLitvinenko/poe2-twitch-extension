@@ -1,4 +1,4 @@
-import type { BuildDto, BuildMetaDto, ImportBuildRequest } from '@poe2-twitch/shared';
+import type { BuildDto, BuildMetaDto, ImportBuildRequest, ItemDto } from '@poe2-twitch/shared';
 import { ERROR_CODES } from '@poe2-twitch/shared';
 import { characterIconUrl } from '../icons/character-icons.js';
 import {
@@ -27,8 +27,8 @@ export function collectIconRequests(build: BuildDto): IconRequest[] {
   const requests: IconRequest[] = [];
   const seen = new Set<string>();
 
-  for (const item of [...build.items, ...build.jewels]) {
-    const keyName = item.rarity === 'UNIQUE' ? item.name : item.baseType;
+  for (const item of allBuildItems(build)) {
+    const keyName = itemIconKeyName(item);
     if (!keyName) continue;
     const key = itemIconKey(keyName);
     if (seen.has(key)) continue;
@@ -53,10 +53,20 @@ export function collectIconRequests(build: BuildDto): IconRequest[] {
   return requests;
 }
 
+/** Items and socketed jewels share the same icon resolution rules. */
+function allBuildItems(build: BuildDto): ItemDto[] {
+  return [...build.items, ...build.jewels];
+}
+
+/** Unique items resolve by name, everything else by base type. */
+function itemIconKeyName(item: ItemDto): string {
+  return item.rarity === 'UNIQUE' ? item.name : item.baseType;
+}
+
 /** Fills `iconUrl` of items and gems from resolved icon URLs (mutates the build). */
 export function applyIcons(build: BuildDto, icons: ReadonlyMap<string, string | null>): void {
-  for (const item of [...build.items, ...build.jewels]) {
-    const keyName = item.rarity === 'UNIQUE' ? item.name : item.baseType;
+  for (const item of allBuildItems(build)) {
+    const keyName = itemIconKeyName(item);
     item.iconUrl = keyName ? (icons.get(itemIconKey(keyName)) ?? null) : null;
   }
   for (const group of build.skillGroups) {

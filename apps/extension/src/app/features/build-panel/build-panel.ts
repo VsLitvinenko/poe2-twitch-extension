@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { BuildStore, type TabId } from '../../core/build-store';
+import { IconFallback } from '../../core/icon-fallback';
 import { TwitchService } from '../../core/twitch.service';
 import { GearTab } from '../gear/gear-tab';
 import { GemsTab } from '../gems/gems-tab';
@@ -24,7 +25,7 @@ export class BuildPanel {
 
   protected readonly characterIcon = computed(() => this.store.meta()?.iconUrl ?? null);
 
-  protected readonly failedIcon = signal<string | null>(null);
+  protected readonly iconFallback = new IconFallback();
 
   protected readonly tabs: readonly TabDef[] = [
     { id: 'gear', label: 'Gear' },

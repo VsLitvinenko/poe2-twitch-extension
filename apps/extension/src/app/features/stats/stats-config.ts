@@ -32,7 +32,6 @@ interface StatRowDef {
 
 export interface StatSegmentView {
   key: string;
-  label: string;
   value: string;
   tone: StatTone | null;
   title: string;
@@ -44,7 +43,7 @@ export interface StatRowView {
   segments: StatSegmentView[];
 }
 
-const single = (key: string, label: string, format: StatFormat): StatRowDef => ({
+const singleStatRow = (key: string, label: string, format: StatFormat): StatRowDef => ({
   id: key,
   label,
   items: [{ key, label, format }],
@@ -61,19 +60,19 @@ export const STAT_GROUP_LABELS: Record<StatGroupId, string> = {
 
 const GROUP_LAYOUT: Record<StatGroupId, readonly StatRowDef[]> = {
   offense: [
-    single('CombinedDPS', 'Combined DPS', 'int'),
-    single('TotalDPS', 'Total DPS', 'int'),
-    single('AverageHit', 'Average Hit', 'int'),
-    single('Speed', 'Skill Speed', 'dec2'),
-    single('HitSpeed', 'Hit Rate', 'dec2'),
-    single('CritChance', 'Critical Hit Chance', 'percent2'),
-    single('CritMultiplier', 'Critical Damage Bonus', 'multiplier'),
-    single('HitChance', 'Hit Chance', 'percent'),
+    singleStatRow('CombinedDPS', 'Combined DPS', 'int'),
+    singleStatRow('TotalDPS', 'Total DPS', 'int'),
+    singleStatRow('AverageHit', 'Average Hit', 'int'),
+    singleStatRow('Speed', 'Skill Speed', 'dec2'),
+    singleStatRow('HitSpeed', 'Hit Rate', 'dec2'),
+    singleStatRow('CritChance', 'Critical Hit Chance', 'percent2'),
+    singleStatRow('CritMultiplier', 'Critical Damage Bonus', 'multiplier'),
+    singleStatRow('HitChance', 'Hit Chance', 'percent'),
   ],
   defense: [
-    single('Armour', 'Armour', 'int'),
-    single('Evasion', 'Evasion', 'int'),
-    single('Ward', 'Ward', 'int'),
+    singleStatRow('Armour', 'Armour', 'int'),
+    singleStatRow('Evasion', 'Evasion', 'int'),
+    singleStatRow('Ward', 'Ward', 'int'),
     {
       id: 'resistances',
       label: 'Resistances',
@@ -90,7 +89,7 @@ const GROUP_LAYOUT: Record<StatGroupId, readonly StatRowDef[]> = {
         { key: 'ChaosResist', label: 'Chaos Resistance', format: 'percent', tone: 'chaos', overCapKey: 'ChaosResistOverCap' },
       ],
     },
-    single('TotalEHP', 'Effective Hit Pool', 'int'),
+    singleStatRow('TotalEHP', 'Effective Hit Pool', 'int'),
     {
       id: 'maxHit',
       label: 'Max Hit',
@@ -102,16 +101,16 @@ const GROUP_LAYOUT: Record<StatGroupId, readonly StatRowDef[]> = {
         { key: 'ChaosMaximumHitTaken', label: 'Chaos Max Hit', format: 'compact', tone: 'chaos' },
       ],
     },
-    single('EffectiveBlockChance', 'Block Chance', 'percent'),
-    single('EffectiveSpellSuppressionChance', 'Spell Suppression', 'percent'),
+    singleStatRow('EffectiveBlockChance', 'Block Chance', 'percent'),
+    singleStatRow('EffectiveSpellSuppressionChance', 'Spell Suppression', 'percent'),
   ],
   resources: [
-    single('Life', 'Life', 'int'),
-    single('EnergyShield', 'Energy Shield', 'int'),
-    single('Mana', 'Mana', 'int'),
-    single('Spirit', 'Spirit', 'int'),
-    single('LifeRegenRecovery', 'Life Regen', 'perSec'),
-    single('ManaRegenRecovery', 'Mana Regen', 'perSec'),
+    singleStatRow('Life', 'Life', 'int'),
+    singleStatRow('EnergyShield', 'Energy Shield', 'int'),
+    singleStatRow('Mana', 'Mana', 'int'),
+    singleStatRow('Spirit', 'Spirit', 'int'),
+    singleStatRow('LifeRegenRecovery', 'Life Regen', 'perSec'),
+    singleStatRow('ManaRegenRecovery', 'Mana Regen', 'perSec'),
   ],
   character: [
     {
@@ -132,7 +131,7 @@ const GROUP_LAYOUT: Record<StatGroupId, readonly StatRowDef[]> = {
         { key: 'PowerChargesMax', label: 'Power Charges', format: 'int', tone: 'int' },
       ],
     },
-    single('EffectiveMovementSpeedMod', 'Movement Speed', 'multiplier'),
+    singleStatRow('EffectiveMovementSpeedMod', 'Movement Speed', 'multiplier'),
   ],
 };
 
@@ -206,7 +205,6 @@ export function buildStatGroups(stats: readonly StatDto[]): Record<StatGroupId, 
 
         segments.push({
           key: item.key,
-          label: item.label,
           value,
           tone: item.tone ?? null,
           title,

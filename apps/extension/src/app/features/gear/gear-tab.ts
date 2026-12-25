@@ -6,7 +6,12 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import type { ItemDto } from '@poe2-twitch/shared';
+import {
+  CHARM_SLOTS,
+  WEAPON_SET_SLOTS,
+  type ItemDto,
+  type ItemSlot as ItemSlotName,
+} from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 import { ItemSlot } from './item-slot';
 import { ItemTooltip } from './item-tooltip';
@@ -17,9 +22,9 @@ interface SlotDef {
   /** Stable key for tracking (the label changes with the active weapon set). */
   key: string;
   /** PoB slot label used to look up the item. */
-  label: string;
+  label: ItemSlotName;
   /** PoB slot label shown when weapon set 2 is active (weapon slots only). */
-  set2Label?: string;
+  set2Label?: ItemSlotName;
   /** Named cell in the equipment panel's `grid-template-areas`. */
   area: string;
   /** Rendered only when the build actually has an item in this slot. */
@@ -50,16 +55,22 @@ const SLOT_LAYOUT: readonly SlotDef[] = [
   { key: 'flask2', label: 'Flask 2', area: 'flask2' },
 ];
 
-const CHARM_SLOTS: readonly { key: string; label: string }[] = [
-  { key: 'charm1', label: 'Charm 1' },
-  { key: 'charm2', label: 'Charm 2' },
-  { key: 'charm3', label: 'Charm 3' },
-  { key: 'charm4', label: 'Charm 4' },
-  { key: 'charm5', label: 'Charm 5' },
-  { key: 'charm6', label: 'Charm 6' },
-];
+const CHARM_LAYOUT: readonly { key: string; label: ItemSlotName }[] = CHARM_SLOTS.map(
+  (label, index) => ({ key: `charm${index + 1}`, label }),
+);
 
-const WEAPON_SLOTS = new Set(['Weapon 1', 'Weapon 1 Swap', 'Weapon 2', 'Weapon 2 Swap']);
+const WEAPON_SLOTS = new Set<string>(WEAPON_SET_SLOTS);
+
+interface WeaponSetGroup {
+  key: string;
+  label: string;
+  modifier: string;
+}
+
+const WEAPON_SET_GROUPS: readonly WeaponSetGroup[] = [
+  { key: 'left', label: 'Weapon set (left weapon)', modifier: 'left' },
+  { key: 'right', label: 'Weapon set (right weapon)', modifier: 'right' },
+];
 
 @Component({
   selector: 'app-gear-tab',
@@ -72,6 +83,7 @@ export class GearTab {
   protected readonly store = inject(BuildStore);
 
   protected readonly weaponSets: readonly WeaponSet[] = [1, 2];
+  protected readonly weaponSetGroups = WEAPON_SET_GROUPS;
 
   protected readonly hoveredItem = signal<ItemDto | null>(null);
   protected readonly pinnedItem = computed(() => this.store.selectedItem());
@@ -81,9 +93,12 @@ export class GearTab {
     this.store.build()?.weaponSet === 2 ? 2 : 1,
   );
 
+  private readonly itemsBySlot = computed(
+    () => new Map((this.store.build()?.items ?? []).map((item) => [item.slot, item])),
+  );
+
   protected readonly slots = computed(() => {
-    const items = this.store.build()?.items ?? [];
-    const bySlot = new Map(items.map((item) => [item.slot, item]));
+    const bySlot = this.itemsBySlot();
     const set = this.weaponSet();
     return SLOT_LAYOUT.flatMap((slot) => {
       const label = set === 2 && slot.set2Label ? slot.set2Label : slot.label;
@@ -95,9 +110,8 @@ export class GearTab {
 
   /** Charms with an item, in slot order (max 6; charms 4–6 wrap to the second row). */
   protected readonly charms = computed(() => {
-    const items = this.store.build()?.items ?? [];
-    const bySlot = new Map(items.map((item) => [item.slot, item]));
-    return CHARM_SLOTS.flatMap((slot) => {
+    const bySlot = this.itemsBySlot();
+    return CHARM_LAYOUT.flatMap((slot) => {
       const item = bySlot.get(slot.label);
       return item ? [{ key: slot.key, label: slot.label, item }] : [];
     });

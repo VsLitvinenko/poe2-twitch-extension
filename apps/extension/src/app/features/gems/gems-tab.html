@@ -34,7 +34,7 @@
         @if (view.active; as active) {
           <div class="active-gem" [class.active-gem--disabled]="!active.enabled">
             <div class="active-gem__icon">
-              @if (active.iconUrl && !failedIcons().has(active.iconUrl)) {
+              @if (active.iconUrl && !iconFallback.isFailed(active.iconUrl)) {
                 <img
                   [src]="active.iconUrl"
                   [alt]="active.name"
@@ -54,7 +54,7 @@
             @for (gem of view.supports; track gem.skillId + gem.name) {
               <div class="support" [class.support--disabled]="!gem.enabled" [title]="gemTitle(gem)">
                 <div class="support__icon">
-                  @if (gem.iconUrl && !failedIcons().has(gem.iconUrl)) {
+                  @if (gem.iconUrl && !iconFallback.isFailed(gem.iconUrl)) {
                     <img
                       [src]="gem.iconUrl"
                       [alt]="gem.name"

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ItemDto } from '@poe2-twitch/shared';
 import { rarityClass, rarityLabel } from '../../core/build-format';
+import { IconFallback } from '../../core/icon-fallback';
 
 @Component({
   selector: 'app-item-slot',
@@ -17,7 +18,7 @@ export class ItemSlot {
   readonly hoverChange = output<ItemDto | null>();
   readonly activate = output<ItemDto>();
 
-  protected readonly failedIcon = signal<string | null>(null);
+  protected readonly iconFallback = new IconFallback();
   protected readonly rarityClass = rarityClass;
   protected readonly rarityLabel = rarityLabel;
 

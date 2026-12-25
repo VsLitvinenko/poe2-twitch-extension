@@ -42,8 +42,6 @@ export class PassivesTab {
     ];
   });
 
-  protected readonly totalAllocated = computed(() => this.passives()?.allocatedNodeIds.length ?? 0);
-
   protected readonly expandedRows = computed(() => {
     const rows = new Map<number, NodeRow>();
     const p = this.passives();
