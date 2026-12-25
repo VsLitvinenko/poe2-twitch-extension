@@ -62,6 +62,7 @@ test('POST /api/build/parse returns the parsed build', async () => {
   assert.equal(build.meta.characterName, 'DemoBloodMage');
   assert.equal(build.meta.poeNinjaUrl, 'https://poe.ninja/poe2/builds/example');
   assert.equal(build.items.length, 14);
+  assert.equal(build.jewels.length, 5);
   assert.equal(build.skillGroups.length, 11);
   assert.equal(build.passives.allocatedNodeIds.length, 147);
   assert.equal(build.stats.length, 41);

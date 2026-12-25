@@ -103,6 +103,9 @@ export class GearTab {
     });
   });
 
+  /** Socketed jewels in socket order (each rendered as a 1×1 cell like a ring). */
+  protected readonly jewels = computed(() => this.store.build()?.jewels ?? []);
+
   protected readonly detailItem = computed(() => this.pinnedItem() ?? this.hoveredItem());
 
   /** Charms sit in the six half-columns: two half-columns per charm, three per row. */

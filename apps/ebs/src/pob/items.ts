@@ -1,4 +1,4 @@
-import type { ItemDto, ItemPropertyDto, ItemRarity } from '@poe2-twitch/shared';
+import type { ItemDto, ItemPropertyDto, ItemRarity, JewelSocketDto } from '@poe2-twitch/shared';
 import { isBaseName, resolveMagicBaseType } from './item-bases.js';
 import { toNumber } from './util.js';
 import type { PobItemXml, PobItemsXml } from './xml-types.js';
@@ -360,6 +360,30 @@ export function parseWeaponSet(itemsXml: PobItemsXml | undefined): 1 | 2 {
   return raw >= 2 ? 2 : 1;
 }
 
+function toItemDto(slot: string, parsed: ParsedItem): ItemDto {
+  return {
+    slot,
+    rarity: parsed.rarity,
+    name: parsed.name,
+    baseType: parsed.baseType,
+    itemLevel: parsed.itemLevel,
+    quality: parsed.quality,
+    levelReq: parsed.levelReq,
+    corrupted: parsed.corrupted,
+    twiceCorrupted: parsed.twiceCorrupted,
+    mirrored: parsed.mirrored,
+    crafted: parsed.crafted,
+    properties: parsed.properties,
+    implicits: parsed.implicits,
+    explicits: parsed.explicits,
+    runes: parsed.runes,
+    sockets: parsed.sockets,
+    grantsSkills: parsed.grantsSkills,
+    iconUrl: null,
+    rawText: parsed.rawText,
+  };
+}
+
 /**
  * Builds the DTO items list: non-empty slots of the active `ItemSet`, in slot order.
  * `iconUrl` is left `null`; the IconResolver fills it in.
@@ -383,30 +407,34 @@ export function parseItems(itemsXml: PobItemsXml | undefined): ItemDto[] {
     const text = raw?.['#text'];
     if (typeof text !== 'string' || !text.trim()) continue;
 
-    const parsed = parseItemText(text);
     seenSlots.add(slotName);
-    result.push({
-      slot: slotName,
-      rarity: parsed.rarity,
-      name: parsed.name,
-      baseType: parsed.baseType,
-      itemLevel: parsed.itemLevel,
-      quality: parsed.quality,
-      levelReq: parsed.levelReq,
-      corrupted: parsed.corrupted,
-      twiceCorrupted: parsed.twiceCorrupted,
-      mirrored: parsed.mirrored,
-      crafted: parsed.crafted,
-      properties: parsed.properties,
-      implicits: parsed.implicits,
-      explicits: parsed.explicits,
-      runes: parsed.runes,
-      sockets: parsed.sockets,
-      grantsSkills: parsed.grantsSkills,
-      iconUrl: null,
-      rawText: parsed.rawText,
-    });
+    result.push(toItemDto(slotName, parseItemText(text)));
   }
 
+  return result;
+}
+
+/**
+ * Builds the DTO jewels list from the active spec's jewel sockets (`Jewel 1`… in socket order).
+ * `iconUrl` is left `null`; the IconResolver fills it in.
+ */
+export function parseJewelItems(
+  itemsXml: PobItemsXml | undefined,
+  jewelSockets: readonly JewelSocketDto[],
+): ItemDto[] {
+  if (!itemsXml) return [];
+  const itemsById = new Map<number, PobItemXml>();
+  for (const item of itemsXml.Item ?? []) {
+    const id = toNumber(item.id);
+    if (id !== null) itemsById.set(id, item);
+  }
+
+  const result: ItemDto[] = [];
+  for (const socket of jewelSockets) {
+    const raw = itemsById.get(socket.itemId);
+    const text = raw?.['#text'];
+    if (typeof text !== 'string' || !text.trim()) continue;
+    result.push(toItemDto(`Jewel ${result.length + 1}`, parseItemText(text)));
+  }
   return result;
 }

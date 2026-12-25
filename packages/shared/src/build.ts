@@ -8,7 +8,7 @@ export interface ItemPropertyDto {
 }
 
 export interface ItemDto {
-  /** Slot label as used by PoB, e.g. `Weapon 1`, `Helmet`, `Ring 1`. */
+  /** Slot label as used by PoB, e.g. `Weapon 1`, `Helmet`, `Ring 1`; `Jewel N` for socketed jewels. */
   slot: string;
   rarity: ItemRarity;
   /** Unique/rare name, or full name for magic/normal items. */
@@ -117,6 +117,8 @@ export interface BuildDto {
   meta: BuildMetaDto;
   stats: StatDto[];
   items: ItemDto[];
+  /** Jewels socketed in allocated passive-tree sockets of the active spec (`Jewel 1`, `Jewel 2`, …). */
+  jewels: ItemDto[];
   /** Active weapon set of the active item set (1 or 2). */
   weaponSet: 1 | 2;
   skillGroups: SkillGroupDto[];

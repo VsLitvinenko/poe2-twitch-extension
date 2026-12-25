@@ -266,6 +266,28 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   assert.equal(bySlot.get('Flask 1')!.baseType, 'Ultimate Life Flask');
   assert.equal(bySlot.get('Flask 1')!.explicits[0], '73% increased Amount Recovered');
 
+  // Jewels: 5 socketed jewels in allocated passive sockets, in socket order.
+  assert.deepEqual(
+    build.jewels.map((j) => j.slot),
+    ['Jewel 1', 'Jewel 2', 'Jewel 3', 'Jewel 4', 'Jewel 5'],
+  );
+  assert.deepEqual(
+    build.jewels.map((j) => [j.name, j.baseType, j.rarity]),
+    [
+      ['Undying Hate', 'Timeless Jewel', 'UNIQUE'],
+      ['Foe Essence', 'Time-Lost Ruby', 'RARE'],
+      ['Loath Essence', 'Ruby', 'RARE'],
+      ["Pale Sovereign's Demand", 'Diamond', 'UNIQUE'],
+      ['Loath Splinter', 'Ruby', 'RARE'],
+    ],
+  );
+  assert.equal(build.jewels[0]!.corrupted, false);
+  assert.ok(build.jewels[0]!.explicits.includes('Passives in radius are Conquered by the Abyssals'));
+  assert.equal(build.jewels[2]!.corrupted, true);
+  assert.equal(build.jewels[2]!.crafted, true);
+  assert.ok(build.jewels[2]!.implicits.length > 0);
+  assert.ok(build.jewels.every((j) => j.iconUrl === null));
+
   // Raw XML contains 20 <Item> elements (jewels and an unused flask are not in the item set).
   const root = parsePobXml(fixtureXml);
   assert.equal(root.Items?.Item?.length, 20);
@@ -370,6 +392,7 @@ test('parseBuild: fills icons via the provided resolver', async () => {
     'https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/witchbonestorm.webp',
   );
   assert.ok(build.items.every((i) => i.iconUrl === null));
+  assert.ok(build.jewels.every((j) => j.iconUrl === null));
   // Cache was persisted: a second run must not issue any network requests.
   const before = requested.length;
   const icons2 = new IconResolver({ cachePath, fetchImpl: fakeFetch, concurrency: 8 });

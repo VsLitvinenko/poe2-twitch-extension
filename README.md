@@ -73,7 +73,7 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 ### Парсер PoB (`apps/ebs/src/pob/`)
 
 - `decode.ts` — проверка base64url/размера, `zlib.inflateSync` с `maxOutputLength`, проверка `<PathOfBuilding2>`.
-- `items.ts` — разбор текста `<Item>`: редкость, имя/база (MAGIC — по списку баз, как в PoB `Item.lua`), свойства (`Energy Shield`, `Armour`, `Charm Slots` и т.п.), `Implicits: N`, очистка модов от тегов и подстановка ролла `min + range * (max - min)`, руны/сокеты/`Grants Skill`, флаги (`Corrupted`, `Twice Corrupted`, `Mirrored`, `Crafted`), активный `ItemSet`.
+- `items.ts` — разбор текста `<Item>`: редкость, имя/база (MAGIC — по списку баз, как в PoB `Item.lua`), свойства (`Energy Shield`, `Armour`, `Charm Slots` и т.п.), `Implicits: N`, очистка модов от тегов и подстановка ролла `min + range * (max - min)`, руны/сокеты/`Grants Skill`, флаги (`Corrupted`, `Twice Corrupted`, `Mirrored`, `Crafted`), активный `ItemSet`; отдельно `parseJewelItems` — джевелы из сокетов активной ветки (`Jewel 1…N` в порядке сокетов).
 - `skills.ts` — активный `SkillSet`, `isMain` по `mainSocketGroup`, `isSupport` по `gemId` (`/support/i`), источник `Item:…`/`Tree:…`.
 - `passives.ts` — активный `Spec`: ноды, `AttributeOverride`, `VariantOverride` (имя/статы опции из `tree.json`), `Socket` → `jewelSockets`, summary (keystones / ascendancy notables / notables / jewel sockets), class/ascend start.
 - `stats.ts` — курируемый набор из 41 `<PlayerStat>` в порядке отображения.
@@ -90,6 +90,6 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 ## Текущий статус
 
 - **M0 — Скелет**: monorepo, Angular-приложение, EBS-приложение, пакет общих типов.
-- **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Keystones / Ascendancy / Jewel Sockets, мок из реального PoB-билда.
+- **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Keystones / Ascendancy / Jewel Sockets, ряд джевелов 1×1 в Gear (как кольца, кликабельны), мок из реального PoB-билда.
 - **M4 — EBS-парсер + REST**: декодирование PoB-кода, парсинг в `BuildDto`, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с дисковым кэшем, 24 теста на фикстуре (парсер, роуты, иконки).
 - **M5 — Связка с EBS + Config/Live Config**, **M6/M7 — деплой/manifest/ревью** — следующие этапы.

@@ -8,7 +8,7 @@ import {
 } from '../icons/icon-resolver.js';
 import { decodePobCode } from './decode.js';
 import { PobError } from './errors.js';
-import { parseItems, parseWeaponSet } from './items.js';
+import { parseItems, parseJewelItems, parseWeaponSet } from './items.js';
 import { getActiveSpecTreeVersion, parsePassives } from './passives.js';
 import { resolveMainSkillName, parseSkillGroups } from './skills.js';
 import { parseStats } from './stats.js';
@@ -26,7 +26,7 @@ export function collectIconRequests(build: BuildDto): IconRequest[] {
   const requests: IconRequest[] = [];
   const seen = new Set<string>();
 
-  for (const item of build.items) {
+  for (const item of [...build.items, ...build.jewels]) {
     const keyName = item.rarity === 'UNIQUE' ? item.name : item.baseType;
     if (!keyName) continue;
     const key = itemIconKey(keyName);
@@ -54,7 +54,7 @@ export function collectIconRequests(build: BuildDto): IconRequest[] {
 
 /** Fills `iconUrl` of items and gems from resolved icon URLs (mutates the build). */
 export function applyIcons(build: BuildDto, icons: ReadonlyMap<string, string | null>): void {
-  for (const item of build.items) {
+  for (const item of [...build.items, ...build.jewels]) {
     const keyName = item.rarity === 'UNIQUE' ? item.name : item.baseType;
     item.iconUrl = keyName ? (icons.get(itemIconKey(keyName)) ?? null) : null;
   }
@@ -116,11 +116,16 @@ export async function parseBuild(
   if (poeNinjaUrl) meta.poeNinjaUrl = poeNinjaUrl;
 
   const { passives } = parsePassives(root.Tree, tree, { className, ascendancy });
+  const allocatedNodes = new Set(passives.allocatedNodeIds);
+  const usedJewelSockets = passives.jewelSockets.filter((socket) =>
+    allocatedNodes.has(socket.nodeId),
+  );
 
   const build: BuildDto = {
     meta,
     stats: parseStats(buildXml),
     items: parseItems(root.Items),
+    jewels: parseJewelItems(root.Items, usedJewelSockets),
     weaponSet: parseWeaponSet(root.Items),
     skillGroups,
     passives,

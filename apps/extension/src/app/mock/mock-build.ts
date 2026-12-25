@@ -662,6 +662,139 @@ export const MOCK_BUILD: BuildDto = {
       "rawText": "Rarity: MAGIC\nPotent Ultimate Life Flask of the Bountiful\nUnique ID: b31992a58240f4745abb666c86b1e130065eb6211ee083af4ca43be33ac97c90\nCrafted: true\nPrefix: {range:0.5}FlaskIncreasedRecoveryAmount7\nSuffix: {range:0}FlaskExtraCharges4__\nItem Level: 80\nQuality: 20\nLevelReq: 60\nImplicits: 0\n{tags:flask}{prefix}{range:0.5}(71-75)% increased Amount Recovered\n{tags:flask}{suffix}{range:0}(47-54)% increased maximum Charges"
     }
   ],
+  "jewels": [
+    {
+      "slot": "Jewel 1",
+      "rarity": "UNIQUE",
+      "name": "Undying Hate",
+      "baseType": "Timeless Jewel",
+      "itemLevel": 83,
+      "quality": null,
+      "levelReq": 0,
+      "corrupted": false,
+      "twiceCorrupted": false,
+      "mirrored": false,
+      "crafted": false,
+      "properties": [],
+      "implicits": [],
+      "explicits": [
+        "Passives in radius are Conquered by the Abyssals",
+        "Desecration makes this item unstable"
+      ],
+      "runes": [],
+      "sockets": [],
+      "grantsSkills": [],
+      "rawText": "Rarity: UNIQUE\nUndying Hate\nTimeless Jewel\nUnique ID: b2cc1d0a5d1d9ae379f60be6bed1cff75c2c72c9a7828a70594a262c1d2fe62a\nItem Level: 83\nLevelReq: 0\nRadius: Very Large\nImplicits: 0\n{tags:red_herring}Glorifying the defilement of 30202 souls in tribute to Tecrod\nPassives in radius are Conquered by the Abyssals\nDesecration makes this item unstable\n{tags:red_herring}Historic",
+      "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/Uniques/UndyingHatred.webp"
+    },
+    {
+      "slot": "Jewel 2",
+      "rarity": "RARE",
+      "name": "Foe Essence",
+      "baseType": "Time-Lost Ruby",
+      "itemLevel": 43,
+      "quality": null,
+      "levelReq": 0,
+      "corrupted": false,
+      "twiceCorrupted": false,
+      "mirrored": false,
+      "crafted": true,
+      "properties": [],
+      "implicits": [],
+      "explicits": [
+        "+1 Suffix Modifier allowed",
+        "3% increased Armour",
+        "9% increased Critical Damage Bonus",
+        "4% increased Life Regeneration rate",
+        "8% increased Stun Buildup"
+      ],
+      "runes": [],
+      "sockets": [],
+      "grantsSkills": [],
+      "rawText": "Rarity: RARE\nFoe Essence\nTime-Lost Ruby\nUnique ID: 457e4780a42cb00882f0e59c1a8fbbd1a514f65518963016060211c3cd3adf51\nCrafted: true\nPrefix: {fractured}{range:0.5}CraftedJewelAdditionalSuffixAllowed\nPrefix: None\nSuffix: None\nSuffix: None\nSuffix: None\nItem Level: 43\nLevelReq: 0\nRadius: Small\nImplicits: 0\n{prefix}{fractured}+1 Suffix Modifier allowed\n{tags:defences,armour}{prefix}{custom}3% increased Armour\n{tags:damage,critical}{suffix}{custom}9% increased Critical Damage Bonus\n{tags:resource,life}{suffix}{desecrated}{custom}4% increased Life Regeneration rate\n{suffix}{custom}8% increased Stun Buildup",
+      "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/SpecialRubyJewel.webp"
+    },
+    {
+      "slot": "Jewel 3",
+      "rarity": "RARE",
+      "name": "Loath Essence",
+      "baseType": "Ruby",
+      "itemLevel": 40,
+      "quality": null,
+      "levelReq": 0,
+      "corrupted": true,
+      "twiceCorrupted": false,
+      "mirrored": false,
+      "crafted": true,
+      "properties": [],
+      "implicits": [
+        "+6% to Fire Resistance"
+      ],
+      "explicits": [
+        "16% increased Critical Damage Bonus",
+        "13% increased Stun Buildup",
+        "11% increased Ignite Magnitude",
+        "8% increased Global Physical Damage"
+      ],
+      "runes": [],
+      "sockets": [],
+      "grantsSkills": [],
+      "rawText": "Rarity: RARE\nLoath Essence\nRuby\nUnique ID: 3cf71628b2057a25a0ec5997010ea71952dcb6305161db01f9022a9de4c93e67\nCrafted: true\nPrefix: {range:0.75}JewelIgniteEffect\nPrefix: {range:0}JewelPhysicalDamage\nSuffix: {range:0.167}JewelStunBuildup\nSuffix: {range:0.667}JewelCriticalDamage\nItem Level: 40\nLevelReq: 0\nImplicits: 1\n{tags:elemental_resistance,fire_resistance,elemental,fire,resistance}{enchant}{range:0.2}+(5-10)% to Fire Resistance\n{tags:damage,critical}{suffix}{range:0.666667}(12-18)% increased Critical Damage Bonus\n{suffix}{range:0.166667}(12-18)% increased Stun Buildup\n{tags:elemental_damage,damage,elemental,fire,ailment}{prefix}{range:0.75}(8-12)% increased Ignite Magnitude\n{tags:physical_damage,damage,physical}{prefix}{range:0}(8-12)% increased Global Physical Damage\nCorrupted",
+      "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/RubyJewel.webp"
+    },
+    {
+      "slot": "Jewel 4",
+      "rarity": "UNIQUE",
+      "name": "Pale Sovereign's Demand",
+      "baseType": "Diamond",
+      "itemLevel": 82,
+      "quality": null,
+      "levelReq": 0,
+      "corrupted": false,
+      "twiceCorrupted": false,
+      "mirrored": false,
+      "crafted": false,
+      "properties": [],
+      "implicits": [],
+      "explicits": [
+        "Grants Lesser Impact Affinity",
+        "Grants Moderate Hunger Affinity"
+      ],
+      "runes": [],
+      "sockets": [],
+      "grantsSkills": [],
+      "rawText": "Rarity: UNIQUE\nPale Sovereign's Demand\nDiamond\nUnique ID: 67222184352402a78c69a954dada8b3cd0782778b632e55a073015a833f54fdf\nItem Level: 82\nLevelReq: 0\nLimited to: 1\nImplicits: 0\nGrants Lesser Impact Affinity\nGrants Moderate Hunger Affinity",
+      "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/Uniques/ConquerorsDemand.webp"
+    },
+    {
+      "slot": "Jewel 5",
+      "rarity": "RARE",
+      "name": "Loath Splinter",
+      "baseType": "Ruby",
+      "itemLevel": 72,
+      "quality": null,
+      "levelReq": 0,
+      "corrupted": true,
+      "twiceCorrupted": false,
+      "mirrored": false,
+      "crafted": true,
+      "properties": [],
+      "implicits": [
+        "+7% to Cold Resistance"
+      ],
+      "explicits": [
+        "18% increased Critical Damage Bonus",
+        "17% increased Stun Buildup",
+        "11% increased Global Physical Damage",
+        "11% increased Damage while Shapeshifted"
+      ],
+      "runes": [],
+      "sockets": [],
+      "grantsSkills": [],
+      "rawText": "Rarity: RARE\nLoath Splinter\nRuby\nUnique ID: 72cfb2edfdee5482b6e605efa5b9221ac9f9e67ca8d133db6c7dc48e842bca1e\nCrafted: true\nPrefix: {range:0.75}JewelPhysicalDamage\nPrefix: {range:0.6}JewelShapeshiftDamage\nSuffix: {range:1}JewelCriticalDamage\nSuffix: {range:0.833}JewelStunBuildup\nItem Level: 72\nLevelReq: 0\nImplicits: 1\n{tags:cold_resistance,elemental_resistance,elemental,cold,resistance}{enchant}{range:0.4}+(5-10)% to Cold Resistance\n{tags:damage,critical}{suffix}{range:1}(12-18)% increased Critical Damage Bonus\n{suffix}{range:0.833333}(12-18)% increased Stun Buildup\n{tags:physical_damage,damage,physical}{prefix}{range:0.75}(8-12)% increased Global Physical Damage\n{tags:damage}{prefix}{range:0.6}(5-15)% increased Damage while Shapeshifted\nCorrupted",
+      "iconUrl": "https://cdn.poe2db.tw/image/Art/2DItems/Jewels/RubyJewel.webp"
+    }
+  ],
   "weaponSet": 1,
   "skillGroups": [
     {

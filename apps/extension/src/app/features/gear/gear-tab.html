@@ -61,6 +61,21 @@
         }
       </div>
     </div>
+
+    @if (jewels().length) {
+      <div class="gear__jewels" role="group" aria-label="Jewels">
+        @for (jewel of jewels(); track jewel.slot) {
+          <app-item-slot
+            [slotLabel]="jewel.slot"
+            [item]="jewel"
+            [active]="detailItem()?.slot === jewel.slot"
+            [pinned]="pinnedItem()?.slot === jewel.slot"
+            (hoverChange)="onHover($event)"
+            (activate)="onActivate($event)"
+          />
+        }
+      </div>
+    }
   </div>
 
   <aside class="gear__detail" aria-live="polite">
