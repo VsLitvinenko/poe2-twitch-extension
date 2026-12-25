@@ -54,6 +54,10 @@ npm run build:extension
 npm test                 # тесты EBS (node:test + tsx --test) на фикстуре PoB-кода
 ```
 
+## Деплой
+
+Docker-образы (`ebs` и `web` с nginx-прокси) публикуются в `ghcr.io` по тегу `v*`, на домашнем сервере запускаются через `docker-compose.yml` (web + EBS + MongoDB) и публикуются наружу одним доменом cloudpub. Подробности — в [DEPLOY.md](./DEPLOY.md).
+
 ## Генерация ассетов
 
 ```bash
@@ -108,4 +112,4 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 - **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Ascendancy / Keystones (Jewel Sockets не показываются), ряд джевелов 1×1 в Gear (как кольца, кликабельны), переключатель weapon set I/II, портрет класса/ассенданси в шапке, редизайн Stats (строки с сегментами, группы Offense / Defense / Resources / Character), переключатель mock-билдов в шапке, мок из реального PoB-билда.
 - **M4 — EBS-парсер + REST**: декодирование PoB-кода, парсинг в `BuildDto`, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с дисковым кэшем, 35 тестов на фикстуре (парсер, роуты, иконки, билды канала и JWT).
 - **M5 — Несколько билдов на канал**: CRUD билдов (`/api/channel/:channelId/builds`), активный билд канала, заметка с чекбоксом «показывать зрителям» (по умолчанию скрыта и не отдаётся в viewer API), Build Manager в Config view и Live Config в dashboard view, авторизация по Twitch JWT, хранение в MongoDB (in-memory в dev).
-- **M6/M7 — деплой/manifest/ревью** — следующие этапы.
+- **M6/M7 — деплой/manifest/ревью**: Docker-образы EBS и web (nginx + статика + прокси `/api`), `docker-compose.yml` (web + EBS + MongoDB), публикация в GHCR по тегу `v*` (GitHub Actions), `DEPLOY.md` — готово; `manifest.json` и Hosted Test — следующие шаги (нужны домен и Twitch Extension secret).

@@ -1,0 +1,41 @@
+name: poe2-twitch-extension
+
+services:
+  web:
+    image: ghcr.io/vslitvinenko/poe2-twitch-extension-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      ebs:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+  ebs:
+    image: ghcr.io/vslitvinenko/poe2-twitch-extension-ebs:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${EBS_NODE_ENV:-production}
+      PORT: "3000"
+      MONGODB_URI: mongodb://mongo:27017/poe2-twitch
+      TWITCH_EXTENSION_SECRET: ${TWITCH_EXTENSION_SECRET:-}
+    volumes:
+      - ebs-data:/app/apps/ebs/data
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  mongo-data:
+  ebs-data:

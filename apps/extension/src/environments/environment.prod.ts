@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  /** EBS base URL. Replace with the deployed EBS domain at deploy time (M6). */
-  apiBase: 'https://ebs.example.com',
+  /** EBS base URL. Empty = same origin (nginx proxies /api and /health to the EBS container). */
+  apiBase: '',
 };
