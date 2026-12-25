@@ -10,8 +10,8 @@ Twitch Extension (**Overlay / Video — Fullscreen**) для просмотра 
 
 ```
 apps/
-  extension/        # Angular 22 (overlay: Gear / Gems / Passives / Stats; в M5 — config/live config)
-  ebs/              # Extension Backend Service: Node.js + TypeScript + Express (парсер PoB, REST, иконки)
+  extension/        # Angular 22: overlay (Gear / Gems / Passives / Stats), Build Manager (Config), Live Config (dashboard)
+  ebs/              # Extension Backend Service: Node.js + TypeScript + Express (парсер PoB, REST, иконки, JWT, MongoDB)
 packages/
   shared/           # общие типы и DTO (билд, предмет, камень, пассивки, дерево, API)
 data/
@@ -32,14 +32,16 @@ scripts/
 ```bash
 npm install
 
+# Backend (EBS, http://localhost:3000) — переменные окружения см. в apps/ebs/.env.example
+npm run start:ebs
+
 # Frontend (Angular dev server, http://localhost:4200)
 npm run start:extension
-
-# Backend (EBS, http://localhost:3000)
-npm run start:ebs
 ```
 
-Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в mock-режим (`channelId = 'dev'`) и показывает `MOCK_BUILD` (реальный PoB-билд из фикстуры). В dev-режиме в шапке панели доступно переключение между mock-билдами (`mock/mock-builds.ts`: `blood-mage` и `chayula`), стартовый можно задать через `?mock=<id|номер>`. Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`).
+Переменные окружения EBS: `PORT`, `NODE_ENV`, `MONGODB_URI` (в dev можно не задавать — используется in-memory-хранилище, данные теряются при рестарте; в production обязателен), `TWITCH_EXTENSION_SECRET` (base64-секрет расширения Twitch; в production обязателен для проверки JWT).
+
+Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в dev-режим (`channelId = 'dev'`). Вид интерфейса задаётся query-параметром `?view=overlay|config|dashboard` (по умолчанию `overlay`): `?view=config` — Build Manager (создание/редактирование/удаление билдов), `?view=dashboard` — Live Config (переключение активного билда). В dev-режиме запросы к EBS для канала `dev` идут без JWT. Если EBS недоступен или задан `?mock=<id|номер>`, оверлей работает на `MOCK_BUILDS` (`mock/mock-builds.ts`: `blood-mage` и `chayula`) с переключателем mock-билдов в шапке; при доступном EBS и `404 NO_BUILD` показывается состояние «билд не настроен» без подмены моком. Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`) в mock-режиме или из EBS (`GET /api/tree/:version`).
 
 ## Сборка и тесты
 
@@ -67,8 +69,18 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 - `POST /api/build/parse` — `ImportBuildRequest { code, characterName?, poeNinjaUrl? }` → `BuildDto`. Stateless: декодирует PoB-код (`base64url` + zlib), парсит XML, резолвит иконки через `IconResolver` (кэш `apps/ebs/data/icon-cache.json`, gitignored).
   - Ошибки: `400 INVALID_POB_CODE` (некорректный JSON тела, отсутствует `code`, неверный тип `characterName`), `413 POB_TOO_LARGE` (код > 256 КБ, XML > 5 МБ), `422 UNSUPPORTED_TREE_VERSION`, `422 INVALID_POE_NINJA_URL` (URL должен указывать на `poe.ninja`).
 - `GET /api/tree/:version` — JSON дерева пассивок (gzip через `compression`, `ETag`, `304`, `Cache-Control`); неизвестная версия — `404 UNSUPPORTED_TREE_VERSION`.
-- Общее для всех роутов: неизвестный путь — `404 NOT_FOUND`, внутренняя ошибка — `500 INTERNAL_ERROR`.
-- Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`; `MONGODB_URI` понадобится в M5).
+- `GET /api/channel/:channelId/builds` — список билдов канала (`BuildListResponse`, сортировка по `updatedAt desc`). Только broadcaster.
+- `POST /api/channel/:channelId/builds` — создание билда (`SaveBuildRequest` → `201 ChannelBuildDto`). Только broadcaster. Первый билд канала автоматически становится активным.
+- `PUT /api/channel/:channelId/builds/:buildId` — полная замена билда (`SaveBuildRequest` → `200 ChannelBuildDto`); отсутствующие/пустые опциональные поля очищают значение, `showNote` по умолчанию `false`. Только broadcaster.
+- `DELETE /api/channel/:channelId/builds/:buildId` — удаление билда (`204`). Если удалён активный билд, активным становится самый свежий по `updatedAt`; если билдов не осталось — активного нет. Только broadcaster.
+- `PUT /api/channel/:channelId/builds/:buildId/active` — сделать билд активным (идемпотентно, `200 BuildListResponse`). Только broadcaster.
+- `GET /api/channel/:channelId/build` — `BuildDto` активного билда для зрителя (любой валидный JWT этого канала). Код парсится с резолвом иконок, `characterName`/`poeNinjaUrl` берутся из документа. Поле `meta.note` присутствует **только если** `showNote === true`; скрытая заметка в ответ не попадает. Если активного билда нет — `404 NO_BUILD`.
+- `SaveBuildRequest`: `code` (обязателен, ≤ 256 КБ), `characterName?` (≤ 100 символов), `poeNinjaUrl?` (валидация домена `poe.ninja`), `note?` (≤ 1000 символов, plain text), `showNote?` (boolean, по умолчанию `false`).
+- Валидация при создании/обновлении: сервер сразу парсит `code` (без резолва иконок); при ошибке билд не сохраняется — `400 INVALID_POB_CODE`, `413 POB_TOO_LARGE`, `422 UNSUPPORTED_TREE_VERSION`, `422 INVALID_POE_NINJA_URL`; ошибки полей формы — `400 INVALID_BUILD_INPUT`. Чужой/несуществующий `buildId` — `404 BUILD_NOT_FOUND`.
+- Авторизация: заголовок `x-extension-jwt` (JWT Twitch Extension, HS256, проверка через `node:crypto` по `TWITCH_EXTENSION_SECRET`; проверяются подпись, `exp`, `channel_id` и `role`). Нет/невалидный токен — `401 UNAUTHORIZED`, чужая роль/канал — `403 FORBIDDEN`. Dev-bypass без JWT — только при `NODE_ENV !== 'production'` и `channelId === 'dev'`. В production `TWITCH_EXTENSION_SECRET` обязателен.
+- Хранение: MongoDB (Mongoose) — коллекции `builds` (`channelId`, `code`, `characterName?`, `poeNinjaUrl?`, `note?`, `showNote`, `summary`, timestamps) и `channels` (`channelId` unique, `activeBuildId`). Слой доступа — `BuildRepository` (`MongoBuildRepository` / `InMemoryBuildRepository` для тестов и dev без `MONGODB_URI`).
+- Общее для всех роутов: неизвестный путь — `404 NOT_FOUND`, внутренняя ошибка — `500 INTERNAL_ERROR`. CORS разрешает `x-extension-jwt` и методы GET/POST/PUT/DELETE.
+- Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`, `MONGODB_URI`, `TWITCH_EXTENSION_SECRET`).
 
 ### Парсер PoB (`apps/ebs/src/pob/`)
 
@@ -92,4 +104,5 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 - **M0 — Скелет**: monorepo, Angular-приложение, EBS-приложение, пакет общих типов.
 - **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Keystones / Ascendancy / Jewel Sockets, ряд джевелов 1×1 в Gear (как кольца, кликабельны), мок из реального PoB-билда.
 - **M4 — EBS-парсер + REST**: декодирование PoB-кода, парсинг в `BuildDto`, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с дисковым кэшем, 24 теста на фикстуре (парсер, роуты, иконки).
-- **M5 — Связка с EBS + Config/Live Config**, **M6/M7 — деплой/manifest/ревью** — следующие этапы.
+- **M5 — Несколько билдов на канал**: CRUD билдов (`/api/channel/:channelId/builds`), активный билд канала, заметка с чекбоксом «показывать зрителям» (по умолчанию скрыта и не отдаётся в viewer API), Build Manager в Config view и Live Config в dashboard view, авторизация по Twitch JWT, хранение в MongoDB (in-memory в dev).
+- **M6/M7 — деплой/manifest/ревью** — следующие этапы.
