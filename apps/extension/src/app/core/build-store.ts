@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ERROR_CODES, type BuildDto, type ItemDto, type StatDto, type TreeDataDto } from '@poe2-twitch/shared';
 import { MOCK_BUILDS, resolveInitialMockBuildId } from '../mock/mock-builds';
 import { BuildApiService, apiErrorMessage, hasApiErrorCode } from './build-api.service';
@@ -39,7 +39,12 @@ export class BuildStore {
   private loadRequestId = 0;
 
   constructor() {
-    this.load();
+    // Load once Twitch authorizes (channel + JWT are known), or immediately in dev mode.
+    effect(() => {
+      if (this.twitch.ready() && this.twitch.channelId()) {
+        this.load();
+      }
+    });
   }
 
   /**

@@ -1,0 +1,242 @@
+<section class="manager" [class.manager--live]="live()">
+  <header class="manager__header">
+    <div>
+      <h1 class="manager__title">{{ live() ? 'Live Config' : 'Build Manager' }}</h1>
+      <p class="manager__subtitle">
+        @if (live()) {
+          Choose which build viewers see in the overlay. Changes apply on their next refresh.
+        } @else {
+          Manage the builds of your channel. Viewers see the active build only.
+        }
+      </p>
+    </div>
+    <div class="manager__actions">
+      <button
+        class="btn"
+        type="button"
+        [disabled]="store.loading()"
+        (click)="store.reload()"
+      >
+        Refresh
+      </button>
+      @if (!live()) {
+        <button class="btn btn--primary" type="button" (click)="openCreate()">Add build</button>
+      }
+    </div>
+  </header>
+
+  @if (store.actionError(); as actionError) {
+    <div class="banner banner--error" role="alert">
+      <span>{{ actionError }}</span>
+      <button class="banner__close" type="button" aria-label="Dismiss" (click)="store.clearActionError()">
+        ✕
+      </button>
+    </div>
+  }
+
+  @if (store.loading() && !store.hasBuilds()) {
+    <div class="state">Loading builds…</div>
+  } @else if (!store.hasBuilds() && store.error()) {
+    <div class="state state--error">
+      <div>{{ store.error() }}</div>
+      <button class="btn" type="button" (click)="store.reload()">Try again</button>
+    </div>
+  } @else if (!store.hasBuilds()) {
+    <div class="state">
+      <div>No builds yet.</div>
+      @if (!live()) {
+        <p class="state__hint">Add a build with a PoB2 export code to show it to viewers.</p>
+        <button class="btn btn--primary" type="button" (click)="openCreate()">Add build</button>
+      }
+    </div>
+  } @else {
+    @if (store.error()) {
+      <div class="banner banner--error" role="alert">
+        <span>{{ store.error() }}</span>
+        <button class="banner__close" type="button" aria-label="Dismiss" (click)="store.reload()">
+          Retry
+        </button>
+      </div>
+    }
+    <ul class="builds" role="list">
+      @for (build of store.builds(); track build.id) {
+        <li class="build" [class.build--active]="build.isActive" [class.build--pending]="store.pendingBuildId() === build.id">
+          <div class="build__main">
+            <div class="build__title-row">
+              <span class="build__title">{{ buildTitle(build) }}</span>
+              @if (build.isActive) {
+                <span class="badge badge--active">Active</span>
+              }
+              @if (build.showNote) {
+                <span class="badge badge--note" title="The note is visible to viewers">Note public</span>
+              } @else if (build.note) {
+                <span class="badge badge--muted" title="The note is hidden from viewers">Note private</span>
+              }
+            </div>
+            <div class="build__meta">{{ buildMeta(build) }}</div>
+            <div class="build__updated">Updated {{ updatedLabel(build) }}</div>
+            @if (build.note && !live()) {
+              <div class="build__note" [class.build__note--private]="!build.showNote">{{ build.note }}</div>
+            }
+          </div>
+
+          <div class="build__actions">
+            @if (live()) {
+              <label class="active-toggle">
+                <input
+                  type="radio"
+                  name="active-build"
+                  [checked]="build.isActive"
+                  [disabled]="store.pendingBuildId() !== null"
+                  (change)="activate(build)"
+                />
+                <span>Active</span>
+              </label>
+            } @else {
+              @if (!build.isActive) {
+                <button
+                  class="btn btn--small"
+                  type="button"
+                  [disabled]="store.pendingBuildId() !== null"
+                  (click)="activate(build)"
+                >
+                  Make active
+                </button>
+              }
+              <button class="btn btn--small" type="button" (click)="openEdit(build)">Edit</button>
+              <button
+                class="btn btn--small btn--danger"
+                type="button"
+                [disabled]="store.pendingBuildId() !== null"
+                (click)="askDelete(build)"
+              >
+                Delete
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (form(); as current) {
+  <div class="dialog-backdrop" (click)="closeForm()">
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="build-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 class="dialog__title" id="build-form-title">
+        {{ current.id ? 'Edit build' : 'Add build' }}
+      </h2>
+
+      <form class="form" (submit)="$event.preventDefault(); save()">
+        <label class="field">
+          <span class="field__label">PoB code <span class="field__required">*</span></span>
+          <textarea
+            class="field__input field__input--code"
+            name="code"
+            rows="5"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="Paste the Path of Building 2 export code"
+            [value]="current.code"
+            [disabled]="store.saving()"
+            (input)="onInput('code', $event)"
+          ></textarea>
+        </label>
+
+        <label class="field">
+          <span class="field__label">Character name</span>
+          <input
+            class="field__input"
+            type="text"
+            name="characterName"
+            [attr.maxlength]="maxCharacterName"
+            placeholder="Optional"
+            [value]="current.characterName"
+            [disabled]="store.saving()"
+            (input)="onInput('characterName', $event)"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field__label">poe.ninja link</span>
+          <input
+            class="field__input"
+            type="url"
+            name="poeNinjaUrl"
+            placeholder="https://poe.ninja/poe2/builds/…"
+            [value]="current.poeNinjaUrl"
+            [disabled]="store.saving()"
+            (input)="onInput('poeNinjaUrl', $event)"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Note</span>
+          <textarea
+            class="field__input"
+            name="note"
+            rows="3"
+            [attr.maxlength]="maxNote"
+            placeholder="Optional note about the character"
+            [value]="current.note"
+            [disabled]="store.saving()"
+            (input)="onInput('note', $event)"
+          ></textarea>
+          <span class="field__hint">{{ current.note.length }} / {{ maxNote }}</span>
+        </label>
+
+        <label class="checkbox">
+          <input
+            type="checkbox"
+            name="showNote"
+            [checked]="current.showNote"
+            [disabled]="store.saving()"
+            (change)="onShowNoteChange($event)"
+          />
+          <span>Show note to viewers</span>
+        </label>
+
+        @if (formError() || store.actionError(); as error) {
+          <div class="banner banner--error" role="alert">{{ error }}</div>
+        }
+
+        <div class="dialog__actions">
+          <button class="btn" type="button" [disabled]="store.saving()" (click)="closeForm()">Cancel</button>
+          <button class="btn btn--primary" type="submit" [disabled]="store.saving()">
+            {{ store.saving() ? 'Saving…' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (deleteTarget(); as target) {
+  <div class="dialog-backdrop" (click)="cancelDelete()">
+    <div
+      class="dialog dialog--small"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="delete-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 class="dialog__title" id="delete-title">Delete build?</h2>
+      <p class="dialog__text">
+        “{{ buildTitle(target) }}” will be removed permanently.
+        @if (target.isActive) {
+          The most recently updated remaining build will become active.
+        }
+      </p>
+      <div class="dialog__actions">
+        <button class="btn" type="button" (click)="cancelDelete()">Cancel</button>
+        <button class="btn btn--danger" type="button" (click)="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,15 +1,25 @@
-<div class="overlay" [class.overlay--hidden]="!twitch.visible()">
-  @if (store.panelOpen()) {
-    <app-build-panel />
-  } @else {
-    <button
-      class="trigger"
-      type="button"
-      aria-label="Open character build panel"
-      (click)="store.openPanel()"
-    >
-      <span class="trigger__sigil" aria-hidden="true">⚔</span>
-      <span class="trigger__text">Build</span>
-    </button>
+@switch (twitch.view()) {
+  @case ('config') {
+    <app-build-manager />
   }
-</div>
+  @case ('dashboard') {
+    <app-build-manager />
+  }
+  @default {
+    <div class="overlay" [class.overlay--hidden]="!twitch.visible()">
+      @if (store.panelOpen()) {
+        <app-build-panel />
+      } @else {
+        <button
+          class="trigger"
+          type="button"
+          aria-label="Open character build panel"
+          (click)="store.openPanel()"
+        >
+          <span class="trigger__sigil" aria-hidden="true">⚔</span>
+          <span class="trigger__text">Build</span>
+        </button>
+      }
+    </div>
+  }
+}
