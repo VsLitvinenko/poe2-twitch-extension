@@ -409,3 +409,25 @@ test('tree asset is loadable through tree-data', async () => {
   assert.equal(Object.keys(tree.nodes).length, 5459);
   assert.equal(loadTreeData('0_5'), null);
 });
+
+test('tree asset: edge orbit sign matches normalized [min, max] endpoint order', async () => {
+  const { loadTreeData } = await import('../src/pob/tree-data.js');
+  const tree = loadTreeData('1_0');
+  assert.ok(tree);
+  const orbitOf = (a: number, b: number) => {
+    const edge = tree.edges.find(([x, y]) => x === a && y === b);
+    assert.ok(edge, `missing edge ${a}:${b}`);
+    return edge[2];
+  };
+  // Blood Mage ascendancy arcs: the sign of `orbit` must bend the arc the same way PoB does
+  // (owner -> target in tree.json) after endpoints were normalized to [min id, max id].
+  assert.equal(orbitOf(3165, 8415), 5); // Life <-> Sanguimancy
+  assert.equal(orbitOf(8415, 59342), 5); // Sanguimancy <-> Life Leech
+  assert.equal(orbitOf(23416, 59342), -5); // Vitality Siphon <-> Life Leech
+  assert.equal(orbitOf(27667, 30071), 9); // Whispers of the Flesh <-> Curse Effect
+  assert.equal(orbitOf(26383, 30117), -9); // Sunder the Flesh <-> Spell Critical Chance
+  // Edges without an orbit stay 0, INT_MAX sentinel is preserved.
+  assert.equal(orbitOf(8415, 59822), 0); // Sanguimancy <-> Blood Mage
+  const sentinel = tree.edges.find(([, , orbit]) => Math.abs(orbit) === 2147483647);
+  assert.ok(sentinel, 'expected at least one INT_MAX orbit edge');
+});

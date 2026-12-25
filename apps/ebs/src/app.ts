@@ -7,7 +7,7 @@ import { IconResolver } from './icons/icon-resolver.js';
 import { PobError, pobErrorStatus } from './pob/errors.js';
 import { parseBuild } from './pob/parse.js';
 import { normalizeImportRequest } from './pob/request.js';
-import { getTreeRawJson, isSupportedTreeVersion } from './pob/tree-data.js';
+import { getTreeEtag, getTreeRawJson, isSupportedTreeVersion } from './pob/tree-data.js';
 
 export interface CreateAppOptions {
   /** Icon resolver used by `POST /api/build/parse`. Defaults to a disk-cached poe2db resolver. */
@@ -76,7 +76,7 @@ export function createApp(options: CreateAppOptions = {}) {
     }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.setHeader('ETag', `"tree-${version}"`);
+    res.setHeader('ETag', getTreeEtag(version) ?? `"tree-${version}"`);
     // Freshness (If-None-Match) is evaluated by Express' `res.send` → 304 with no body.
     res.send(raw);
   });

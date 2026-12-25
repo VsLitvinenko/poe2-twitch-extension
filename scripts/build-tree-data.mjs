@@ -127,7 +127,11 @@ function buildTree(raw, ver) {
     nodes[idStr] = node;
   }
 
-  // Unique undirected edges; orbit is taken from the first direction encountered.
+  // Unique undirected edges. In PoB's tree.json a connection is stored once, on the owning node,
+  // and the sign of `orbit` encodes which side of the chord the arc bends towards relative to
+  // the owner -> target direction. We normalize endpoints to [min, max], so when the owner is
+  // the higher id we must flip the sign to keep the same bend direction.
+  const INT_MAX = 2147483647;
   const edges = [];
   const seen = new Set();
   for (const [idStr, n] of Object.entries(raw.nodes)) {
@@ -140,7 +144,11 @@ function buildTree(raw, ver) {
       const key = `${a}:${b}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      edges.push([a, b, c.orbit ?? 0]);
+      let orbit = c.orbit ?? 0;
+      if (from !== a && orbit !== 0 && Math.abs(orbit) !== INT_MAX) {
+        orbit = -orbit;
+      }
+      edges.push([a, b, orbit]);
     }
   }
 
