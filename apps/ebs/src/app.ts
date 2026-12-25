@@ -2,29 +2,44 @@ import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
-import { ERROR_CODES, type ApiErrorDto } from '@poe2-twitch/shared';
+import { ERROR_CODES } from '@poe2-twitch/shared';
+import { JWT_HEADER } from './auth/middleware.js';
+import type { TwitchAuthOptions } from './auth/twitch-jwt.js';
+import { BuildInputError, BuildNotFoundError, NoBuildError } from './builds/errors.js';
+import { BuildService } from './builds/service.js';
+import type { BuildRepository } from './db/build-repository.js';
+import { InMemoryBuildRepository } from './db/in-memory-build-repository.js';
+import { sendError } from './http.js';
 import { IconResolver } from './icons/icon-resolver.js';
 import { PobError, pobErrorStatus } from './pob/errors.js';
 import { parseBuild } from './pob/parse.js';
 import { normalizeImportRequest } from './pob/request.js';
 import { getTreeEtag, getTreeRawJson, isSupportedTreeVersion } from './pob/tree-data.js';
+import { createBuildsRouter } from './routes/builds.js';
 
 export interface CreateAppOptions {
-  /** Icon resolver used by `POST /api/build/parse`. Defaults to a disk-cached poe2db resolver. */
+  /** Icon resolver used by build parsing routes. Defaults to a disk-cached poe2db resolver. */
   icons?: IconResolver;
-}
-
-function sendError(res: Response, status: number, code: string, message: string): void {
-  const body: ApiErrorDto = { error: code, message };
-  res.status(status).json(body);
+  /** Channel build storage. Defaults to an in-memory repository (tests / local runs without Mongo). */
+  repository?: BuildRepository;
+  /** Twitch extension JWT verification settings. */
+  auth?: TwitchAuthOptions;
 }
 
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
   const icons = options.icons ?? new IconResolver();
+  const repository = options.repository ?? new InMemoryBuildRepository();
+  const auth: TwitchAuthOptions = options.auth ?? { secret: null, allowDevBypass: true };
+  const builds = new BuildService({ repository, icons });
 
   app.disable('x-powered-by');
-  app.use(cors());
+  app.use(
+    cors({
+      allowedHeaders: ['content-type', JWT_HEADER],
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    }),
+  );
   app.use(compression());
   app.use(express.json({ limit: '1mb' }));
 
@@ -81,11 +96,29 @@ export function createApp(options: CreateAppOptions = {}) {
     res.send(raw);
   });
 
+  app.use('/api/channel/:channelId', createBuildsRouter({ service: builds, auth }));
+
   app.use((_req: Request, res: Response) => {
     sendError(res, 404, ERROR_CODES.NOT_FOUND, 'Not found');
   });
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof PobError) {
+      sendError(res, pobErrorStatus(err.code), err.code, err.message);
+      return;
+    }
+    if (err instanceof BuildInputError) {
+      sendError(res, 400, err.code, err.message);
+      return;
+    }
+    if (err instanceof BuildNotFoundError) {
+      sendError(res, 404, err.code, err.message);
+      return;
+    }
+    if (err instanceof NoBuildError) {
+      sendError(res, 404, err.code, err.message);
+      return;
+    }
     // Body-parser errors (malformed JSON, payload too large) carry a `status`/`type`.
     const bodyErr = err as { status?: number; type?: string; message?: string };
     if (bodyErr?.type === 'entity.too.large' || bodyErr?.status === 413) {

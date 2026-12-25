@@ -106,6 +106,6 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 
 - **M0 — Скелет**: monorepo, Angular-приложение, EBS-приложение, пакет общих типов.
 - **M1–M3 — UI на моках**: оболочка оверлея (Twitch helper, safe zones, прозрачность), 4 вкладки (Gear / Gems / Passives / Stats), Canvas-дерево пассивок (pan/zoom, тултипы, подсветка выделенных; дерево всегда открыто на вкладке Passives, без иконок), списки Ascendancy / Keystones (Jewel Sockets не показываются), ряд джевелов 1×1 в Gear (как кольца, кликабельны), переключатель weapon set I/II, портрет класса/ассенданси в шапке, редизайн Stats (строки с сегментами, группы Offense / Defense / Resources / Character), переключатель mock-билдов в шапке, мок из реального PoB-билда.
-- **M4 — EBS-парсер + REST**: декодирование PoB-кода, парсинг в `BuildDto`, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с дисковым кэшем, 26 тестов на фикстуре (парсер, роуты, иконки).
+- **M4 — EBS-парсер + REST**: декодирование PoB-кода, парсинг в `BuildDto`, `POST /api/build/parse`, `GET /api/tree/:version`, `IconResolver` с дисковым кэшем, 35 тестов на фикстуре (парсер, роуты, иконки, билды канала и JWT).
 - **M5 — Несколько билдов на канал**: CRUD билдов (`/api/channel/:channelId/builds`), активный билд канала, заметка с чекбоксом «показывать зрителям» (по умолчанию скрыта и не отдаётся в viewer API), Build Manager в Config view и Live Config в dashboard view, авторизация по Twitch JWT, хранение в MongoDB (in-memory в dev).
 - **M6/M7 — деплой/manifest/ревью** — следующие этапы.
