@@ -37,9 +37,8 @@ export class PassivesTab {
     if (!p) return [];
     const summary: PassivesSummaryDto = p.summary;
     return [
-      { id: 'keystones', label: 'Keystones', nodes: summary.keystones },
       { id: 'ascendancy', label: 'Ascendancy', nodes: summary.ascendancyNotables },
-      { id: 'sockets', label: 'Jewel Sockets', nodes: summary.jewelSockets },
+      { id: 'keystones', label: 'Keystones', nodes: summary.keystones },
     ];
   });
 
@@ -67,9 +66,8 @@ export class PassivesTab {
 
   private allSummaryRefs(p: NonNullable<ReturnType<typeof this.passives>>): PassiveNodeRefDto[] {
     return [
-      ...p.summary.keystones,
       ...p.summary.ascendancyNotables,
-      ...p.summary.jewelSockets,
+      ...p.summary.keystones,
     ];
   }
 

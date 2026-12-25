@@ -1,12 +1,5 @@
 @if (passives(); as p) {
   <div class="passives">
-    <div class="passives__toolbar">
-      <div class="passives__summary">
-        <span class="passives__count">{{ totalAllocated() }}</span>
-        <span class="passives__count-label">passive points allocated</span>
-      </div>
-    </div>
-
     <section class="tree-section" aria-label="Full passive skill tree">
       @if (store.tree(); as tree) {
         <app-passive-tree-view [tree]="tree" [passives]="p" [className]="className()" />
