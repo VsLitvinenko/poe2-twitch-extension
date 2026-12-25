@@ -1,6 +1,7 @@
 import type { BuildDto } from '@poe2-twitch/shared';
 import { MOCK_BUILD } from './mock-build';
 import { MOCK_BUILD_2 } from './mock-build-2';
+import { MOCK_BUILD_3 } from './mock-build-3';
 
 export interface MockBuildDef {
   id: string;
@@ -12,6 +13,7 @@ export interface MockBuildDef {
 export const MOCK_BUILDS: readonly MockBuildDef[] = [
   { id: 'blood-mage', label: 'Blood Mage', build: MOCK_BUILD },
   { id: 'chayula', label: 'Acolyte of Chayula', build: MOCK_BUILD_2 },
+  { id: 'ritualist', label: 'Ritualist', build: MOCK_BUILD_3 },
 ];
 
 export const DEFAULT_MOCK_BUILD_ID = MOCK_BUILDS[0]!.id;
