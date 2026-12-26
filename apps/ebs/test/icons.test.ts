@@ -205,6 +205,42 @@ test('Poe2DbIconResolver: unique item falls back from name to base type', async 
   );
 });
 
+test('Poe2DbIconResolver: runic-prefixed base falls back to the prefixed page when the plain page is missing', async () => {
+  const cachePath = tempCachePath();
+  const calls: string[] = [];
+  const iconUrl = 'https://cdn.poe2db.tw/image/Art/2DItems/Offhand/Foci/Basetypes/Focus11.webp';
+  const fakeFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith('/Runeforged_Elegant_Focus')) {
+      return new Response(`<meta property="og:image" content="${iconUrl}" />`, { status: 200 });
+    }
+    return new Response('not found', { status: 404 });
+  }) as typeof fetch;
+
+  const resolver = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch });
+  const icons = await resolver.resolveAll([
+    {
+      key: itemIconKey('Elegant Focus'),
+      kind: 'item',
+      queries: ['Elegant Focus', 'Runeforged Elegant Focus'],
+    },
+  ]);
+  await resolver.flush();
+
+  assert.equal(icons.get('item:Elegant Focus'), iconUrl);
+  assert.deepEqual(
+    calls.map((url) => new URL(url).pathname),
+    ['/us/Elegant_Focus', '/us/Runeforged_Elegant_Focus'],
+  );
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
+  assert.equal(saved.version, 1);
+  assert.equal(saved.entries['item:Elegant Focus'], iconUrl);
+});
+
 test('Poe2DbIconResolver: disabled mode never calls fetch', async () => {
   let called = false;
   const fakeFetch = (async () => {
@@ -660,7 +696,7 @@ test('Poe2WikiIconResolver: resolves items/gems/characters, caches on disk and b
     version: number;
     entries: Record<string, string | null>;
   };
-  assert.equal(saved.version, 2);
+  assert.equal(saved.version, 3);
   assert.equal(
     saved.entries['gem:Bonestorm'],
     'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png',
@@ -827,26 +863,103 @@ test('Poe2WikiIconResolver: falls back to the infobox inventory_icon for renamed
   assert.ok(titles.includes('Blinding Potency'));
 });
 
+test('Poe2WikiIconResolver: resolves runic-prefixed bases through the ordinary base page', async () => {
+  const cachePath = tempCachePath();
+  const wiki = fakeWikiFetch({
+    pages: {
+      'Runeforged Feathered Raiment': 'missing',
+      'Feathered Raiment': ['Mystic Raiment inventory icon.png'],
+      'Runeforged Kamasan Tiara': 'missing',
+      'Kamasan Tiara': ['Feathered Tiara inventory icon.png'],
+      'Runemastered Feathered Robe': 'missing',
+      'Feathered Robe': ['Feathered Robe inventory icon.png'],
+    },
+    wikitext: {
+      'Feathered Raiment':
+        '{{Item\n|name = Feathered Raiment\n|inventory_icon = Mystic Raiment\n}}',
+      'Kamasan Tiara': '{{Item\n|name = Kamasan Tiara\n|inventory_icon = Feathered Tiara\n}}',
+    },
+    fileUrls: {
+      'Mystic Raiment inventory icon.png':
+        'https://www.poe2wiki.net/images/4/4d/Mystic_Raiment_inventory_icon.png',
+      'Feathered Tiara inventory icon.png':
+        'https://www.poe2wiki.net/images/7/7e/Feathered_Tiara_inventory_icon.png',
+      'Feathered Robe inventory icon.png':
+        'https://www.poe2wiki.net/images/d/d3/Feathered_Robe_inventory_icon.png',
+    },
+  });
+  const resolver = new Poe2WikiIconResolver({
+    cachePath,
+    fetchImpl: wiki.fetchImpl,
+    requestIntervalMs: 0,
+  });
+  const icons = await resolver.resolveAll([
+    {
+      key: itemIconKey('Feathered Raiment'),
+      kind: 'item',
+      queries: ['Feathered Raiment', 'Runeforged Feathered Raiment'],
+    },
+    {
+      key: itemIconKey('Kamasan Tiara'),
+      kind: 'item',
+      queries: ['Kamasan Tiara', 'Runeforged Kamasan Tiara'],
+    },
+    {
+      key: itemIconKey('Feathered Robe'),
+      kind: 'item',
+      queries: ['Feathered Robe', 'Runemastered Feathered Robe'],
+    },
+  ]);
+  await resolver.flush();
+
+  const raimentUrl =
+    'https://www.poe2wiki.net/images/4/4d/Mystic_Raiment_inventory_icon.png';
+  const tiaraUrl =
+    'https://www.poe2wiki.net/images/7/7e/Feathered_Tiara_inventory_icon.png';
+  const robeUrl =
+    'https://www.poe2wiki.net/images/d/d3/Feathered_Robe_inventory_icon.png';
+  assert.equal(icons.get('item:Feathered Raiment'), raimentUrl);
+  assert.equal(icons.get('item:Kamasan Tiara'), tiaraUrl);
+  assert.equal(icons.get('item:Feathered Robe'), robeUrl);
+
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
+  assert.equal(saved.version, 3);
+  assert.equal(saved.entries['item:Feathered Raiment'], raimentUrl);
+  assert.equal(saved.entries['item:Kamasan Tiara'], tiaraUrl);
+  assert.equal(saved.entries['item:Feathered Robe'], robeUrl);
+});
+
 test('Poe2WikiIconResolver: ignores cache entries from older algorithm versions', async () => {
   const cachePath = tempCachePath();
-  // Legacy unversioned cache (v1) with a stale negative entry: ignored by the v2 resolver.
+  // Version 2 cache with stale negative entries (e.g. runic bases cached as misses): ignored by v3.
   fs.writeFileSync(
     cachePath,
     JSON.stringify({
-      'item:Tawhoan Tower Shield': null,
-      'item:Legacy Entry': 'https://www.poe2wiki.net/images/old/old.png',
+      version: 2,
+      entries: {
+        'item:Feathered Raiment': null,
+        'item:Tawhoan Tower Shield': null,
+        'item:Legacy Entry': 'https://www.poe2wiki.net/images/old/old.png',
+      },
     }),
   );
   const wiki = fakeWikiFetch({
     pages: {
       'Tawhoan Tower Shield': ['Ancestor Tower Shield inventory icon.png'],
+      'Feathered Raiment': ['Mystic Raiment inventory icon.png'],
     },
     wikitext: {
       'Tawhoan Tower Shield': '{{Item\n|inventory_icon = Ancestor Tower Shield\n}}',
+      'Feathered Raiment': '{{Item\n|inventory_icon = Mystic Raiment\n}}',
     },
     fileUrls: {
       'Ancestor Tower Shield inventory icon.png':
         'https://www.poe2wiki.net/images/4/4d/Ancestor_Tower_Shield_inventory_icon.png',
+      'Mystic Raiment inventory icon.png':
+        'https://www.poe2wiki.net/images/4/4d/Mystic_Raiment_inventory_icon.png',
     },
   });
   const resolver = new Poe2WikiIconResolver({
@@ -856,19 +969,31 @@ test('Poe2WikiIconResolver: ignores cache entries from older algorithm versions'
   });
   const icons = await resolver.resolveAll([
     { key: itemIconKey('Tawhoan Tower Shield'), kind: 'item', queries: ['Tawhoan Tower Shield'] },
+    {
+      key: itemIconKey('Feathered Raiment'),
+      kind: 'item',
+      queries: ['Feathered Raiment', 'Runeforged Feathered Raiment'],
+    },
   ]);
   await resolver.flush();
   assert.equal(
     icons.get('item:Tawhoan Tower Shield'),
     'https://www.poe2wiki.net/images/4/4d/Ancestor_Tower_Shield_inventory_icon.png',
   );
-  // The cache file is rewritten in the versioned format without stale entries.
+  assert.equal(
+    icons.get('item:Feathered Raiment'),
+    'https://www.poe2wiki.net/images/4/4d/Mystic_Raiment_inventory_icon.png',
+  );
+  // The cache file is rewritten in the current format without stale entries.
   const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
     version: number;
     entries: Record<string, string | null>;
   };
-  assert.equal(saved.version, 2);
-  assert.deepEqual(Object.keys(saved.entries), ['item:Tawhoan Tower Shield']);
+  assert.equal(saved.version, 3);
+  assert.deepEqual(Object.keys(saved.entries).sort(), [
+    'item:Feathered Raiment',
+    'item:Tawhoan Tower Shield',
+  ]);
 
   // A versioned file written by a future version is ignored as well.
   const futurePath = tempCachePath();

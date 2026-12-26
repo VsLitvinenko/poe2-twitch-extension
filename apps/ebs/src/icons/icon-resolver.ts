@@ -5,7 +5,7 @@ export function gemIconKey(name: string): string {
   return `gem:${name.trim()}`;
 }
 
-/** Cache key for an item icon (`item:<unique name>` or `item:<base type>`). */
+/** Cache key for an item icon (`item:<unique name>` or `item:<ordinary base type>`). */
 export function itemIconKey(name: string): string {
   return `item:${name.trim()}`;
 }

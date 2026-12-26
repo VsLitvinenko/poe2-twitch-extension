@@ -22,8 +22,9 @@ const TITLES_PER_BATCH = 50;
  * Cache format version stored in `icon-cache-poe2wiki.json`. Bumped when the resolution
  * algorithm changes, so previously cached `null` misses are resolved again.
  * v2: `inventory_icon` infobox fallback for renamed/reused item base icons.
+ * v3: `Runeforged` / `Runemastered` bases fall back to the ordinary base page.
  */
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 
 /** Ascendancy name (normalized) → wiki File name (without the `File:` prefix and `.png` extension). */
 const ASCENDANCY_PORTRAITS: Readonly<Record<string, string>> = {

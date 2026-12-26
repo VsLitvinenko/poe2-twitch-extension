@@ -46,9 +46,14 @@ export function collectIconRequests(build: BuildDto): IconRequest[] {
     if (seen.has(key)) continue;
     seen.add(key);
     const queries =
-      item.rarity === 'UNIQUE' && item.baseType && item.baseType !== item.name
-        ? [item.name, item.baseType]
-        : [keyName];
+      item.rarity === 'UNIQUE'
+        ? uniqueQueries([
+            item.name,
+            ...(item.baseType && item.baseType !== item.name
+              ? itemBaseIconQueries(item.baseType)
+              : []),
+          ])
+        : itemBaseIconQueries(item.baseType);
     requests.push({ key, kind: 'item', queries });
   }
 
@@ -70,9 +75,32 @@ function allBuildItems(build: BuildDto): ItemDto[] {
   return [...build.items, ...build.jewels];
 }
 
-/** Unique items resolve by name, everything else by base type. */
+/** Unique items resolve by name, everything else by the ordinary (unprefixed) base type. */
 function itemIconKeyName(item: ItemDto): string {
-  return item.rarity === 'UNIQUE' ? item.name : item.baseType;
+  return item.rarity === 'UNIQUE' ? item.name : stripRunicBasePrefix(item.baseType);
+}
+
+/** PoB runic base variants (`Runeforged ...`, `Runemastered ...`) use the ordinary base icon. */
+const RUNIC_BASE_PREFIX_RE = /^(?:Runeforged|Runemastered)\s+/i;
+
+/** Removes a leading runic base prefix, keeping the name intact when there is no valid remainder. */
+function stripRunicBasePrefix(name: string): string {
+  const trimmed = name.trim();
+  const stripped = trimmed.replace(RUNIC_BASE_PREFIX_RE, '').trim();
+  return stripped || trimmed;
+}
+
+/** Candidate wiki/poe2db pages for a base: the ordinary base first, then the runic-prefixed base. */
+function itemBaseIconQueries(baseType: string): string[] {
+  const base = baseType.trim();
+  if (!base) return [];
+  const normalized = stripRunicBasePrefix(base);
+  return normalized === base ? [base] : [normalized, base];
+}
+
+/** Trims and drops empty/duplicate candidate page names while preserving priority order. */
+function uniqueQueries(names: readonly string[]): string[] {
+  return [...new Set(names.map((name) => name.trim()).filter(Boolean))];
 }
 
 /** Fills `iconUrl` of items, gems and the character portrait from resolved icon URLs (mutates the build). */

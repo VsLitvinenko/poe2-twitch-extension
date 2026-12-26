@@ -9,7 +9,7 @@ import { decodePobCode, encodePobCode } from '../src/pob/decode.js';
 import { PobError } from '../src/pob/errors.js';
 import { parseItemText } from '../src/pob/items.js';
 import { resolveAllocatedJewelSockets } from '../src/pob/jewel-sockets.js';
-import { parseBuild } from '../src/pob/parse.js';
+import { applyIcons, collectIconRequests, parseBuild } from '../src/pob/parse.js';
 import { normalizeImportRequest } from '../src/pob/request.js';
 import { parsePobXml } from '../src/pob/xml.js';
 
@@ -452,6 +452,64 @@ test('parseBuild: fills icons via Poe2WikiIconResolver', async () => {
   assert.equal(requested.length, before);
   assert.equal(again.meta.iconUrl, build.meta.iconUrl);
   assert.equal(again.skillGroups.find((g) => g.isMain)!.gems[0]!.iconUrl, mainGem.iconUrl);
+});
+
+test('collectIconRequests/applyIcons: runic-prefixed bases share the ordinary base icon key', async () => {
+  const build = await parseBuild({ code: fixtureCode });
+  const body = build.items.find((item) => item.slot === 'Body Armour')!;
+  body.rarity = 'NORMAL';
+  body.name = 'Runeforged Feathered Raiment';
+  body.baseType = 'Runeforged Feathered Raiment';
+
+  const gloves = build.items.find((item) => item.slot === 'Gloves')!;
+  gloves.rarity = 'NORMAL';
+  gloves.name = 'Runemastered Feathered Robe';
+  gloves.baseType = 'Runemastered Feathered Robe';
+
+  const helmet = build.items.find((item) => item.slot === 'Helmet')!;
+  helmet.rarity = 'UNIQUE';
+  helmet.name = 'Some Unique';
+  helmet.baseType = 'Runeforged Kamasan Tiara';
+
+  const boots = build.items.find((item) => item.slot === 'Boots')!;
+  boots.rarity = 'NORMAL';
+  boots.name = 'Simple Boots';
+  boots.baseType = 'Simple Boots';
+
+  const requests = collectIconRequests(build);
+  const queriesFor = (key: string): string[] => {
+    const request = requests.find((candidate) => candidate.key === key && candidate.kind === 'item');
+    assert.ok(request, `missing request for ${key}`);
+    return request.kind === 'item' ? request.queries : [];
+  };
+
+  assert.deepEqual(queriesFor('item:Feathered Raiment'), [
+    'Feathered Raiment',
+    'Runeforged Feathered Raiment',
+  ]);
+  assert.deepEqual(queriesFor('item:Feathered Robe'), [
+    'Feathered Robe',
+    'Runemastered Feathered Robe',
+  ]);
+  assert.deepEqual(queriesFor('item:Some Unique'), [
+    'Some Unique',
+    'Kamasan Tiara',
+    'Runeforged Kamasan Tiara',
+  ]);
+  assert.deepEqual(queriesFor('item:Simple Boots'), ['Simple Boots']);
+
+  const icons = new Map<string, string | null>([
+    ['item:Feathered Raiment', 'https://www.poe2wiki.net/images/4/4d/Mystic_Raiment_inventory_icon.png'],
+    ['item:Feathered Robe', 'https://www.poe2wiki.net/images/d/d3/Feathered_Robe_inventory_icon.png'],
+    ['item:Some Unique', 'https://www.poe2wiki.net/images/7/7e/Feathered_Tiara_inventory_icon.png'],
+    ['item:Simple Boots', 'https://www.poe2wiki.net/images/0/00/Simple_Boots_inventory_icon.png'],
+  ]);
+  applyIcons(build, icons);
+  assert.equal(body.iconUrl, icons.get('item:Feathered Raiment'));
+  assert.equal(body.baseType, 'Runeforged Feathered Raiment');
+  assert.equal(gloves.iconUrl, icons.get('item:Feathered Robe'));
+  assert.equal(helmet.iconUrl, icons.get('item:Some Unique'));
+  assert.equal(boots.iconUrl, icons.get('item:Simple Boots'));
 });
 
 test('parseBuild: accepts any IconResolver strategy implementation', async () => {
