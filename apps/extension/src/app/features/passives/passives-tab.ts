@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import type { PassivesSummaryDto, PassiveNodeRefDto } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 import { nodeFlagLabel } from '../../core/build-format';
+import { PassiveTreeService } from '../../core/passive-tree.service';
 import { PassiveTreeView } from './passive-tree-view/passive-tree-view';
 import { resolveChosenOption } from './passive-options';
 import { buildWeaponSetByNode } from './weapon-set-nodes';
@@ -29,9 +30,10 @@ interface NodeRow {
 })
 export class PassivesTab {
   protected readonly store = inject(BuildStore);
+  protected readonly treeService = inject(PassiveTreeService);
 
   protected readonly passives = computed(() => this.store.build()?.passives ?? null);
-  protected readonly tree = computed(() => this.store.tree());
+  protected readonly tree = computed(() => this.treeService.tree());
   protected readonly className = computed(() => this.store.build()?.meta.className ?? '');
 
   protected readonly sections = computed<SummarySection[]>(() => {
@@ -74,6 +76,6 @@ export class PassivesTab {
   }
 
   protected retryTree(): void {
-    this.store.ensureTreeLoaded();
+    this.treeService.retry();
   }
 }

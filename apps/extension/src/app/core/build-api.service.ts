@@ -24,12 +24,11 @@ export class BuildApiService {
     });
   }
 
-  /** Passive tree JSON from the EBS, or from the bundled static asset in mock mode. */
-  getTree(version: string, jwt: string | null, useStaticAsset = false): Observable<TreeDataDto> {
-    const url = useStaticAsset
-      ? `tree/${encodeURIComponent(version)}.json`
-      : `${this.apiBase}/api/tree/${encodeURIComponent(version)}`;
-    return this.http.get<TreeDataDto>(url, { headers: this.authHeaders(jwt) });
+  /** Passive tree JSON from the EBS. Dev/mock mode uses the bundled asset via `PassiveTreeService`. */
+  getTree(version: string, jwt: string | null): Observable<TreeDataDto> {
+    return this.http.get<TreeDataDto>(`${this.apiBase}/api/tree/${encodeURIComponent(version)}`, {
+      headers: this.authHeaders(jwt),
+    });
   }
 
   /** Active build of a channel as shown to viewers. */

@@ -1,0 +1,22 @@
+<article class="gem-tip" [class.gem-tip--pinned]="pinned()">
+  <header class="gem-tip__header">
+    <div class="gem-tip__name">{{ gem().name }}</div>
+    <div class="gem-tip__meta">
+      <span class="gem-tip__type" [class.gem-tip__type--support]="gem().isSupport">{{
+        typeLabel()
+      }}</span>
+      <span class="gem-tip__chip">lvl {{ gem().level }}</span>
+      @if (gem().quality > 0) {
+        <span class="gem-tip__chip gem-tip__chip--quality">Q {{ gem().quality }}%</span>
+      }
+    </div>
+  </header>
+
+  @if (description(); as text) {
+    <div class="gem-tip__description">{{ text }}</div>
+  }
+
+  @if (pinned()) {
+    <div class="gem-tip__pinned-note">Pinned · tap gem again or press Esc to close</div>
+  }
+</article>

@@ -1,7 +1,9 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { ERROR_CODES, type BuildDto, type ItemDto, type StatDto, type TreeDataDto } from '@poe2-twitch/shared';
+import { ERROR_CODES, type BuildDto, type ItemDto, type StatDto } from '@poe2-twitch/shared';
 import { MOCK_BUILDS, resolveInitialMockBuildId } from '../mock/mock-builds';
 import { BuildApiService, apiErrorMessage, hasApiErrorCode } from './build-api.service';
+import { GemDescriptionsService } from './gem-descriptions.service';
+import { PassiveTreeService } from './passive-tree.service';
 import { TwitchService } from './twitch.service';
 
 export type TabId = 'gear' | 'gems' | 'passives' | 'stats';
@@ -10,6 +12,8 @@ export type TabId = 'gear' | 'gems' | 'passives' | 'stats';
 export class BuildStore {
   private readonly twitch = inject(TwitchService);
   private readonly api = inject(BuildApiService);
+  private readonly gemDescriptions = inject(GemDescriptionsService);
+  private readonly passiveTree = inject(PassiveTreeService);
 
   readonly build = signal<BuildDto | null>(null);
   readonly loading = signal(false);
@@ -28,14 +32,9 @@ export class BuildStore {
   /** True when the current build comes from `MOCK_BUILDS` (no EBS request was made). */
   readonly mockMode = signal(false);
 
-  readonly tree = signal<TreeDataDto | null>(null);
-  readonly treeLoading = signal(false);
-  readonly treeError = signal<string | null>(null);
-
   readonly meta = computed(() => this.build()?.meta ?? null);
   readonly stats = computed<StatDto[]>(() => this.build()?.stats ?? []);
 
-  private treeRequest: Promise<void> | null = null;
   private loadRequestId = 0;
 
   constructor() {
@@ -129,6 +128,8 @@ export class BuildStore {
     this.selectedItem.set(null);
     if (tab === 'passives') {
       this.ensureTreeLoaded();
+    } else if (tab === 'gems') {
+      this.gemDescriptions.ensureLoaded();
     }
   }
 
@@ -136,31 +137,11 @@ export class BuildStore {
     this.selectedItem.set(item);
   }
 
-  /** Lazily loads the passive tree data once (bundled asset in mock mode, EBS otherwise). */
+  /** Lazily loads the passive tree once (bundled asset in mock mode, EBS otherwise). */
   ensureTreeLoaded(): void {
-    if (this.tree() || this.treeRequest) {
-      return;
-    }
     const version = this.build()?.meta.treeVersion ?? '1_0';
     const useStaticAsset = this.mockMode() || this.twitch.mode() === 'dev';
-    this.treeLoading.set(true);
-    this.treeError.set(null);
-    this.treeRequest = new Promise<void>((resolve) => {
-      this.api.getTree(version, this.twitch.token(), useStaticAsset).subscribe({
-        next: (tree) => {
-          this.tree.set(tree);
-          this.treeLoading.set(false);
-          resolve();
-        },
-        error: (err: unknown) => {
-          console.error('Failed to load passive tree', err);
-          this.treeError.set('Failed to load the passive tree.');
-          this.treeLoading.set(false);
-          this.treeRequest = null;
-          resolve();
-        },
-      });
-    });
+    this.passiveTree.ensureLoaded(version, this.twitch.token(), useStaticAsset);
   }
 
   private applyMockBuild(): void {
@@ -175,9 +156,8 @@ export class BuildStore {
     this.build.set(build);
     this.selectedItem.set(null);
     const version = build.meta.treeVersion;
-    if (this.tree() && version && version !== previousVersion) {
-      this.tree.set(null);
-      this.treeRequest = null;
+    if (version && version !== previousVersion) {
+      this.passiveTree.reset();
       if (this.activeTab() === 'passives') this.ensureTreeLoaded();
     }
   }

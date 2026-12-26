@@ -11,11 +11,11 @@ Twitch Extension (**Overlay / Video — Fullscreen**) для просмотра 
 ```
 apps/
   extension/        # Angular 22: overlay (Gear / Gems / Passives / Stats), Build Manager (Config), Live Config (dashboard)
-    src/app/core/   # TwitchService, BuildStore, BuildManagerStore, BuildApiService, IconFallback
+    src/app/core/   # TwitchService, BuildStore, BuildManagerStore, BuildApiService, PassiveTreeService, GemDescriptionsService, IconFallback
     src/app/features/
       build-panel/          # панель оверлея (шапка, вкладки, заметка)
       gear/                 # GearTab + item-slot/ + item-tooltip/
-      gems/                 # GemsTab
+      gems/                 # GemsTab + gem-tooltip/ (плавающий тултип)
       passives/             # PassivesTab + passive-tree-view/ (Canvas) + tree-geometry.ts
       stats/                # StatsTab + stats-config.ts
       build-manager/        # BuildManager + build-form/
@@ -23,11 +23,13 @@ apps/
 packages/
   shared/           # общие типы и DTO (билд, предмет, камень, пассивки, дерево, слоты, API)
 data/
-  tree/1_0.json     # урезанное дерево пассивок PoB2 (nodes/edges/groups/constants/classes)
-  item-bases.json   # список базовых типов предметов PoB2 (для MAGIC-предметов)
+  tree/1_0.json       # урезанное дерево пассивок PoB2 (nodes/edges/groups/constants/classes)
+  item-bases.json     # список базовых типов предметов PoB2 (для MAGIC-предметов)
+  gem-descriptions.json # описания камней PoB2 по skillId (шапка + описание тултипа в Gems)
 scripts/
-  build-tree-data.mjs   # генератор data/tree/<version>.json
-  build-item-bases.mjs  # генератор data/item-bases.json
+  build-tree-data.mjs       # генератор data/tree/<version>.json
+  build-item-bases.mjs      # генератор data/item-bases.json
+  build-gem-descriptions.mjs # генератор data/gem-descriptions.json
 ```
 
 ## Требования
@@ -49,7 +51,7 @@ npm run start:extension
 
 Переменные окружения EBS: `PORT`, `NODE_ENV`, `MONGODB_URI` (в dev можно не задавать — используется in-memory-хранилище, данные теряются при рестарте; в production обязателен), `TWITCH_EXTENSION_SECRET` (base64-секрет расширения Twitch; в production обязателен для проверки JWT), `ICON_RESOLVER` (`poe2wiki` по умолчанию — загрузка/кэш иконок с poe2wiki.net; `poe2db` — с poe2db.tw; `none` — `NullIconResolver`, все иконки `null` без сети и кэша).
 
-Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в dev-режим (`channelId = 'dev'`). Вид интерфейса задаётся query-параметром `?view=overlay|config|dashboard` (по умолчанию `overlay`): `?view=config` — Build Manager (создание/редактирование/удаление билдов), `?view=dashboard` — Live Config (редактирование текущего активного билда inline-формой без модального окна). В dev-режиме запросы к EBS для канала `dev` идут без JWT. Если EBS недоступен или задан `?mock=<id|номер>`, оверлей работает на `MOCK_BUILDS` (`mock/mock-builds.ts`: `blood-mage`, `chayula`, `ritualist`) с переключателем mock-билдов в шапке; при доступном EBS и `404 NO_BUILD` показывается состояние «билд не настроен» без подмены моком. Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`) в dev/mock-режиме или из EBS (`GET /api/tree/:version`) в Twitch.
+Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в dev-режим (`channelId = 'dev'`). Вид интерфейса задаётся query-параметром `?view=overlay|config|dashboard` (по умолчанию `overlay`): `?view=config` — Build Manager (создание/редактирование/удаление билдов), `?view=dashboard` — Live Config (редактирование текущего активного билда inline-формой без модального окна). В dev-режиме запросы к EBS для канала `dev` идут без JWT. Если EBS недоступен или задан `?mock=<id|номер>`, оверлей работает на `MOCK_BUILDS` (`mock/mock-builds.ts`: `blood-mage`, `chayula`, `ritualist`) с переключателем mock-билдов в шапке; при доступном EBS и `404 NO_BUILD` показывается состояние «билд не настроен» без подмены моком. Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`) в dev/mock-режиме или из EBS (`GET /api/tree/:version`) в Twitch. Описания камней для тултипа вкладки Gems лениво загружаются из статического ассета `apps/extension/public/gems/descriptions.json` (копия `data/gem-descriptions.json`) при первом открытии вкладки; запросов к EBS для них нет.
 
 ## Сборка и тесты
 
@@ -71,9 +73,10 @@ Docker-образы (`ebs` и `web` с nginx-прокси) публикуютс�
 ```bash
 npm run build:tree       # data/tree/1_0.json + apps/extension/public/tree/1_0.json (из PoB2, ветка dev)
 npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
+npm run build:gems       # data/gem-descriptions.json + apps/extension/public/gems/descriptions.json (из src/Data/Skills/*.lua PoB2)
 ```
 
-`build:tree` по умолчанию качает `1_0`; версия передаётся аргументом (`node scripts/build-tree-data.mjs 1_0`). Поддерживаемая версия дерева — `1_0` (см. `SUPPORTED_TREE_VERSIONS` в `packages/shared/src/api.ts`).
+`build:tree` по умолчанию качает `1_0`; версия передаётся аргументом (`node scripts/build-tree-data.mjs 1_0`). Поддерживаемая версия дерева — `1_0` (см. `SUPPORTED_TREE_VERSIONS` в `packages/shared/src/api.ts`). `build:gems` скачивает `src/Data/Skills/{act_dex,act_int,act_str,other,sup_dex,sup_int,sup_str,minion,spectre}.lua` из PoB2 (`dev`) и сохраняет словарь `{ [skillId]: description }` только с непустыми описаниями; при обновлении набора камней в PoB2 ассет нужно перегенерировать (неизвестный `skillId` показывается без описания).
 
 ## EBS
 

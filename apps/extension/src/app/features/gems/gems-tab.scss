@@ -198,6 +198,28 @@
   color: var(--text-muted);
 }
 
+.active-gem,
+.support {
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 2px;
+  }
+}
+
+.active-gem:hover .active-gem__icon,
+.support:hover .support__icon {
+  border-color: var(--gold);
+}
+
+.active-gem--pinned .active-gem__icon,
+.support--pinned .support__icon {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 1px rgba(197, 160, 89, 0.35);
+}
+
 .icon-fallback {
   color: var(--text-muted);
   font-size: 15px;

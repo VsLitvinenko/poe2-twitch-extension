@@ -1,0 +1,99 @@
+// Host is the popover element (top layer), positioned from GemsTab via inline left/top.
+:host {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1000;
+}
+
+// Do not set `display` on :host — the UA stylesheet hides closed popovers with `display: none`.
+
+.gem-tip {
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  max-height: 70vh;
+  overflow: hidden;
+  pointer-events: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: rgba(12, 10, 8, 0.97);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+
+  &--pinned {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+}
+
+.gem-tip__header {
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(197, 160, 89, 0.18);
+  margin-bottom: 6px;
+}
+
+.gem-tip__name {
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--gold-bright);
+}
+
+.gem-tip__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.gem-tip__type {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+
+  &--support {
+    color: var(--gold);
+  }
+}
+
+.gem-tip__chip {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 10.5px;
+  color: var(--text-dim);
+
+  &--quality {
+    color: var(--gold);
+    border-color: rgba(197, 160, 89, 0.45);
+  }
+}
+
+.gem-tip__description {
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.gem-tip__pinned-note {
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
