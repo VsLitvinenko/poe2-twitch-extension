@@ -5,8 +5,9 @@
 
 .panel {
   position: absolute;
-  top: 16px;
+  top: 50%;
   left: 16px;
+  transform: translateY(-50%);
   // bottom: 80px;
   height: min(840px, calc(100vh - 80px - 32px));
   width: min(780px, calc(100vw - 80px - 32px));

@@ -18,7 +18,8 @@
 .trigger {
   position: absolute;
   left: 16px;
-  top: 16px;
+  top: 50%;
+  transform: translateY(-50%);
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
