@@ -7,6 +7,16 @@ import { BuildManagerStore } from '../../core/build-manager-store';
 import { TwitchService } from '../../core/twitch.service';
 import { BuildForm, type BuildFormData } from './build-form/build-form';
 
+function toFormData(build: ChannelBuildDto): BuildFormData {
+  return {
+    id: build.id,
+    code: build.code,
+    characterName: build.characterName ?? '',
+    note: build.note ?? '',
+    showNote: build.showNote,
+  };
+}
+
 @Component({
   selector: 'app-build-manager',
   imports: [BuildForm],
@@ -30,14 +40,7 @@ export class BuildManager {
   protected readonly activeBuild = computed(() => this.store.activeBuild());
   protected readonly activeForm = computed<BuildFormData | null>(() => {
     const build = this.activeBuild();
-    if (!build) return null;
-    return {
-      id: build.id,
-      code: build.code,
-      characterName: build.characterName ?? '',
-      note: build.note ?? '',
-      showNote: build.showNote,
-    };
+    return build ? toFormData(build) : null;
   });
 
   protected openCreate(): void {
@@ -53,13 +56,7 @@ export class BuildManager {
 
   protected openEdit(build: ChannelBuildDto): void {
     this.store.clearActionError();
-    this.form.set({
-      id: build.id,
-      code: build.code,
-      characterName: build.characterName ?? '',
-      note: build.note ?? '',
-      showNote: build.showNote,
-    });
+    this.form.set(toFormData(build));
   }
 
   protected closeForm(): void {

@@ -4,6 +4,7 @@ import { BuildStore } from '../../core/build-store';
 import { nodeFlagLabel } from '../../core/build-format';
 import { PassiveTreeView } from './passive-tree-view/passive-tree-view';
 import { resolveChosenOption } from './passive-options';
+import { buildWeaponSetByNode } from './weapon-set-nodes';
 
 interface SummarySection {
   id: string;
@@ -48,12 +49,7 @@ export class PassivesTab {
     const p = this.passives();
     const tree = this.tree();
     if (!p || !tree) return rows;
-    const weaponSetByNode = new Map<number, number>();
-    for (const group of p.weaponSetNodes ?? []) {
-      for (const nodeId of group.nodeIds) {
-        if (!weaponSetByNode.has(nodeId)) weaponSetByNode.set(nodeId, group.weaponSet);
-      }
-    }
+    const weaponSetByNode = buildWeaponSetByNode(p, tree);
     for (const ref of this.allSummaryRefs(p)) {
       const node = tree.nodes[String(ref.id)];
       if (!node) continue;
@@ -64,7 +60,7 @@ export class PassivesTab {
         optionName: chosen && !isVariant ? chosen.name : null,
         stats: chosen ? chosen.stats : ref.stats,
         flagsLabel: nodeFlagLabel(node.flags, node.ascendancyName),
-        weaponSet: node.flags.includes('jewelSocket') ? null : (weaponSetByNode.get(node.id) ?? null),
+        weaponSet: weaponSetByNode.get(node.id) ?? null,
       });
     }
     return rows;

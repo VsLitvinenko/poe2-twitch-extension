@@ -5,6 +5,7 @@ import type {
   TreeNodeDto,
   TreeNodeFlag,
 } from '@poe2-twitch/shared';
+import { buildWeaponSetByNode } from './weapon-set-nodes';
 
 export interface Bounds {
   minX: number;
@@ -88,14 +89,7 @@ export function buildScene(tree: TreeDataDto, passives: PassivesDto): TreeScene 
     nodesById.set(node.id, node);
   }
 
-  const weaponSetByNode = new Map<number, number>();
-  for (const group of passives.weaponSetNodes ?? []) {
-    for (const nodeId of group.nodeIds) {
-      // Jewel sockets are always active for every weapon set, even if a build lists them.
-      if (nodesById.get(nodeId)?.flags.includes('jewelSocket')) continue;
-      if (!weaponSetByNode.has(nodeId)) weaponSetByNode.set(nodeId, group.weaponSet);
-    }
-  }
+  const weaponSetByNode = buildWeaponSetByNode(passives, tree);
 
   const { orbitRadii } = tree.constants;
   const edges: EdgeShape[] = [];

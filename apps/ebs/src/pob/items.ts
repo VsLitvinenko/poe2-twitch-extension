@@ -336,23 +336,38 @@ export function parseWeaponSet(itemsXml: PobItemsXml | undefined): number {
   return normalized >= 1 ? normalized : 1;
 }
 
-/** Implicit and explicit mod lines of items equipped in the active `ItemSet` for the active weapon set. */
-export function activeEquippedItemMods(itemsXml: PobItemsXml | undefined): string[] {
+/**
+ * Item ids equipped in the active `ItemSet` for the active weapon set (deduplicated, in slot
+ * order). Only item slots are filtered here: passive-tree jewel sockets are not part of an
+ * `ItemSet` and are always active for every weapon set.
+ */
+export function activeEquippedItemIds(itemsXml: PobItemsXml | undefined): number[] {
   if (!itemsXml) return [];
   const sets = itemsXml.ItemSet ?? [];
   const activeSet = sets.find((set) => set.id === itemsXml.activeItemSet) ?? sets[0];
   if (!activeSet) return [];
 
   const weaponSet = parseWeaponSet(itemsXml);
-  const mods: string[] = [];
+  const ids: number[] = [];
+  const seen = new Set<number>();
   for (const slot of activeSet.Slot ?? []) {
     const slotName = (slot.name ?? '').trim();
     if (!isKnownItemSlot(slotName)) continue;
     if (!isSlotActiveInWeaponSet(slotName, weaponSet)) continue;
     const itemId = toNumber(slot.itemId);
-    if (itemId === null || itemId <= 0) continue;
-    const raw = findItemXml(itemsXml, itemId);
-    const text = raw?.['#text'];
+    if (itemId === null || itemId <= 0 || seen.has(itemId)) continue;
+    seen.add(itemId);
+    ids.push(itemId);
+  }
+  return ids;
+}
+
+/** Implicit and explicit mod lines of items equipped in the active `ItemSet` for the active weapon set. */
+export function activeEquippedItemMods(itemsXml: PobItemsXml | undefined): string[] {
+  if (!itemsXml) return [];
+  const mods: string[] = [];
+  for (const itemId of activeEquippedItemIds(itemsXml)) {
+    const text = findItemXml(itemsXml, itemId)?.['#text'];
     if (typeof text !== 'string' || !text.trim()) continue;
     const parsed = parseItemText(text);
     mods.push(...parsed.implicits, ...parsed.explicits);

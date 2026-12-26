@@ -1,6 +1,5 @@
 import type { JewelSocketDto, TreeDataDto } from '@poe2-twitch/shared';
-import { isKnownItemSlot, isSlotActiveInWeaponSet } from '@poe2-twitch/shared';
-import { parseItemText, parseWeaponSet, type ParsedItem } from './items.js';
+import { activeEquippedItemIds, parseItemText, type ParsedItem } from './items.js';
 import { toNumber } from './util.js';
 import type { PobItemXml, PobItemsXml } from './xml-types.js';
 
@@ -20,31 +19,6 @@ const MAX_GRANTED_PASSIVE_PASSES = 8;
 
 function normalizePassiveName(name: string): string {
   return name.trim().toLowerCase();
-}
-
-/**
- * Item ids equipped in the active `ItemSet` (weapon-set slots follow the active weapon set).
- * Only item slots are filtered here: passive-tree jewel sockets are always active for every weapon set.
- */
-function activeEquippedItemIds(itemsXml: PobItemsXml | undefined): number[] {
-  if (!itemsXml) return [];
-  const sets = itemsXml.ItemSet ?? [];
-  const activeSet = sets.find((set) => set.id === itemsXml.activeItemSet) ?? sets[0];
-  if (!activeSet) return [];
-
-  const weaponSet = parseWeaponSet(itemsXml);
-  const ids: number[] = [];
-  const seen = new Set<number>();
-  for (const slot of activeSet.Slot ?? []) {
-    const slotName = (slot.name ?? '').trim();
-    if (!isKnownItemSlot(slotName)) continue;
-    if (!isSlotActiveInWeaponSet(slotName, weaponSet)) continue;
-    const itemId = toNumber(slot.itemId);
-    if (itemId === null || itemId <= 0 || seen.has(itemId)) continue;
-    seen.add(itemId);
-    ids.push(itemId);
-  }
-  return ids;
 }
 
 function buildTreeIndexes(tree: TreeDataDto): {

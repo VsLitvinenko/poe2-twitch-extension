@@ -45,7 +45,7 @@ function parseGroupWeaponSets(skill: PobSkillXml, weaponSetCount: number): numbe
 export function parseSkillGroups(
   skillsXml: PobSkillsXml | undefined,
   mainSocketGroupRaw: string | undefined,
-  weaponSetCount = 2,
+  weaponSetCount: number,
 ): SkillGroupDto[] {
   if (!skillsXml) return [];
   const sets = skillsXml.SkillSet ?? [];

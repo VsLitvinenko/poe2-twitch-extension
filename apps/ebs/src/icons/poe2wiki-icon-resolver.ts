@@ -218,13 +218,6 @@ export interface Poe2WikiIconResolverOptions {
   requestIntervalMs?: number;
   /** When false, only cached entries are used (no network requests). */
   enabled?: boolean;
-  /** Overrides the cache format version (defaults to `CACHE_VERSION`). */
-  cacheVersion?: number;
-}
-
-interface ResolvedFile {
-  /** Wiki file title (`File:...`) → direct URL (or null when missing). */
-  urls: Map<string, string | null>;
 }
 
 /**
@@ -243,7 +236,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
       cachePath:
         options.cachePath ?? path.join(REPO_ROOT, 'apps', 'ebs', 'data', 'icon-cache-poe2wiki.json'),
       enabled: options.enabled ?? true,
-      cacheVersion: options.cacheVersion ?? CACHE_VERSION,
+      cacheVersion: CACHE_VERSION,
     });
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 10000;
@@ -412,10 +405,10 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
     // Step 4: resolve direct URLs for the chosen files.
     const chosenTitles = new Set<string>();
     for (const title of chosen.values()) chosenTitles.add(title);
-    let resolved: ResolvedFile = { urls: new Map() };
+    let resolvedUrls = new Map<string, string | null>();
     let urlsFailed = false;
     try {
-      resolved = await this.resolveFileUrls([...chosenTitles]);
+      resolvedUrls = await this.resolveFileUrls([...chosenTitles]);
     } catch (err) {
       urlsFailed = true;
       console.warn('[icons] poe2wiki imageinfo query failed:', err);
@@ -426,7 +419,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
         outcomes.set(key, { icon: null, cacheable: false });
         continue;
       }
-      const url = resolved.urls.get(title) ?? null;
+      const url = resolvedUrls.get(title) ?? null;
       outcomes.set(key, { icon: url, cacheable: true });
     }
   }
@@ -476,7 +469,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
     }
   }
 
-  private async resolveFileUrls(fileNames: readonly string[]): Promise<ResolvedFile> {
+  private async resolveFileUrls(fileNames: readonly string[]): Promise<Map<string, string | null>> {
     const urls = new Map<string, string | null>();
     for (const names of chunk([...fileNames], TITLES_PER_BATCH)) {
       const response = await this.queryApi({
@@ -488,7 +481,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
       });
       this.collectFileUrls(response, urls);
     }
-    return { urls };
+    return urls;
   }
 
   private collectFileUrls(response: WikiResponse, urls: Map<string, string | null>): void {

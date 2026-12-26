@@ -11,7 +11,7 @@ import type { BuildRepository } from './db/build-repository.js';
 import { InMemoryBuildRepository } from './db/in-memory-build-repository.js';
 import { sendError } from './http.js';
 import { IconResolver } from './icons/icon-resolver.js';
-import { Poe2WikiIconResolver } from './icons/poe2wiki-icon-resolver.js';
+import { createIconResolver } from './icons/create-icon-resolver.js';
 import { PobError, pobErrorStatus } from './pob/errors.js';
 import { parseBuild } from './pob/parse.js';
 import { normalizeImportRequest } from './pob/request.js';
@@ -29,7 +29,7 @@ export interface CreateAppOptions {
 
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
-  const icons = options.icons ?? new Poe2WikiIconResolver();
+  const icons = options.icons ?? createIconResolver();
   const repository = options.repository ?? new InMemoryBuildRepository();
   const auth: TwitchAuthOptions = options.auth ?? { secret: null, allowDevBypass: true };
   const builds = new BuildService({ repository, icons });
