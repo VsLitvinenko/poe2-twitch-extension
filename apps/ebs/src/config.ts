@@ -10,11 +10,13 @@ const nodeEnv = process.env.NODE_ENV ?? 'development';
 const isProduction = nodeEnv === 'production';
 const mongodbUri = process.env.MONGODB_URI?.trim() || null;
 const twitchExtensionSecret = process.env.TWITCH_EXTENSION_SECRET?.trim() || null;
-const rawIconResolver = process.env.ICON_RESOLVER?.trim() || 'poe2db';
-if (rawIconResolver !== 'poe2db' && rawIconResolver !== 'none') {
-  throw new Error(`Invalid ICON_RESOLVER value: ${process.env.ICON_RESOLVER} (expected "poe2db" or "none")`);
+const rawIconResolver = process.env.ICON_RESOLVER?.trim() || 'poe2wiki';
+if (rawIconResolver !== 'poe2wiki' && rawIconResolver !== 'poe2db' && rawIconResolver !== 'none') {
+  throw new Error(
+    `Invalid ICON_RESOLVER value: ${process.env.ICON_RESOLVER} (expected "poe2wiki", "poe2db" or "none")`,
+  );
 }
-const iconResolver: 'poe2db' | 'none' = rawIconResolver;
+const iconResolver: 'poe2wiki' | 'poe2db' | 'none' = rawIconResolver;
 
 if (isProduction) {
   if (!mongodbUri) {
@@ -31,7 +33,7 @@ export const config = {
   isProduction,
   mongodbUri,
   twitchExtensionSecret,
-  /** Icon resolver strategy selected by `ICON_RESOLVER` (`poe2db` by default, or `none`). */
+  /** Icon resolver strategy selected by `ICON_RESOLVER` (`poe2wiki` by default, `poe2db`, or `none`). */
   iconResolver,
   /** Requests to channel `dev` may skip the extension JWT outside production. */
   allowDevBypass: !isProduction,

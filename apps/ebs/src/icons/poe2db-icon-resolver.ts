@@ -1,8 +1,10 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '../paths.js';
 import {
-  IconResolver,
+  CachedIconResolver,
+  type IconOutcome,
+} from './cached-icon-resolver.js';
+import {
   normalizeCharacterName,
   type CharacterIconRequest,
   type IconRequest,
@@ -136,104 +138,49 @@ export interface Poe2DbIconResolverOptions {
   enabled?: boolean;
 }
 
-interface FetchOutcome {
-  icon: string | null;
-  /** False for transient failures (timeouts, network errors) which should not be cached. */
-  cacheable: boolean;
-}
-
-type CacheData = Record<string, string | null>;
-
 /**
  * Resolves item/gem/character icon URLs from poe2db.tw with a disk cache
  * (`apps/ebs/data/icon-cache.json`, gitignored; `null` values cache misses).
  * Character portraits come from static maps and never hit the network.
  */
-export class Poe2DbIconResolver extends IconResolver {
-  private readonly cachePath: string;
+export class Poe2DbIconResolver extends CachedIconResolver {
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
   private readonly maxRetries: number;
   private readonly concurrency: number;
-  private readonly enabled: boolean;
-
-  private cache: CacheData | null = null;
-  private writeChain: Promise<void> = Promise.resolve();
 
   constructor(options: Poe2DbIconResolverOptions = {}) {
-    super();
-    this.cachePath = options.cachePath ?? path.join(REPO_ROOT, 'apps', 'ebs', 'data', 'icon-cache.json');
+    super({
+      cachePath: options.cachePath ?? path.join(REPO_ROOT, 'apps', 'ebs', 'data', 'icon-cache.json'),
+      enabled: options.enabled ?? true,
+    });
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 5000;
     this.maxRetries = options.maxRetries ?? 3;
     this.concurrency = Math.max(1, options.concurrency ?? 4);
-    this.enabled = options.enabled ?? true;
   }
 
-  private loadCache(): CacheData {
-    if (this.cache) return this.cache;
-    try {
-      const parsed = JSON.parse(fs.readFileSync(this.cachePath, 'utf8')) as unknown;
-      this.cache =
-        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-          ? (parsed as CacheData)
-          : {};
-    } catch {
-      this.cache = {};
-    }
-    return this.cache;
-  }
-
-  private persist(entries: Record<string, string | null>): void {
-    const cache = this.loadCache();
-    Object.assign(cache, entries);
-    const snapshot = JSON.stringify(cache, null, 2);
-    this.writeChain = this.writeChain
-      .then(() => {
-        fs.mkdirSync(path.dirname(this.cachePath), { recursive: true });
-        fs.writeFileSync(this.cachePath, snapshot);
-      })
-      .catch((err: unknown) => {
-        console.warn('[icons] failed to persist icon cache:', err);
-      });
-  }
-
-  /** Waits for pending cache writes (useful in tests and graceful shutdown). */
-  override async flush(): Promise<void> {
-    await this.writeChain;
-  }
-
-  /** Resolves a batch of icons; returns a map key → URL (or null). */
-  override async resolveAll(requests: readonly IconRequest[]): Promise<Map<string, string | null>> {
-    const cache = this.loadCache();
-    const result = new Map<string, string | null>();
+  protected override async resolvePending(
+    requests: readonly IconRequest[],
+  ): Promise<Map<string, IconOutcome>> {
+    const outcomes = new Map<string, IconOutcome>();
     const pending = new Map<string, Exclude<IconRequest, CharacterIconRequest>>();
-    const pendingCharacters = new Map<string, CharacterIconRequest>();
-    const fresh: Record<string, string | null> = {};
 
+    // Character portraits are static: resolve them regardless of `enabled` (no network needed).
     for (const request of requests) {
-      if (Object.prototype.hasOwnProperty.call(cache, request.key)) {
-        result.set(request.key, cache[request.key] ?? null);
-        continue;
-      }
       if (request.kind === 'character') {
-        if (!pendingCharacters.has(request.key)) pendingCharacters.set(request.key, request);
-      } else if (!pending.has(request.key)) {
+        outcomes.set(request.key, {
+          icon: characterIconUrl(request.className, request.ascendancy),
+          cacheable: true,
+        });
+      } else {
         pending.set(request.key, request);
       }
     }
 
-    // Character portraits are static: resolve them regardless of `enabled` (no network needed).
-    for (const [key, request] of pendingCharacters) {
-      const icon = characterIconUrl(request.className, request.ascendancy);
-      result.set(key, icon);
-      if (this.enabled) fresh[key] = icon;
-    }
-
-    if (!this.enabled || pending.size === 0) {
-      for (const key of pending.keys()) result.set(key, null);
-      if (Object.keys(fresh).length > 0) this.persist(fresh);
-      return result;
+    if (!this.isEnabled || pending.size === 0) {
+      for (const key of pending.keys()) outcomes.set(key, { icon: null, cacheable: false });
+      return outcomes;
     }
 
     const queue = [...pending.values()];
@@ -242,9 +189,7 @@ export class Poe2DbIconResolver extends IconResolver {
     const worker = async (): Promise<void> => {
       while (cursor < queue.length) {
         const request = queue[cursor++]!;
-        const outcome = await this.fetchIcon(request);
-        result.set(request.key, outcome.icon);
-        if (outcome.cacheable) fresh[request.key] = outcome.icon;
+        outcomes.set(request.key, await this.fetchIcon(request));
       }
     };
 
@@ -252,13 +197,12 @@ export class Poe2DbIconResolver extends IconResolver {
       Array.from({ length: Math.min(this.concurrency, queue.length) }, () => worker()),
     );
 
-    if (Object.keys(fresh).length > 0) this.persist(fresh);
-    return result;
+    return outcomes;
   }
 
   private async fetchIcon(
     request: Exclude<IconRequest, CharacterIconRequest>,
-  ): Promise<FetchOutcome> {
+  ): Promise<IconOutcome> {
     for (const query of request.queries) {
       const trimmed = query.trim();
       if (!trimmed) continue;
@@ -270,9 +214,9 @@ export class Poe2DbIconResolver extends IconResolver {
     return { icon: null, cacheable: true };
   }
 
-  private async fetchPageIcon(name: string, kind: 'gem' | 'item'): Promise<FetchOutcome> {
+  private async fetchPageIcon(name: string, kind: 'gem' | 'item'): Promise<IconOutcome> {
     const url = poe2dbPageUrl(name);
-    let lastOutcome: FetchOutcome = { icon: null, cacheable: false };
+    let lastOutcome: IconOutcome = { icon: null, cacheable: false };
 
     for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
       try {

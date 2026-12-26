@@ -17,6 +17,14 @@ import {
   poe2dbPageUrl,
   poe2dbSlug,
 } from '../src/icons/poe2db-icon-resolver.js';
+import {
+  Poe2WikiIconResolver,
+  extractSupportGemBase,
+  poe2wikiFileUrl,
+  selectGemIconFile,
+  selectItemIconFile,
+  selectSupportBaseIconFile,
+} from '../src/icons/poe2wiki-icon-resolver.js';
 
 function tempCachePath(): string {
   return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-icons-')), 'icon-cache.json');
@@ -218,6 +226,7 @@ test('NullIconResolver: resolves every request to null', async () => {
 });
 
 test('createIconResolver: selects strategy by ICON_RESOLVER value', () => {
+  assert.ok(createIconResolver('poe2wiki') instanceof Poe2WikiIconResolver);
   assert.ok(createIconResolver('poe2db') instanceof Poe2DbIconResolver);
   assert.ok(createIconResolver('none') instanceof NullIconResolver);
 });
@@ -301,5 +310,422 @@ test('Poe2DbIconResolver: character portraits resolve statically, cache on disk 
     'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFourb_Monk3.webp',
   );
   assert.equal(disabledIcons.get('gem:X'), null);
+  assert.equal(called, false);
+});
+
+test('poe2wiki file URL uses the MediaWiki md5 path layout', () => {
+  assert.equal(
+    poe2wikiFileUrl('Mageblood inventory icon.png'),
+    'https://www.poe2wiki.net/images/c/c0/Mageblood_inventory_icon.png',
+  );
+  assert.equal(
+    poe2wikiFileUrl('Blood Mage portrait.png'),
+    'https://www.poe2wiki.net/images/d/da/Blood_Mage_portrait.png',
+  );
+  assert.equal(
+    poe2wikiFileUrl('Master-at-Arms portrait.png'),
+    'https://www.poe2wiki.net/images/d/dd/Master-at-Arms_portrait.png',
+  );
+  // Special characters are percent-encoded in the path.
+  assert.equal(
+    poe2wikiFileUrl("Atziri's Acuity inventory icon.png"),
+    'https://www.poe2wiki.net/images/b/bc/Atziri%27s_Acuity_inventory_icon.png',
+  );
+  assert.equal(
+    poe2wikiFileUrl('Maim (support gem) inventory icon.png'),
+    'https://www.poe2wiki.net/images/2/2a/Maim_%28support_gem%29_inventory_icon.png',
+  );
+});
+
+test('poe2wiki icon selectors: items, gems, disambiguations, variants and tiers', () => {
+  assert.equal(
+    selectItemIconFile('Mageblood', [
+      'Utility Belt inventory icon.png',
+      'Mageblood inventory icon.png',
+    ]),
+    'Mageblood inventory icon.png',
+  );
+  assert.equal(selectItemIconFile('Mageblood', ['Utility Belt inventory icon.png']), null);
+  assert.equal(selectItemIconFile('mageblood', ['Mageblood inventory icon.png']), 'Mageblood inventory icon.png');
+
+  assert.equal(
+    selectGemIconFile('Bonestorm', [
+      'Bonestorm inventory icon.png',
+      'Bonestorm skill icon.png',
+      'Brutality I inventory icon.png',
+    ]),
+    'Bonestorm skill icon.png',
+  );
+  assert.equal(
+    selectGemIconFile('Brutality I', ['Brutality I inventory icon.png']),
+    'Brutality I inventory icon.png',
+  );
+  assert.equal(
+    selectGemIconFile('Impale', [
+      'Bonestorm skill icon.png',
+      'Impale (support gem) inventory icon.png',
+    ]),
+    'Impale (support gem) inventory icon.png',
+  );
+  assert.equal(
+    selectGemIconFile('Sword Slash', [
+      'Sword Slash 1H skill icon.png',
+      'Sword Slash 2H skill icon.png',
+      'Sword Slash Dual skill icon.png',
+    ]),
+    'Sword Slash 1H skill icon.png',
+  );
+  assert.equal(
+    selectGemIconFile('Prolonged Duration II', ['Prolonged Duration I inventory icon.png']),
+    'Prolonged Duration I inventory icon.png',
+  );
+  assert.equal(selectGemIconFile('Prolonged Duration II', ['Unrelated inventory icon.png']), null);
+  assert.equal(
+    selectGemIconFile('Unknown Gem', ['Unknown Gem inventory icon.png']),
+    'Unknown Gem inventory icon.png',
+  );
+});
+
+test('poe2wiki support gem metadata fallback', () => {
+  assert.equal(
+    extractSupportGemBase('Metadata/Items/Gems/SupportGemBrutalityThree'),
+    'Brutality',
+  );
+  assert.equal(
+    extractSupportGemBase('Metadata/Items/Gems/SupportGemOverpowerThree'),
+    'Overpower',
+  );
+  assert.equal(extractSupportGemBase('Metadata/Items/Gems/SupportGemMaim'), 'Maim');
+  assert.equal(extractSupportGemBase('Metadata/Items/Gem/SkillGemBonestorm'), null);
+  assert.equal(
+    selectSupportBaseIconFile('Brutality', [
+      'Brutality I inventory icon.png',
+      'Brutality II inventory icon.png',
+    ]),
+    'Brutality I inventory icon.png',
+  );
+  assert.equal(selectSupportBaseIconFile('Brutality', ['Unrelated inventory icon.png']), null);
+});
+
+/** Builds a fake poe2wiki API fetch serving the given page files, wikitext and file URLs. */
+function fakeWikiFetch(options: {
+  pages: Record<string, string[] | 'missing'>;
+  wikitext?: Record<string, string>;
+  fileUrls?: Record<string, string>;
+  fail?: (params: URLSearchParams) => Response | null;
+}) {
+  const calls: { params: URLSearchParams; url: string }[] = [];
+  let active = 0;
+  let maxActive = 0;
+  const fetchImpl = (async (input: string | URL | Request) => {
+    const url = String(input);
+    const params = new URL(url).searchParams;
+    calls.push({ params, url });
+    active++;
+    maxActive = Math.max(maxActive, active);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    active--;
+
+    const failure = options.fail?.(params);
+    if (failure) return failure;
+
+    const titles = (params.get('titles') ?? '').split('|').filter(Boolean);
+    const prop = params.get('prop');
+    const normalized = titles.map((t) => ({ from: t, to: t.replace(/_/g, ' ') }));
+    const canonical = normalized.map((n) => n.to);
+
+    if (prop === 'images') {
+      const pages = canonical.map((title) => {
+        const entry = options.pages[title];
+        if (entry === undefined || entry === 'missing') {
+          return { ns: 0, title, missing: true };
+        }
+        return {
+          ns: 0,
+          title,
+          images: entry.map((file) => ({ ns: 6, title: `File:${file}` })),
+        };
+      });
+      return new Response(
+        JSON.stringify({
+          batchcomplete: true,
+          query: {
+            normalized: normalized.filter((n) => n.from !== n.to),
+            pages,
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (prop === 'revisions') {
+      const pages = canonical.map((title) => ({
+        ns: 0,
+        title,
+        revisions: [{ slots: { main: { content: options.wikitext?.[title] ?? '' } } }],
+      }));
+      return new Response(
+        JSON.stringify({
+          batchcomplete: true,
+          query: {
+            normalized: normalized.filter((n) => n.from !== n.to),
+            pages,
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (prop === 'imageinfo') {
+      // Simulate a redirect for `File:Pin inventory icon.png` → `File:Pin I inventory icon.png`.
+      const redirects: { from: string; to: string }[] = [];
+      const normalized = titles
+        .filter((title) => title.replace(/_/g, ' ') !== title)
+        .map((title) => ({ from: title, to: title.replace(/_/g, ' ') }));
+      const pages = canonical.map((title) => {
+        const file = title.replace(/^File:/i, '');
+        if (file === 'Pin inventory icon.png') {
+          const to = 'File:Pin I inventory icon.png';
+          redirects.push({ from: title, to });
+          return {
+            ns: 6,
+            title: to,
+            imageinfo: [{ url: options.fileUrls?.['Pin I inventory icon.png'] }],
+          };
+        }
+        const url = options.fileUrls?.[file];
+        if (!url) return { ns: 6, title, missing: true };
+        return { ns: 6, title, imageinfo: [{ url }] };
+      });
+      return new Response(
+        JSON.stringify({
+          batchcomplete: true,
+          query: {
+            ...(normalized.length ? { normalized } : {}),
+            ...(redirects.length ? { redirects } : {}),
+            pages,
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    return new Response('{}', { status: 200 });
+  }) as typeof fetch;
+  return { fetchImpl, calls, get maxActive() { return maxActive; } };
+}
+
+test('Poe2WikiIconResolver: resolves items/gems/characters, caches on disk and batches requests', async () => {
+  const cachePath = tempCachePath();
+  const wiki = fakeWikiFetch({
+    pages: {
+      Bonestorm: ['Bonestorm inventory icon.png', 'Bonestorm skill icon.png'],
+      Mageblood: ['Mageblood inventory icon.png', 'Utility Belt inventory icon.png'],
+      'Missing Thing': 'missing',
+      'Utility Belt': ['Utility Belt inventory icon.png'],
+      Impale: ['Bonestorm skill icon.png', 'Impale (support gem) inventory icon.png'],
+      'Pure Brutality': ['Brutality I inventory icon.png'],
+      Pin: ['Pin inventory icon.png', 'Pin I inventory icon.png'],
+      Unresolvable: ['Unrelated inventory icon.png'],
+    },
+    wikitext: {
+      'Pure Brutality': '{{Item\n|name = Pure Brutality\n|metadata_id = Metadata/Items/Gems/SupportGemBrutalityThree\n}}',
+    },
+    fileUrls: {
+      'Bonestorm skill icon.png': 'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png',
+      'Mageblood inventory icon.png': 'https://www.poe2wiki.net/images/c/c0/Mageblood_inventory_icon.png',
+      'Utility Belt inventory icon.png': 'https://www.poe2wiki.net/images/d/d3/Utility_Belt_inventory_icon.png',
+      'Impale (support gem) inventory icon.png':
+        'https://www.poe2wiki.net/images/2/2a/Maim_%28support_gem%29_inventory_icon.png',
+      'Brutality I inventory icon.png':
+        'https://www.poe2wiki.net/images/8/84/Brutality_I_inventory_icon.png',
+      'Pin I inventory icon.png': 'https://www.poe2wiki.net/images/5/5d/Pin_I_inventory_icon.png',
+    },
+  });
+
+  const resolver = new Poe2WikiIconResolver({
+    cachePath,
+    fetchImpl: wiki.fetchImpl,
+    requestIntervalMs: 0,
+  });
+
+  const requests = [
+    {
+      key: characterIconKey('Witch', 'Blood Mage'),
+      kind: 'character' as const,
+      className: 'Witch',
+      ascendancy: 'Blood Mage',
+    },
+    {
+      key: characterIconKey('Duelist', 'Master at Arms'),
+      kind: 'character' as const,
+      className: 'Duelist',
+      ascendancy: 'Master at Arms',
+    },
+    { key: characterIconKey('Unknown', ''), kind: 'character' as const, className: 'Unknown', ascendancy: '' },
+    { key: gemIconKey('Bonestorm'), kind: 'gem' as const, queries: ['Bonestorm'] },
+    { key: gemIconKey('Impale'), kind: 'gem' as const, queries: ['Impale'] },
+    { key: gemIconKey('Pure Brutality'), kind: 'gem' as const, queries: ['Pure Brutality'] },
+    { key: gemIconKey('Pin'), kind: 'gem' as const, queries: ['Pin'] },
+    { key: gemIconKey('Unresolvable'), kind: 'gem' as const, queries: ['Unresolvable'] },
+    { key: itemIconKey('Mageblood'), kind: 'item' as const, queries: ['Mageblood', 'Utility Belt'] },
+    { key: itemIconKey('Missing Thing'), kind: 'item' as const, queries: ['Missing Thing'] },
+    // Duplicate keys in a batch are resolved once.
+    { key: gemIconKey('Bonestorm'), kind: 'gem' as const, queries: ['Bonestorm'] },
+  ];
+
+  const icons = await resolver.resolveAll(requests);
+  await resolver.flush();
+
+  assert.equal(
+    icons.get('character:witch|blood mage'),
+    'https://www.poe2wiki.net/images/d/da/Blood_Mage_portrait.png',
+  );
+  assert.equal(
+    icons.get('character:duelist|master at arms'),
+    'https://www.poe2wiki.net/images/d/dd/Master-at-Arms_portrait.png',
+  );
+  assert.equal(icons.get('character:unknown|'), null);
+  assert.equal(
+    icons.get('gem:Bonestorm'),
+    'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png',
+  );
+  assert.equal(
+    icons.get('gem:Impale'),
+    'https://www.poe2wiki.net/images/2/2a/Maim_%28support_gem%29_inventory_icon.png',
+  );
+  assert.equal(
+    icons.get('gem:Pure Brutality'),
+    'https://www.poe2wiki.net/images/8/84/Brutality_I_inventory_icon.png',
+  );
+  assert.equal(
+    icons.get('gem:Pin'),
+    'https://www.poe2wiki.net/images/5/5d/Pin_I_inventory_icon.png',
+  );
+  assert.equal(icons.get('gem:Unresolvable'), null);
+  assert.equal(
+    icons.get('item:Mageblood'),
+    'https://www.poe2wiki.net/images/c/c0/Mageblood_inventory_icon.png',
+  );
+  assert.equal(icons.get('item:Missing Thing'), null);
+
+  // Character portraits never hit the network.
+  assert.equal(wiki.calls.filter((c) => (c.params.get('titles') ?? '').includes('Blood Mage')).length, 0);
+  // Batched: 5 pages in a single images request (one chunk of ≤50 titles).
+  assert.equal(wiki.calls.filter((c) => c.params.get('prop') === 'images').length, 1);
+  assert.equal(wiki.maxActive, 1);
+
+  // Disk cache: resolved entries and negative entries for both misses.
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Record<string, string | null>;
+  assert.equal(saved['gem:Bonestorm'], 'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png');
+  assert.equal(saved['gem:Unresolvable'], null);
+  assert.equal(saved['item:Missing Thing'], null);
+  assert.equal(saved['character:unknown|'], null);
+
+  // Fresh resolver with the same cache file: zero network calls.
+  const callsBefore = wiki.calls.length;
+  const resolver2 = new Poe2WikiIconResolver({ cachePath, fetchImpl: wiki.fetchImpl, requestIntervalMs: 0 });
+  const icons2 = await resolver2.resolveAll(requests);
+  assert.equal(wiki.calls.length, callsBefore);
+  assert.deepEqual(Object.fromEntries(icons2), Object.fromEntries(icons));
+});
+
+test('Poe2WikiIconResolver: unique item falls back from name to base type', async () => {
+  const wiki = fakeWikiFetch({
+    pages: {
+      'Some Unique': 'missing',
+      'Utility Belt': ['Utility Belt inventory icon.png'],
+    },
+    fileUrls: {
+      'Utility Belt inventory icon.png': 'https://www.poe2wiki.net/images/d/d3/Utility_Belt_inventory_icon.png',
+    },
+  });
+  const resolver = new Poe2WikiIconResolver({
+    cachePath: tempCachePath(),
+    fetchImpl: wiki.fetchImpl,
+    requestIntervalMs: 0,
+  });
+  const icons = await resolver.resolveAll([
+    { key: itemIconKey('Some Unique'), kind: 'item', queries: ['Some Unique', 'Utility Belt'] },
+  ]);
+  assert.equal(
+    icons.get('item:Some Unique'),
+    'https://www.poe2wiki.net/images/d/d3/Utility_Belt_inventory_icon.png',
+  );
+});
+
+test('Poe2WikiIconResolver: retries transient failures and does not cache them', async () => {
+  const cachePath = tempCachePath();
+  let attempts = 0;
+  const wiki = fakeWikiFetch({
+    pages: { Bonestorm: ['Bonestorm skill icon.png'] },
+    fileUrls: { 'Bonestorm skill icon.png': 'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png' },
+    fail: (params) => {
+      if (params.get('prop') !== 'images') return null;
+      attempts++;
+      if (attempts === 1) return new Response('<html>challenge</html>', { status: 429 });
+      if (attempts === 2) return new Response('<html>challenge</html>', { status: 200 });
+      return null;
+    },
+  });
+  const resolver = new Poe2WikiIconResolver({
+    cachePath,
+    fetchImpl: wiki.fetchImpl,
+    requestIntervalMs: 0,
+    maxRetries: 3,
+  });
+  const icons = await resolver.resolveAll([{ key: gemIconKey('Bonestorm'), kind: 'gem', queries: ['Bonestorm'] }]);
+  await resolver.flush();
+  assert.equal(
+    icons.get('gem:Bonestorm'),
+    'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png',
+  );
+  assert.equal(attempts, 3);
+
+  // Persistent failure: transient, not cached.
+  const failingWiki = fakeWikiFetch({
+    pages: { Bonestorm: ['Bonestorm skill icon.png'] },
+    fail: () => new Response('<html>challenge</html>', { status: 429 }),
+  });
+  const failingCachePath = tempCachePath();
+  const failing = new Poe2WikiIconResolver({
+    cachePath: failingCachePath,
+    fetchImpl: failingWiki.fetchImpl,
+    requestIntervalMs: 0,
+    maxRetries: 2,
+  });
+  const failedIcons = await failing.resolveAll([
+    { key: gemIconKey('Bonestorm'), kind: 'gem', queries: ['Bonestorm'] },
+  ]);
+  await failing.flush();
+  assert.equal(failedIcons.get('gem:Bonestorm'), null);
+  assert.equal(fs.existsSync(failingCachePath), false);
+});
+
+test('Poe2WikiIconResolver: disabled mode never calls fetch but resolves portraits', async () => {
+  let called = false;
+  const fakeFetch = (async () => {
+    called = true;
+    return new Response('', { status: 200 });
+  }) as typeof fetch;
+  const resolver = new Poe2WikiIconResolver({
+    cachePath: tempCachePath(),
+    fetchImpl: fakeFetch,
+    enabled: false,
+  });
+  const icons = await resolver.resolveAll([
+    { key: gemIconKey('X'), kind: 'gem', queries: ['X'] },
+    {
+      key: characterIconKey('Monk', 'Acolyte of Chayula'),
+      kind: 'character',
+      className: 'Monk',
+      ascendancy: 'Acolyte of Chayula',
+    },
+  ]);
+  assert.equal(icons.get('gem:X'), null);
+  assert.equal(
+    icons.get('character:monk|acolyte of chayula'),
+    'https://www.poe2wiki.net/images/9/9f/Acolyte_of_Chayula_portrait.png',
+  );
   assert.equal(called, false);
 });

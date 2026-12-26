@@ -46,6 +46,7 @@ services:
       PORT: "3000"
       MONGODB_URI: mongodb://mongo:27017/poe2-twitch
       TWITCH_EXTENSION_SECRET: ${TWITCH_EXTENSION_SECRET:-}
+      ICON_RESOLVER: ${ICON_RESOLVER:-poe2wiki}
     volumes:
       - ebs-data:/app/apps/ebs/data
 

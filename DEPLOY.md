@@ -6,7 +6,7 @@
 - `ghcr.io/vslitvinenko/poe2-twitch-extension-ebs` — Node 26: EBS. Внутри compose доступен как `ebs:3000`, наружу не публикуется.
 - `mongo` — MongoDB 8 с volume `mongo-data` (коллекции `builds`, `channels`).
 - `cloudpub` (`cloudpub/cloudpub:latest`) — агент туннеля: `command: run`, `HTTP: web:80`, фиксированный `hostname: cloudpub`, volume `cloudpub_data`. Наружу отдаёт публичный `https://<name>.cloudpub.ru`.
-- Volume `ebs-data` — дисковый кэш иконок `apps/ebs/data/icon-cache.json`.
+- Volume `ebs-data` — дисковый кэш иконок (`apps/ebs/data/icon-cache-poe2wiki.json` для poe2wiki, `icon-cache.json` для poe2db).
 
 Фронтенд в production-сборке ходит на относительный `apiBase` (`''`), поэтому домен EBS не нужно зашивать в образ и пересобирать его при смене домена.
 
@@ -123,10 +123,10 @@ docker compose up -d
 ## Данные
 
 - `mongo-data` — билды и активный билд каналов (переживает пересоздание контейнеров).
-- `ebs-data` — кэш иконок (`icon-cache.json`).
+- `ebs-data` — кэш иконок (`icon-cache-poe2wiki.json`, `icon-cache.json`).
 - `cloudpub_data` — идентификатор cloudpub-агента (от него зависит стабильность публичного URL).
 
 ## Дальше (M6/M7)
 
-- `manifest.json` расширения (views `config`/`live_config`, allowlist `connect-src` и `img-src cdn.poe2db.tw`) — нужен публичный домен и созданное расширение.
+- `manifest.json` расширения (views `config`/`live_config`, allowlist `connect-src` и `img-src www.poe2wiki.net`) — нужен публичный домен и созданное расширение.
 - Hosted Test и ревью Twitch.

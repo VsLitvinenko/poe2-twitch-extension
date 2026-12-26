@@ -420,6 +420,63 @@ test('parseBuild: fills icons via the provided resolver', async () => {
   assert.ok(requested.length > 0);
 });
 
+test('parseBuild: fills icons via Poe2WikiIconResolver', async () => {
+  const requested: string[] = [];
+  const wikiFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    requested.push(url);
+    const params = new URL(url).searchParams;
+    const prop = params.get('prop');
+    const titles = (params.get('titles') ?? '').split('|').filter(Boolean);
+    if (prop === 'images') {
+      const pages = titles.map((title) => ({
+        ns: 0,
+        title,
+        images: [{ ns: 6, title: `File:${title} inventory icon.png` }],
+      }));
+      return Response.json({ batchcomplete: true, query: { pages } });
+    }
+    if (prop === 'imageinfo') {
+      const pages = titles.map((title) => {
+        const file = title.replace(/^File:/i, '');
+        return {
+          ns: 6,
+          title,
+          imageinfo: [{ url: `https://www.poe2wiki.net/images/x/xx/${encodeURIComponent(file)}` }],
+        };
+      });
+      return Response.json({ batchcomplete: true, query: { pages } });
+    }
+    return Response.json({});
+  }) as typeof fetch;
+
+  const cachePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-icons-')), 'cache.json');
+  const { Poe2WikiIconResolver } = await import('../src/icons/poe2wiki-icon-resolver.js');
+  const icons = new Poe2WikiIconResolver({ cachePath, fetchImpl: wikiFetch, requestIntervalMs: 0 });
+  const build: BuildDto = await parseBuild({ code: fixtureCode }, { icons });
+  await icons.flush();
+
+  assert.equal(
+    build.meta.iconUrl,
+    'https://www.poe2wiki.net/images/d/da/Blood_Mage_portrait.png',
+  );
+  const mainGem = build.skillGroups.find((g) => g.isMain)!.gems[0]!;
+  assert.equal(
+    mainGem.iconUrl,
+    `https://www.poe2wiki.net/images/x/xx/${encodeURIComponent(`${mainGem.name} inventory icon.png`)}`,
+  );
+  assert.ok(build.items.some((item) => item.iconUrl?.startsWith('https://www.poe2wiki.net/images/')));
+  assert.ok(requested.every((url) => url.startsWith('https://www.poe2wiki.net/api.php?')));
+
+  // Cache was persisted: a second run must not issue any network requests.
+  const before = requested.length;
+  const icons2 = new Poe2WikiIconResolver({ cachePath, fetchImpl: wikiFetch, requestIntervalMs: 0 });
+  const again: BuildDto = await parseBuild({ code: fixtureCode }, { icons: icons2 });
+  assert.equal(requested.length, before);
+  assert.equal(again.meta.iconUrl, build.meta.iconUrl);
+  assert.equal(again.skillGroups.find((g) => g.isMain)!.gems[0]!.iconUrl, mainGem.iconUrl);
+});
+
 test('parseBuild: accepts any IconResolver strategy implementation', async () => {
   const { IconResolver } = await import('../src/icons/icon-resolver.js');
   class StubIconResolver extends IconResolver {

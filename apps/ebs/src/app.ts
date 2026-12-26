@@ -11,7 +11,7 @@ import type { BuildRepository } from './db/build-repository.js';
 import { InMemoryBuildRepository } from './db/in-memory-build-repository.js';
 import { sendError } from './http.js';
 import { IconResolver } from './icons/icon-resolver.js';
-import { Poe2DbIconResolver } from './icons/poe2db-icon-resolver.js';
+import { Poe2WikiIconResolver } from './icons/poe2wiki-icon-resolver.js';
 import { PobError, pobErrorStatus } from './pob/errors.js';
 import { parseBuild } from './pob/parse.js';
 import { normalizeImportRequest } from './pob/request.js';
@@ -19,7 +19,7 @@ import { getTreeEtag, getTreeRawJson, isSupportedTreeVersion } from './pob/tree-
 import { createBuildsRouter } from './routes/builds.js';
 
 export interface CreateAppOptions {
-  /** Icon resolver used by build parsing routes. Defaults to a disk-cached poe2db resolver. */
+  /** Icon resolver used by build parsing routes. Defaults to a disk-cached poe2wiki resolver. */
   icons?: IconResolver;
   /** Channel build storage. Defaults to an in-memory repository (tests / local runs without Mongo). */
   repository?: BuildRepository;
@@ -29,7 +29,7 @@ export interface CreateAppOptions {
 
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
-  const icons = options.icons ?? new Poe2DbIconResolver();
+  const icons = options.icons ?? new Poe2WikiIconResolver();
   const repository = options.repository ?? new InMemoryBuildRepository();
   const auth: TwitchAuthOptions = options.auth ?? { secret: null, allowDevBypass: true };
   const builds = new BuildService({ repository, icons });
