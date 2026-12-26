@@ -137,7 +137,7 @@ TWITCH_EXTENSION_SECRET=<base64-секрет из Extension Settings → Key>
 7. **Status**: переведите версию в **Hosted Test** (кнопка на вкладке Status) и установите расширение на свой канал (`View on Twitch and Install`).
 8. **Проверка на канале**:
    - Config view (Extension Manager / кнопка настроек) — Build Manager, создание билда, JWT broadcaster проходит;
-   - Live Config — переключение активного билда;
+   - Live Config — редактирование текущего активного билда (мини-карточка + inline-форма);
    - оверлей у зрителя — активный билд, иконки с `www.poe2wiki.net`, скрытая заметка не показывается.
 
 Если менялся домен или код фронтенда — нужен новый тег, новый zip в Files и повторная проверка.

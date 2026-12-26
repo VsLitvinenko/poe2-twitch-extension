@@ -5,7 +5,7 @@ import { TwitchService } from './twitch.service';
 
 /**
  * State of the channel Build Manager (Twitch Config view) and Live Config (dashboard view).
- * Both views share one store: the config view can edit builds, the live view can only switch the active one.
+ * Both views share one store: the config view allows full CRUD, the live view edits the active build.
  */
 @Injectable({ providedIn: 'root' })
 export class BuildManagerStore {

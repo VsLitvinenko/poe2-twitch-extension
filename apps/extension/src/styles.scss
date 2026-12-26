@@ -45,6 +45,75 @@ img {
   display: block;
 }
 
+/* Shared buttons and banners used by the Build Manager and its inline/edit form. */
+.btn {
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: rgba(197, 160, 89, 0.08);
+  color: var(--text);
+  font-size: 13px;
+
+  &:hover:not(:disabled) {
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--gold-bright);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &--primary {
+    border-color: var(--gold);
+    background: rgba(197, 160, 89, 0.2);
+    color: var(--gold-bright);
+  }
+
+  &--danger {
+    border-color: rgba(224, 108, 108, 0.55);
+    color: var(--bad);
+
+    &:hover:not(:disabled) {
+      border-color: var(--bad);
+      color: #f09a9a;
+    }
+  }
+
+  &--small {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+
+.banner {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+
+  &--error {
+    border: 1px solid rgba(224, 108, 108, 0.5);
+    background: rgba(224, 108, 108, 0.12);
+    color: #f2b3b3;
+  }
+
+  &__close {
+    flex: none;
+    border: none;
+    background: transparent;
+    color: inherit;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

@@ -1,0 +1,67 @@
+<form class="form" novalidate (submit)="onSubmit($event)">
+  <label class="field">
+    <span class="field__label">PoB code <span class="field__required">*</span></span>
+    <textarea
+      class="field__input field__input--code"
+      rows="5"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="Paste the Path of Building 2 export code"
+      [formField]="buildForm.code"
+    ></textarea>
+    @if (buildForm.code().touched()) {
+      @for (error of buildForm.code().errors(); track error) {
+        <span class="field__error">{{ error.message }}</span>
+      }
+    }
+  </label>
+
+  <label class="field">
+    <span class="field__label">Character name</span>
+    <input
+      class="field__input"
+      type="text"
+      placeholder="Optional"
+      [formField]="buildForm.characterName"
+    />
+    @if (buildForm.characterName().touched()) {
+      @for (error of buildForm.characterName().errors(); track error) {
+        <span class="field__error">{{ error.message }}</span>
+      }
+    }
+  </label>
+
+  <label class="field">
+    <span class="field__label">Note</span>
+    <textarea
+      class="field__input"
+      rows="3"
+      placeholder="Optional note about the character"
+      [formField]="buildForm.note"
+    ></textarea>
+    <span class="field__hint">{{ model().note.length }} / {{ maxNote }}</span>
+    @if (buildForm.note().touched()) {
+      @for (error of buildForm.note().errors(); track error) {
+        <span class="field__error">{{ error.message }}</span>
+      }
+    }
+  </label>
+
+  <label class="checkbox">
+    <input type="checkbox" [formField]="buildForm.showNote" />
+    <span>Show note to viewers</span>
+  </label>
+
+  @if (serverError(); as error) {
+    <div class="banner banner--error" role="alert">{{ error }}</div>
+  }
+
+  <div class="form__actions">
+    @if (showCancel()) {
+      <button class="btn" type="button" [disabled]="saving()" (click)="close()">Cancel</button>
+    }
+    <button class="btn btn--primary" type="submit" [disabled]="!canSave()">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
+  </div>
+</form>

@@ -1,25 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
-  MAX_CHARACTER_NAME_LENGTH,
-  MAX_NOTE_LENGTH,
   type ChannelBuildDto,
   type SaveBuildRequest,
 } from '@poe2-twitch/shared';
 import { BuildManagerStore } from '../../core/build-manager-store';
 import { TwitchService } from '../../core/twitch.service';
-
-/** Form state of the create/edit build dialog. */
-interface BuildForm {
-  /** `null` when creating a new build. */
-  id: string | null;
-  code: string;
-  characterName: string;
-  note: string;
-  showNote: boolean;
-}
+import { BuildForm, type BuildFormData } from './build-form/build-form';
 
 @Component({
   selector: 'app-build-manager',
+  imports: [BuildForm],
   templateUrl: './build-manager.html',
   styleUrl: './build-manager.scss',
   host: {
@@ -31,20 +21,27 @@ export class BuildManager {
   protected readonly store = inject(BuildManagerStore);
   protected readonly twitch = inject(TwitchService);
 
-  protected readonly maxCharacterName = MAX_CHARACTER_NAME_LENGTH;
-  protected readonly maxNote = MAX_NOTE_LENGTH;
-
-  protected readonly form = signal<BuildForm | null>(null);
+  protected readonly form = signal<BuildFormData | null>(null);
   protected readonly deleteTarget = signal<ChannelBuildDto | null>(null);
-  /** Validation message shown in the form before a request is sent. */
-  protected readonly formError = signal<string | null>(null);
 
-  /** Live Config (dashboard) only switches the active build; Config view allows full CRUD. */
+  /** Live Config (dashboard) edits the active build inline; Config view allows full CRUD. */
   protected readonly live = computed(() => this.twitch.view() === 'dashboard');
+
+  protected readonly activeBuild = computed(() => this.store.activeBuild());
+  protected readonly activeForm = computed<BuildFormData | null>(() => {
+    const build = this.activeBuild();
+    if (!build) return null;
+    return {
+      id: build.id,
+      code: build.code,
+      characterName: build.characterName ?? '',
+      note: build.note ?? '',
+      showNote: build.showNote,
+    };
+  });
 
   protected openCreate(): void {
     this.store.clearActionError();
-    this.formError.set(null);
     this.form.set({
       id: null,
       code: '',
@@ -56,7 +53,6 @@ export class BuildManager {
 
   protected openEdit(build: ChannelBuildDto): void {
     this.store.clearActionError();
-    this.formError.set(null);
     this.form.set({
       id: build.id,
       code: build.code,
@@ -69,50 +65,22 @@ export class BuildManager {
   protected closeForm(): void {
     if (this.store.saving()) return;
     this.form.set(null);
-    this.formError.set(null);
     this.store.clearActionError();
   }
 
-  protected updateField<K extends keyof BuildForm>(field: K, value: BuildForm[K]): void {
-    this.form.update((form) => (form ? { ...form, [field]: value } : form));
-  }
+  protected save(request: SaveBuildRequest): void {
+    if (this.store.saving()) return;
+    this.store.clearActionError();
 
-  protected onInput(field: 'code' | 'characterName' | 'note', event: Event): void {
-    const target = event.target as HTMLInputElement | HTMLTextAreaElement | null;
-    if (!target) return;
-    this.formError.set(null);
-    this.updateField(field, target.value);
-  }
+    if (this.live()) {
+      const active = this.activeBuild();
+      if (!active) return;
+      this.store.update(active.id, request);
+      return;
+    }
 
-  protected onShowNoteChange(event: Event): void {
-    const target = event.target as HTMLInputElement | null;
-    if (target) this.updateField('showNote', target.checked);
-  }
-
-  protected save(): void {
     const form = this.form();
-    if (!form || this.store.saving()) return;
-    this.formError.set(null);
-    this.store.clearActionError();
-
-    if (!form.code.trim()) {
-      this.formError.set('PoB code is required.');
-      return;
-    }
-    const note = form.note.trim();
-    if (form.showNote && !note) {
-      this.formError.set('Add a note or uncheck "Show note to viewers".');
-      return;
-    }
-
-    const request: SaveBuildRequest = {
-      code: form.code,
-      showNote: form.showNote,
-    };
-    const characterName = form.characterName.trim();
-    if (characterName) request.characterName = characterName;
-    if (note) request.note = note;
-
+    if (!form) return;
     const onSaved = () => this.form.set(null);
     if (form.id) {
       this.store.update(form.id, request, onSaved);
