@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import type { PassivesSummaryDto, PassiveNodeRefDto } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 import { nodeFlagLabel } from '../../core/build-format';
-import { PassiveTreeView } from './passive-tree-view';
+import { PassiveTreeView } from './passive-tree-view/passive-tree-view';
 import { resolveChosenOption } from './passive-options';
 
 interface SummarySection {

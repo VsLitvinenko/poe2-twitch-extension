@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { ItemDto } from '@poe2-twitch/shared';
-import { rarityClass, rarityLabel } from '../../core/build-format';
+import { rarityClass, rarityLabel } from '../../../core/build-format';
 
 @Component({
   selector: 'app-item-tooltip',

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ItemDto } from '@poe2-twitch/shared';
-import { rarityClass, rarityLabel } from '../../core/build-format';
-import { IconFallback } from '../../core/icon-fallback';
+import { rarityClass, rarityLabel } from '../../../core/build-format';
+import { IconFallback } from '../../../core/icon-fallback';
 
 @Component({
   selector: 'app-item-slot',

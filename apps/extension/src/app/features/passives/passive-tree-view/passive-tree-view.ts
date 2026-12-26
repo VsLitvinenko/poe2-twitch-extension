@@ -12,8 +12,8 @@ import {
   viewChild,
 } from '@angular/core';
 import type { PassivesDto, TreeDataDto } from '@poe2-twitch/shared';
-import { nodeFlagLabel } from '../../core/build-format';
-import { resolveChosenOption } from './passive-options';
+import { nodeFlagLabel } from '../../../core/build-format';
+import { resolveChosenOption } from '../passive-options';
 import {
   TAU,
   buildScene,
@@ -25,7 +25,7 @@ import {
   type RenderNode,
   type TreeScene,
   type ViewTransform,
-} from './tree-geometry';
+} from '../tree-geometry';
 
 interface PointerPoint {
   x: number;

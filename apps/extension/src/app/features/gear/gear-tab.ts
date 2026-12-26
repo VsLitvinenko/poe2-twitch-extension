@@ -15,8 +15,8 @@ import {
   type WeaponSlotBase,
 } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
-import { ItemSlot } from './item-slot';
-import { ItemTooltip } from './item-tooltip';
+import { ItemSlot } from './item-slot/item-slot';
+import { ItemTooltip } from './item-tooltip/item-tooltip';
 
 interface SlotDef {
   /** Stable key for tracking (the label changes with the active weapon set). */
