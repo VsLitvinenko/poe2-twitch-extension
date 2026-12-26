@@ -8,7 +8,32 @@ services:
       ebs:
         condition: service_healthy
     ports:
-      - "${WEB_PORT:-8080}:80"
+      # Local-only port for smoke checks (curl / wget on the host). Public access is
+      # provided by the cloudpub service, which publishes `web:80` on the compose network.
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # Public HTTPS entry point. CloudPub (RU-friendly) publishes the web service.
+  # Keep the `hostname` and the cloudpub_data volume unchanged: the agent identity
+  # (and therefore the public *.cloudpub.ru URL) is derived from them.
+  cloudpub:
+    image: cloudpub/cloudpub:latest
+    restart: unless-stopped
+    hostname: cloudpub
+    command: run
+    environment:
+      TOKEN: ${CLOUDPUB_TOKEN:?CLOUDPUB_TOKEN is required}
+      HTTP: web:80
+    volumes:
+      - cloudpub_data:/home/cloudpub
+    depends_on:
+      web:
+        condition: service_healthy
 
   ebs:
     image: ghcr.io/vslitvinenko/poe2-twitch-extension-ebs:${IMAGE_TAG:-latest}
@@ -39,3 +64,4 @@ services:
 volumes:
   mongo-data:
   ebs-data:
+  cloudpub_data:
