@@ -130,13 +130,11 @@ test('POST /builds: creates a build, first build becomes active, list is sorted 
   const first = await createBuild({
     code: fixtureCode,
     characterName: 'DemoBloodMage',
-    poeNinjaUrl: 'https://poe.ninja/poe2/builds/example',
     note: 'Leveling tips\nSecond line',
     showNote: false,
   });
   assert.equal(first.isActive, true);
   assert.equal(first.characterName, 'DemoBloodMage');
-  assert.equal(first.poeNinjaUrl, 'https://poe.ninja/poe2/builds/example');
   assert.equal(first.note, 'Leveling tips\nSecond line');
   assert.equal(first.showNote, false);
   assert.equal(first.code, fixtureCode);
@@ -162,7 +160,7 @@ test('POST /builds: creates a build, first build becomes active, list is sorted 
   );
 });
 
-test('POST /builds: validates code, URL, field types and limits', async () => {
+test('POST /builds: validates code, field types and limits', async () => {
   const post = (body: unknown) =>
     request(buildsPath(), { method: 'POST', token: broadcasterToken(), body });
 
@@ -185,10 +183,6 @@ test('POST /builds: validates code, URL, field types and limits', async () => {
   });
   assert.equal(oldTree.status, 422);
   assert.equal(((await oldTree.json()) as ApiErrorDto).error, ERROR_CODES.UNSUPPORTED_TREE_VERSION);
-
-  const badUrl = await post({ code: fixtureCode, poeNinjaUrl: 'https://evil.example/build' });
-  assert.equal(badUrl.status, 422);
-  assert.equal(((await badUrl.json()) as ApiErrorDto).error, ERROR_CODES.INVALID_POE_NINJA_URL);
 
   const badNameType = await post({ code: fixtureCode, characterName: 42 });
   assert.equal(badNameType.status, 400);
@@ -214,7 +208,6 @@ test('PUT /builds/:buildId: replaces fields, clears missing optional ones and re
   const created = await createBuild({
     code: fixtureCode,
     characterName: 'Original',
-    poeNinjaUrl: 'https://poe.ninja/poe2/builds/original',
     note: 'Private note',
     showNote: false,
   });
@@ -228,7 +221,6 @@ test('PUT /builds/:buildId: replaces fields, clears missing optional ones and re
   const updated = (await res.json()) as ChannelBuildDto;
   assert.equal(updated.id, created.id);
   assert.equal(updated.characterName, 'Renamed');
-  assert.equal(updated.poeNinjaUrl, undefined);
   assert.equal(updated.note, undefined);
   assert.equal(updated.showNote, true);
   // Replacing a build does not change which build of the channel is active.
@@ -334,7 +326,6 @@ test('GET /build: returns the active build, hides a private note and shows a pub
     {
       code: fixtureCode,
       characterName: 'HiddenNote',
-      poeNinjaUrl: 'https://poe.ninja/poe2/builds/hidden',
       note: 'Secret note for the streamer',
       showNote: false,
     },
@@ -353,7 +344,6 @@ test('GET /build: returns the active build, hides a private note and shows a pub
   assert.ok(!hidden.text.includes('Secret note for the streamer'));
   const hiddenBuild = JSON.parse(hidden.text) as BuildDto;
   assert.equal(hiddenBuild.meta.characterName, 'HiddenNote');
-  assert.equal(hiddenBuild.meta.poeNinjaUrl, 'https://poe.ninja/poe2/builds/hidden');
   assert.equal('note' in hiddenBuild.meta, false);
   assert.equal(hiddenBuild.items.length, 14);
   assert.equal(hiddenBuild.skillGroups.length, 11);
@@ -363,8 +353,7 @@ test('GET /build: returns the active build, hides a private note and shows a pub
     method: 'PUT',
     token: broadcasterToken(channelId),
     body: { code: fixtureCode, characterName: 'PublicNote', note: 'Public note', showNote: true },
-  });
-  assert.equal(updated.status, 200);
+  });  assert.equal(updated.status, 200);
 
   const shown = await fetchViewer();
   assert.equal(shown.res.status, 200);

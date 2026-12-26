@@ -14,7 +14,6 @@ interface BuildForm {
   id: string | null;
   code: string;
   characterName: string;
-  poeNinjaUrl: string;
   note: string;
   showNote: boolean;
 }
@@ -50,7 +49,6 @@ export class BuildManager {
       id: null,
       code: '',
       characterName: '',
-      poeNinjaUrl: '',
       note: '',
       showNote: false,
     });
@@ -63,7 +61,6 @@ export class BuildManager {
       id: build.id,
       code: build.code,
       characterName: build.characterName ?? '',
-      poeNinjaUrl: build.poeNinjaUrl ?? '',
       note: build.note ?? '',
       showNote: build.showNote,
     });
@@ -80,7 +77,7 @@ export class BuildManager {
     this.form.update((form) => (form ? { ...form, [field]: value } : form));
   }
 
-  protected onInput(field: 'code' | 'characterName' | 'poeNinjaUrl' | 'note', event: Event): void {
+  protected onInput(field: 'code' | 'characterName' | 'note', event: Event): void {
     const target = event.target as HTMLInputElement | HTMLTextAreaElement | null;
     if (!target) return;
     this.formError.set(null);
@@ -114,8 +111,6 @@ export class BuildManager {
     };
     const characterName = form.characterName.trim();
     if (characterName) request.characterName = characterName;
-    const poeNinjaUrl = form.poeNinjaUrl.trim();
-    if (poeNinjaUrl) request.poeNinjaUrl = poeNinjaUrl;
     if (note) request.note = note;
 
     const onSaved = () => this.form.set(null);

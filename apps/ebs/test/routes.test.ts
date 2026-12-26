@@ -54,13 +54,11 @@ test('POST /api/build/parse returns the parsed build', async () => {
     JSON.stringify({
       code: fixtureCode,
       characterName: 'DemoBloodMage',
-      poeNinjaUrl: 'https://poe.ninja/poe2/builds/example',
     }),
   );
   assert.equal(res.status, 200);
   const build = (await res.json()) as BuildDto;
   assert.equal(build.meta.characterName, 'DemoBloodMage');
-  assert.equal(build.meta.poeNinjaUrl, 'https://poe.ninja/poe2/builds/example');
   assert.equal(build.items.length, 14);
   assert.equal(build.jewels.length, 5);
   assert.equal(build.skillGroups.length, 11);
@@ -94,12 +92,6 @@ test('POST /api/build/parse error codes: 400 / 413 / 422', async () => {
   );
   assert.equal(oldTree.status, 422);
   assert.equal(((await oldTree.json()) as ApiErrorDto).error, ERROR_CODES.UNSUPPORTED_TREE_VERSION);
-
-  const badUrl = await postParse(
-    JSON.stringify({ code: fixtureCode, poeNinjaUrl: 'https://evil.example/build' }),
-  );
-  assert.equal(badUrl.status, 422);
-  assert.equal(((await badUrl.json()) as ApiErrorDto).error, ERROR_CODES.INVALID_POE_NINJA_URL);
 });
 
 test('GET /api/tree/1_0 serves gzip JSON with ETag and 304 support', async () => {

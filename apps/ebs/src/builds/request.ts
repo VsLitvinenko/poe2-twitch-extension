@@ -2,21 +2,19 @@ import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_NOTE_LENGTH,
 } from '@poe2-twitch/shared';
-import { validatePoeNinjaUrl } from '../pob/request.js';
 import { BuildInputError } from './errors.js';
 
 /** Validated and normalized body of `POST/PUT /api/channel/:channelId/builds...`. */
 export interface NormalizedSaveBuildRequest {
   code: string;
   characterName?: string;
-  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
 }
 
 /**
  * Validates `SaveBuildRequest`. Missing or empty optional fields are cleared (PUT is a full replacement),
- * `showNote` defaults to `false`. Throws `BuildInputError` (400) or `PobError` for an invalid poe.ninja URL (422).
+ * `showNote` defaults to `false`. Throws `BuildInputError` (400).
  */
 export function normalizeSaveBuildRequest(body: unknown): NormalizedSaveBuildRequest {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -43,16 +41,6 @@ export function normalizeSaveBuildRequest(body: unknown): NormalizedSaveBuildReq
       );
     }
     if (trimmed) normalized.characterName = trimmed;
-  }
-
-  const poeNinjaUrl = record['poeNinjaUrl'];
-  if (poeNinjaUrl !== undefined && poeNinjaUrl !== null && poeNinjaUrl !== '') {
-    if (typeof poeNinjaUrl !== 'string') {
-      throw new BuildInputError('Field "poeNinjaUrl" must be a string.');
-    }
-    if (poeNinjaUrl.trim()) {
-      normalized.poeNinjaUrl = validatePoeNinjaUrl(poeNinjaUrl);
-    }
   }
 
   const note = record['note'];

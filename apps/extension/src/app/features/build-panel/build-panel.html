@@ -42,16 +42,6 @@
             </div>
           </div>
         </div>
-        @if (build.meta.poeNinjaUrl) {
-          <a
-            class="identity__link"
-            [href]="build.meta.poeNinjaUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View on poe.ninja ↗
-          </a>
-        }
         @if (twitch.mode() === 'dev' && store.mockMode()) {
           <div class="mock-switch" role="group" aria-label="Mock build">
             <span class="mock-switch__label">Mock</span>

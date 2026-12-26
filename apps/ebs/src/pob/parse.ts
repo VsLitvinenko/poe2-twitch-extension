@@ -169,8 +169,6 @@ export async function parseBuild(
   };
   const characterName = request.characterName?.trim();
   if (characterName) meta.characterName = characterName;
-  const poeNinjaUrl = request.poeNinjaUrl?.trim();
-  if (poeNinjaUrl) meta.poeNinjaUrl = poeNinjaUrl;
 
   const build: BuildDto = {
     meta,

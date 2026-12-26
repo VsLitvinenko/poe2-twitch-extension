@@ -10,7 +10,7 @@ import { PobError } from '../src/pob/errors.js';
 import { parseItemText } from '../src/pob/items.js';
 import { resolveAllocatedJewelSockets } from '../src/pob/jewel-sockets.js';
 import { parseBuild } from '../src/pob/parse.js';
-import { normalizeImportRequest, validatePoeNinjaUrl } from '../src/pob/request.js';
+import { normalizeImportRequest } from '../src/pob/request.js';
 import { parsePobXml } from '../src/pob/xml.js';
 
 const fixturePath = path.join(import.meta.dirname, 'fixtures', 'pob-code.txt');
@@ -53,7 +53,7 @@ test('decode: accepts whitespace-wrapped codes', () => {
   assert.equal(decodePobCode(wrapped), fixtureXml);
 });
 
-test('request: validates code, characterName and poeNinjaUrl', () => {
+test('request: validates code and characterName', () => {
   expectPobError(() => normalizeImportRequest(null), ERROR_CODES.INVALID_POB_CODE);
   expectPobError(() => normalizeImportRequest([]), ERROR_CODES.INVALID_POB_CODE);
   expectPobError(() => normalizeImportRequest({}), ERROR_CODES.INVALID_POB_CODE);
@@ -65,33 +65,9 @@ test('request: validates code, characterName and poeNinjaUrl', () => {
 
   assert.deepEqual(normalizeImportRequest({ code: 'abc' }), { code: 'abc' });
   assert.deepEqual(
-    normalizeImportRequest({ code: 'abc', characterName: '  Demo  ', poeNinjaUrl: '   ' }),
+    normalizeImportRequest({ code: 'abc', characterName: '  Demo  ' }),
     { code: 'abc', characterName: 'Demo' },
   );
-  assert.deepEqual(
-    normalizeImportRequest({
-      code: 'abc',
-      poeNinjaUrl: 'https://poe.ninja/poe2/builds/demo',
-    }),
-    { code: 'abc', poeNinjaUrl: 'https://poe.ninja/poe2/builds/demo' },
-  );
-  assert.equal(
-    validatePoeNinjaUrl('https://poe.ninja/poe2/builds/demo'),
-    'https://poe.ninja/poe2/builds/demo',
-  );
-
-  for (const bad of [
-    'not a url',
-    'ftp://poe.ninja/x',
-    'https://evil.example/poe.ninja',
-    'https://poe.ninja.evil.example/x',
-    'javascript:alert(1)',
-  ]) {
-    expectPobError(
-      () => normalizeImportRequest({ code: 'abc', poeNinjaUrl: bad }),
-      ERROR_CODES.INVALID_POE_NINJA_URL,
-    );
-  }
 });
 
 test('parseItemText: unique item with implicits, runes, sockets, grants and corruption', () => {
@@ -355,14 +331,12 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   assert.equal(build.stats.find((s) => s.key === 'Life')!.value, 3112);
 });
 
-test('parseBuild: copies optional characterName / poeNinjaUrl into meta', async () => {
+test('parseBuild: copies optional characterName into meta', async () => {
   const build = await parseBuild({
     code: fixtureCode,
     characterName: ' DemoBloodMage ',
-    poeNinjaUrl: 'https://poe.ninja/poe2/builds/example',
   });
   assert.equal(build.meta.characterName, 'DemoBloodMage');
-  assert.equal(build.meta.poeNinjaUrl, 'https://poe.ninja/poe2/builds/example');
 });
 
 test('parseBuild: rejects unsupported tree versions', async () => {

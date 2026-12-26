@@ -4,7 +4,6 @@ export const ERROR_CODES = {
   INVALID_POB_CODE: 'INVALID_POB_CODE',
   POB_TOO_LARGE: 'POB_TOO_LARGE',
   UNSUPPORTED_TREE_VERSION: 'UNSUPPORTED_TREE_VERSION',
-  INVALID_POE_NINJA_URL: 'INVALID_POE_NINJA_URL',
   INVALID_BUILD_INPUT: 'INVALID_BUILD_INPUT',
   UNAUTHORIZED: 'UNAUTHORIZED',
   FORBIDDEN: 'FORBIDDEN',
@@ -25,7 +24,6 @@ export interface ApiErrorDto {
 export interface ImportBuildRequest {
   code: string;
   characterName?: string;
-  poeNinjaUrl?: string;
 }
 
 export type ParseBuildResponse = BuildDto;
@@ -34,7 +32,6 @@ export type ParseBuildResponse = BuildDto;
 export interface SaveBuildRequest {
   code: string;
   characterName?: string;
-  poeNinjaUrl?: string;
   note?: string;
   showNote?: boolean;
 }
@@ -54,7 +51,6 @@ export interface ChannelBuildDto {
   id: string;
   code: string;
   characterName?: string;
-  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
   isActive: boolean;

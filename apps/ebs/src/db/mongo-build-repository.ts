@@ -11,7 +11,6 @@ interface BuildDoc {
   channelId: string;
   code: string;
   characterName?: string;
-  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
   summary: BuildSummaryDto;
@@ -42,7 +41,6 @@ const buildSchema = new Schema<BuildDoc>(
     channelId: { type: String, required: true },
     code: { type: String, required: true },
     characterName: { type: String },
-    poeNinjaUrl: { type: String },
     note: { type: String },
     showNote: { type: Boolean, default: false },
     summary: { type: summarySchema, required: true },
@@ -77,7 +75,6 @@ function toStoredBuild(doc: BuildDoc): StoredBuild {
     updatedAt: doc.updatedAt,
   };
   if (doc.characterName) build.characterName = doc.characterName;
-  if (doc.poeNinjaUrl) build.poeNinjaUrl = doc.poeNinjaUrl;
   if (doc.note) build.note = doc.note;
   return build;
 }
@@ -184,7 +181,6 @@ export class MongoBuildRepository implements BuildRepository {
     return {
       code: fields.code,
       characterName: fields.characterName ?? null,
-      poeNinjaUrl: fields.poeNinjaUrl ?? null,
       note: fields.note ?? null,
       showNote: fields.showNote,
       summary: fields.summary,

@@ -164,19 +164,6 @@
         </label>
 
         <label class="field">
-          <span class="field__label">poe.ninja link</span>
-          <input
-            class="field__input"
-            type="url"
-            name="poeNinjaUrl"
-            placeholder="https://poe.ninja/poe2/builds/…"
-            [value]="current.poeNinjaUrl"
-            [disabled]="store.saving()"
-            (input)="onInput('poeNinjaUrl', $event)"
-          />
-        </label>
-
-        <label class="field">
           <span class="field__label">Note</span>
           <textarea
             class="field__input"

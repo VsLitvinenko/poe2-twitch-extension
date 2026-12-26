@@ -88,7 +88,6 @@ export class BuildService {
       summary: toSummary(parsed),
     };
     if (request.characterName) fields.characterName = request.characterName;
-    if (request.poeNinjaUrl) fields.poeNinjaUrl = request.poeNinjaUrl;
     if (request.note) fields.note = request.note;
     return fields;
   }
@@ -108,10 +107,8 @@ function toSummary(build: BuildDto): BuildSummaryDto {
 /** Copies broadcaster-provided fields into the parsed build; the note only when it is public. */
 function applyStoredMeta(build: StoredBuild, dto: BuildDto): void {
   delete dto.meta.characterName;
-  delete dto.meta.poeNinjaUrl;
   delete dto.meta.note;
   if (build.characterName) dto.meta.characterName = build.characterName;
-  if (build.poeNinjaUrl) dto.meta.poeNinjaUrl = build.poeNinjaUrl;
   if (build.showNote && build.note) dto.meta.note = build.note;
 }
 
@@ -126,7 +123,6 @@ function toDto(build: StoredBuild, activeBuildId: string | null): ChannelBuildDt
     updatedAt: build.updatedAt.toISOString(),
   };
   if (build.characterName) dto.characterName = build.characterName;
-  if (build.poeNinjaUrl) dto.poeNinjaUrl = build.poeNinjaUrl;
   if (build.note) dto.note = build.note;
   return dto;
 }
