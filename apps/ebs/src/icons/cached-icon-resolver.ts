@@ -11,11 +11,23 @@ export interface IconOutcome {
 
 type CacheData = Record<string, string | null>;
 
+/** On-disk cache format (`null` values are negative cache entries). */
+interface CacheFile {
+  version: number;
+  entries: CacheData;
+}
+
 export interface CachedIconResolverOptions {
   /** Path to the JSON disk cache (`key → URL | null`). */
   cachePath: string;
   /** When false, no network requests are made (only cached entries are used). */
   enabled?: boolean;
+  /**
+   * Version of the resolution algorithm stored in the cache file. Entries written by a
+   * different version are ignored, so improving the resolver invalidates stale misses.
+   * The legacy unversioned format (`key → URL | null`) counts as version 1.
+   */
+  cacheVersion?: number;
 }
 
 /**
@@ -26,6 +38,7 @@ export interface CachedIconResolverOptions {
 export abstract class CachedIconResolver extends IconResolver {
   private readonly cachePath: string;
   private readonly enabled: boolean;
+  private readonly cacheVersion: number;
 
   private cache: CacheData | null = null;
   private writeChain: Promise<void> = Promise.resolve();
@@ -34,6 +47,7 @@ export abstract class CachedIconResolver extends IconResolver {
     super();
     this.cachePath = options.cachePath;
     this.enabled = options.enabled ?? true;
+    this.cacheVersion = options.cacheVersion ?? 1;
   }
 
   /** Whether network-backed resolution is enabled. */
@@ -45,10 +59,22 @@ export abstract class CachedIconResolver extends IconResolver {
     if (this.cache) return this.cache;
     try {
       const parsed = JSON.parse(fs.readFileSync(this.cachePath, 'utf8')) as unknown;
-      this.cache =
-        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-          ? (parsed as CacheData)
-          : {};
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const file = parsed as Partial<CacheFile>;
+        if (
+          typeof file.version === 'number' &&
+          file.entries &&
+          typeof file.entries === 'object' &&
+          !Array.isArray(file.entries)
+        ) {
+          this.cache = file.version === this.cacheVersion ? { ...file.entries } : {};
+        } else {
+          // Legacy unversioned format (`key → URL | null`) counts as version 1.
+          this.cache = this.cacheVersion === 1 ? { ...(parsed as CacheData) } : {};
+        }
+      } else {
+        this.cache = {};
+      }
     } catch {
       this.cache = {};
     }
@@ -58,7 +84,7 @@ export abstract class CachedIconResolver extends IconResolver {
   private persist(entries: Record<string, string | null>): void {
     const cache = this.loadCache();
     Object.assign(cache, entries);
-    const snapshot = JSON.stringify(cache, null, 2);
+    const snapshot = JSON.stringify({ version: this.cacheVersion, entries: cache }, null, 2);
     this.writeChain = this.writeChain
       .then(() => {
         fs.mkdirSync(path.dirname(this.cachePath), { recursive: true });

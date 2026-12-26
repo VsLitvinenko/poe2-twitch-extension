@@ -19,9 +19,11 @@ import {
 } from '../src/icons/poe2db-icon-resolver.js';
 import {
   Poe2WikiIconResolver,
+  extractInventoryIcon,
   extractSupportGemBase,
   poe2wikiFileUrl,
   selectGemIconFile,
+  selectInventoryIconFile,
   selectItemIconFile,
   selectSupportBaseIconFile,
 } from '../src/icons/poe2wiki-icon-resolver.js';
@@ -155,11 +157,21 @@ test('Poe2DbIconResolver: resolves, caches on disk, negative-caches, respects co
   assert.equal(calls.filter((c) => c.endsWith('/Mageblood')).length, 2);
 
   // Disk cache: gem/item hit + negative entries for both misses.
-  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Record<string, string | null>;
-  assert.equal(saved['gem:Bonestorm'], 'https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/witchbonestorm.webp');
-  assert.equal(saved['item:Mageblood'], 'https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/Mageblood.webp');
-  assert.equal(saved['item:Missing Thing'], null);
-  assert.equal(saved['item:Unresolvable'], null);
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
+  assert.equal(saved.version, 1);
+  assert.equal(
+    saved.entries['gem:Bonestorm'],
+    'https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/witchbonestorm.webp',
+  );
+  assert.equal(
+    saved.entries['item:Mageblood'],
+    'https://cdn.poe2db.tw/image/Art/2DItems/Belts/Uniques/Mageblood.webp',
+  );
+  assert.equal(saved.entries['item:Missing Thing'], null);
+  assert.equal(saved.entries['item:Unresolvable'], null);
 
   // Fresh resolver with the same cache file: zero network calls.
   const callsBefore = calls.length;
@@ -287,12 +299,15 @@ test('Poe2DbIconResolver: character portraits resolve statically, cache on disk 
   assert.equal(called, false);
 
   // Character entries (including negative ones) are persisted to the shared cache.
-  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Record<string, string | null>;
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
   assert.equal(
-    saved['character:witch|blood mage'],
+    saved.entries['character:witch|blood mage'],
     'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
   );
-  assert.equal(saved['character:unknown|'], null);
+  assert.equal(saved.entries['character:unknown|'], null);
 
   // Disabled mode still resolves character portraits from the static maps without network.
   const disabled = new Poe2DbIconResolver({ cachePath: tempCachePath(), fetchImpl: fakeFetch, enabled: false });
@@ -405,6 +420,31 @@ test('poe2wiki support gem metadata fallback', () => {
     'Brutality I inventory icon.png',
   );
   assert.equal(selectSupportBaseIconFile('Brutality', ['Unrelated inventory icon.png']), null);
+});
+
+test('poe2wiki inventory_icon infobox fallback', () => {
+  assert.equal(
+    extractInventoryIcon(
+      '{{Item\n|rarity_id = normal\n|name = Tawhoan Tower Shield\n|inventory_icon = Ancestor Tower Shield\n}}',
+    ),
+    'Ancestor Tower Shield',
+  );
+  // Optional `File:` prefix, `.png` suffix and HTML comments are stripped.
+  assert.equal(
+    extractInventoryIcon('{{Item\n|inventory_icon = <!-- old -->File:Foo inventory icon.png\n}}'),
+    'Foo',
+  );
+  assert.equal(extractInventoryIcon('{{Item\n|name = Bonestorm\n}}'), null);
+  assert.equal(extractInventoryIcon(''), null);
+  assert.equal(
+    selectInventoryIconFile('Ancestor Tower Shield', [
+      'Aureate Targe inventory icon.png',
+      'Ancestor Tower Shield inventory icon.png',
+    ]),
+    'Ancestor Tower Shield inventory icon.png',
+  );
+  assert.equal(selectInventoryIconFile('ancestor tower shield', ['Ancestor Tower Shield inventory icon.png']), 'Ancestor Tower Shield inventory icon.png');
+  assert.equal(selectInventoryIconFile('Ancestor Tower Shield', ['Aureate Targe inventory icon.png']), null);
 });
 
 /** Builds a fake poe2wiki API fetch serving the given page files, wikitext and file URLs. */
@@ -616,11 +656,18 @@ test('Poe2WikiIconResolver: resolves items/gems/characters, caches on disk and b
   assert.equal(wiki.maxActive, 1);
 
   // Disk cache: resolved entries and negative entries for both misses.
-  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Record<string, string | null>;
-  assert.equal(saved['gem:Bonestorm'], 'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png');
-  assert.equal(saved['gem:Unresolvable'], null);
-  assert.equal(saved['item:Missing Thing'], null);
-  assert.equal(saved['character:unknown|'], null);
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
+  assert.equal(saved.version, 2);
+  assert.equal(
+    saved.entries['gem:Bonestorm'],
+    'https://www.poe2wiki.net/images/1/14/Bonestorm_skill_icon.png',
+  );
+  assert.equal(saved.entries['gem:Unresolvable'], null);
+  assert.equal(saved.entries['item:Missing Thing'], null);
+  assert.equal(saved.entries['character:unknown|'], null);
 
   // Fresh resolver with the same cache file: zero network calls.
   const callsBefore = wiki.calls.length;
@@ -728,4 +775,155 @@ test('Poe2WikiIconResolver: disabled mode never calls fetch but resolves portrai
     'https://www.poe2wiki.net/images/9/9f/Acolyte_of_Chayula_portrait.png',
   );
   assert.equal(called, false);
+});
+
+test('Poe2WikiIconResolver: falls back to the infobox inventory_icon for renamed bases and gems', async () => {
+  const wiki = fakeWikiFetch({
+    pages: {
+      // The page lists icons of other items too: the `inventory_icon` field picks the right one.
+      'Tawhoan Tower Shield': [
+        'Aureate Targe inventory icon.png',
+        'Laminate Buckler inventory icon.png',
+        'Ancestor Tower Shield inventory icon.png',
+      ],
+      'Blinding Potency': ['Surprise Attack inventory icon.png'],
+    },
+    wikitext: {
+      'Tawhoan Tower Shield':
+        '{{Item\n|name = Tawhoan Tower Shield\n|metadata_id = Metadata/Items/Armours/Shields/FourShieldStr10Endgame\n|inventory_icon = Ancestor Tower Shield\n}}',
+      'Blinding Potency':
+        '{{Item\n|name = Blinding Potency\n|metadata_id = Metadata/Items/Gems/SupportGemBlindTwo\n|inventory_icon = Surprise Attack\n}}',
+    },
+    fileUrls: {
+      'Ancestor Tower Shield inventory icon.png':
+        'https://www.poe2wiki.net/images/4/4d/Ancestor_Tower_Shield_inventory_icon.png',
+      'Surprise Attack inventory icon.png':
+        'https://www.poe2wiki.net/images/7/7e/Surprise_Attack_inventory_icon.png',
+    },
+  });
+  const resolver = new Poe2WikiIconResolver({
+    cachePath: tempCachePath(),
+    fetchImpl: wiki.fetchImpl,
+    requestIntervalMs: 0,
+  });
+  const icons = await resolver.resolveAll([
+    { key: itemIconKey('Tawhoan Tower Shield'), kind: 'item', queries: ['Tawhoan Tower Shield'] },
+    { key: gemIconKey('Blinding Potency'), kind: 'gem', queries: ['Blinding Potency'] },
+  ]);
+  await resolver.flush();
+  assert.equal(
+    icons.get('item:Tawhoan Tower Shield'),
+    'https://www.poe2wiki.net/images/4/4d/Ancestor_Tower_Shield_inventory_icon.png',
+  );
+  assert.equal(
+    icons.get('gem:Blinding Potency'),
+    'https://www.poe2wiki.net/images/7/7e/Surprise_Attack_inventory_icon.png',
+  );
+  // Item and gem candidates share a single wikitext batch request.
+  const wikitextCalls = wiki.calls.filter((c) => c.params.get('prop') === 'revisions');
+  assert.equal(wikitextCalls.length, 1);
+  const titles = (wikitextCalls[0]!.params.get('titles') ?? '').split('|');
+  assert.ok(titles.includes('Tawhoan Tower Shield'));
+  assert.ok(titles.includes('Blinding Potency'));
+});
+
+test('Poe2WikiIconResolver: ignores cache entries from older algorithm versions', async () => {
+  const cachePath = tempCachePath();
+  // Legacy unversioned cache (v1) with a stale negative entry: ignored by the v2 resolver.
+  fs.writeFileSync(
+    cachePath,
+    JSON.stringify({
+      'item:Tawhoan Tower Shield': null,
+      'item:Legacy Entry': 'https://www.poe2wiki.net/images/old/old.png',
+    }),
+  );
+  const wiki = fakeWikiFetch({
+    pages: {
+      'Tawhoan Tower Shield': ['Ancestor Tower Shield inventory icon.png'],
+    },
+    wikitext: {
+      'Tawhoan Tower Shield': '{{Item\n|inventory_icon = Ancestor Tower Shield\n}}',
+    },
+    fileUrls: {
+      'Ancestor Tower Shield inventory icon.png':
+        'https://www.poe2wiki.net/images/4/4d/Ancestor_Tower_Shield_inventory_icon.png',
+    },
+  });
+  const resolver = new Poe2WikiIconResolver({
+    cachePath,
+    fetchImpl: wiki.fetchImpl,
+    requestIntervalMs: 0,
+  });
+  const icons = await resolver.resolveAll([
+    { key: itemIconKey('Tawhoan Tower Shield'), kind: 'item', queries: ['Tawhoan Tower Shield'] },
+  ]);
+  await resolver.flush();
+  assert.equal(
+    icons.get('item:Tawhoan Tower Shield'),
+    'https://www.poe2wiki.net/images/4/4d/Ancestor_Tower_Shield_inventory_icon.png',
+  );
+  // The cache file is rewritten in the versioned format without stale entries.
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
+  assert.equal(saved.version, 2);
+  assert.deepEqual(Object.keys(saved.entries), ['item:Tawhoan Tower Shield']);
+
+  // A versioned file written by a future version is ignored as well.
+  const futurePath = tempCachePath();
+  fs.writeFileSync(
+    futurePath,
+    JSON.stringify({ version: 99, entries: { 'item:Tawhoan Tower Shield': null } }),
+  );
+  const resolver2 = new Poe2WikiIconResolver({
+    cachePath: futurePath,
+    fetchImpl: wiki.fetchImpl,
+    requestIntervalMs: 0,
+  });
+  const icons2 = await resolver2.resolveAll([
+    { key: itemIconKey('Tawhoan Tower Shield'), kind: 'item', queries: ['Tawhoan Tower Shield'] },
+  ]);
+  await resolver2.flush();
+  assert.equal(
+    icons2.get('item:Tawhoan Tower Shield'),
+    'https://www.poe2wiki.net/images/4/4d/Ancestor_Tower_Shield_inventory_icon.png',
+  );
+});
+
+test('Poe2DbIconResolver: legacy unversioned cache file is migrated in place', async () => {
+  const cachePath = tempCachePath();
+  const legacyUrl = 'https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/witchbonestorm.webp';
+  fs.writeFileSync(cachePath, JSON.stringify({ 'gem:Bonestorm': legacyUrl }));
+
+  let called = false;
+  const fakeFetch = (async () => {
+    called = true;
+    return new Response('', { status: 200 });
+  }) as typeof fetch;
+  const resolver = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch });
+  const icons = await resolver.resolveAll([
+    { key: gemIconKey('Bonestorm'), kind: 'gem', queries: ['Bonestorm'] },
+    {
+      key: characterIconKey('Witch', 'Blood Mage'),
+      kind: 'character',
+      className: 'Witch',
+      ascendancy: 'Blood Mage',
+    },
+  ]);
+  await resolver.flush();
+  assert.equal(called, false);
+  assert.equal(icons.get('gem:Bonestorm'), legacyUrl);
+
+  // The legacy entry is kept and the file is rewritten in the versioned format.
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
+  assert.equal(saved.version, 1);
+  assert.equal(saved.entries['gem:Bonestorm'], legacyUrl);
+  assert.equal(
+    saved.entries['character:witch|blood mage'],
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
+  );
 });

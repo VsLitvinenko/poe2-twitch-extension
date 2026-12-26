@@ -403,9 +403,12 @@ test('parseBuild: fills icons via the provided resolver', async () => {
     build.meta.iconUrl,
     'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
   );
-  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Record<string, string | null>;
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
   assert.equal(
-    saved['character:witch|blood mage'],
+    saved.entries['character:witch|blood mage'],
     'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
   );
   assert.ok(build.items.every((i) => i.iconUrl === null));

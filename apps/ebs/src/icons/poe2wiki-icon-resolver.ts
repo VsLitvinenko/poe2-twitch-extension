@@ -18,6 +18,12 @@ const WIKI_IMAGE_BASE = 'https://www.poe2wiki.net/images/';
 const USER_AGENT = 'poe2-twitch-extension/0.1 (icon resolver)';
 /** MediaWiki API limit for `titles` parameters. */
 const TITLES_PER_BATCH = 50;
+/**
+ * Cache format version stored in `icon-cache-poe2wiki.json`. Bumped when the resolution
+ * algorithm changes, so previously cached `null` misses are resolved again.
+ * v2: `inventory_icon` infobox fallback for renamed/reused item base icons.
+ */
+const CACHE_VERSION = 2;
 
 /** Ascendancy name (normalized) → wiki File name (without the `File:` prefix and `.png` extension). */
 const ASCENDANCY_PORTRAITS: Readonly<Record<string, string>> = {
@@ -162,6 +168,30 @@ export function selectSupportBaseIconFile(base: string, files: readonly string[]
   return null;
 }
 
+/**
+ * Extracts the `inventory_icon` value from an `{{Item}}` infobox
+ * (`|inventory_icon = Ancestor Tower Shield`). The wiki renders it as
+ * `File:<value> inventory icon.png`; renamed/reused base icons keep the original file name,
+ * so the icon file is not always named after the page.
+ */
+export function extractInventoryIcon(wikitext: string): string | null {
+  const text = wikitext.replace(/<!--[\s\S]*?-->/g, '');
+  const raw = /^\|\s*inventory_icon\s*=\s*(.*?)\s*$/m.exec(text)?.[1]?.trim();
+  if (!raw) return null;
+  const name = raw
+    .replace(/^File:/i, '')
+    .replace(/\.png$/i, '')
+    .replace(/\s+inventory icon$/i, '')
+    .trim();
+  return name || null;
+}
+
+/** Picks `<inventory_icon> inventory icon.png` from a page's file list (case-insensitive). */
+export function selectInventoryIconFile(iconName: string, files: readonly string[]): string | null {
+  const wanted = `${iconName} inventory icon.png`.toLowerCase();
+  return files.find((file) => file.toLowerCase() === wanted) ?? null;
+}
+
 interface WikiPage {
   title?: string;
   missing?: boolean;
@@ -188,6 +218,8 @@ export interface Poe2WikiIconResolverOptions {
   requestIntervalMs?: number;
   /** When false, only cached entries are used (no network requests). */
   enabled?: boolean;
+  /** Overrides the cache format version (defaults to `CACHE_VERSION`). */
+  cacheVersion?: number;
 }
 
 interface ResolvedFile {
@@ -211,6 +243,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
       cachePath:
         options.cachePath ?? path.join(REPO_ROOT, 'apps', 'ebs', 'data', 'icon-cache-poe2wiki.json'),
       enabled: options.enabled ?? true,
+      cacheVersion: options.cacheVersion ?? CACHE_VERSION,
     });
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 10000;
@@ -311,25 +344,23 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
       }
     }
 
-    // Step 3: gem pages whose icon is not named after the gem (e.g. tiered supports):
-    // look up the `metadata_id` in the page wikitext and fall back to the base family icon.
+    // Step 3: pages whose icon file is not named after the page (renamed or reused icons):
+    // read the `{{Item}}` infobox `inventory_icon` field from the page wikitext and fall back
+    // to `<inventory_icon> inventory icon.png`. Gems additionally fall back to their
+    // `metadata_id` support family (e.g. `SupportGemBrutalityThree` → `Brutality I`).
     if (unresolved.length > 0) {
-      const gemUnresolved = unresolved.filter((request) => request.kind === 'gem');
-      const otherUnresolved = unresolved.filter((request) => request.kind !== 'gem');
-      for (const request of otherUnresolved) outcomes.set(request.key, { icon: null, cacheable: true });
-
-      const gemNames = new Set<string>();
-      for (const request of gemUnresolved) {
+      const candidateNames = new Set<string>();
+      for (const request of unresolved) {
         for (const query of request.queries) {
           const name = query.trim();
-          if (name && !missingPages.has(name)) gemNames.add(name);
+          if (name && !missingPages.has(name)) candidateNames.add(name);
         }
       }
 
       const wikitext = new Map<string, string>();
       let wikitextFailed = false;
       try {
-        for (const chunkNames of chunk([...gemNames], TITLES_PER_BATCH)) {
+        for (const chunkNames of chunk([...candidateNames], TITLES_PER_BATCH)) {
           const response = await this.queryApi({
             action: 'query',
             titles: chunkNames.join('|'),
@@ -345,7 +376,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
         console.warn('[icons] poe2wiki wikitext query failed:', err);
       }
 
-      for (const request of gemUnresolved) {
+      for (const request of unresolved) {
         let picked: string | null = null;
         if (!wikitextFailed) {
           for (const query of request.queries) {
@@ -353,11 +384,20 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
             const text = wikitext.get(name);
             const files = pageFiles.get(name);
             if (!text || !files) continue;
-            const metadataId = /metadata_id\s*=\s*(.+)/.exec(text)?.[1]?.trim();
-            const base = metadataId ? extractSupportGemBase(metadataId) : null;
-            if (base) {
-              picked = selectSupportBaseIconFile(base, files);
+
+            const inventoryIcon = extractInventoryIcon(text);
+            if (inventoryIcon) {
+              picked = selectInventoryIconFile(inventoryIcon, files);
               if (picked) break;
+            }
+
+            if (request.kind === 'gem') {
+              const metadataId = /metadata_id\s*=\s*(.+)/.exec(text)?.[1]?.trim();
+              const base = metadataId ? extractSupportGemBase(metadataId) : null;
+              if (base) {
+                picked = selectSupportBaseIconFile(base, files);
+                if (picked) break;
+              }
             }
           }
         }
