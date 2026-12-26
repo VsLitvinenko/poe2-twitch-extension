@@ -10,6 +10,7 @@ import {
 import { decodePobCode } from './decode.js';
 import { PobError } from './errors.js';
 import { parseItems, parseJewelItems, parseWeaponSet } from './items.js';
+import { resolveAllocatedJewelSockets } from './jewel-sockets.js';
 import { getActiveSpecTreeVersion, parsePassives } from './passives.js';
 import { resolveMainSkillName, parseSkillGroups } from './skills.js';
 import { parseStats } from './stats.js';
@@ -128,9 +129,11 @@ export async function parseBuild(
   if (poeNinjaUrl) meta.poeNinjaUrl = poeNinjaUrl;
 
   const { passives } = parsePassives(root.Tree, tree, { className, ascendancy });
-  const allocatedNodes = new Set(passives.allocatedNodeIds);
-  const usedJewelSockets = passives.jewelSockets.filter((socket) =>
-    allocatedNodes.has(socket.nodeId),
+  const usedJewelSockets = resolveAllocatedJewelSockets(
+    tree,
+    passives.jewelSockets,
+    passives.allocatedNodeIds,
+    root.Items,
   );
 
   const build: BuildDto = {

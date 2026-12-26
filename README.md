@@ -89,11 +89,12 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 ### Парсер PoB (`apps/ebs/src/pob/`)
 
 - `decode.ts` — проверка base64url/размера, `zlib.inflateSync` с `maxOutputLength`, проверка `<PathOfBuilding2>`.
-- `items.ts` — разбор текста `<Item>`: редкость, имя/база (MAGIC — по списку баз, как в PoB `Item.lua`), свойства (`Energy Shield`, `Armour`, `Charm Slots` и т.п.), `Implicits: N`, очистка модов от тегов и подстановка ролла `min + range * (max - min)`, руны/сокеты/`Grants Skill`, флаги (`Corrupted`, `Twice Corrupted`, `Mirrored`, `Crafted`), активный `ItemSet`; поддерживаемые слоты берутся из общего `ITEM_SLOTS` (`packages/shared/src/slots.ts`); отдельно `parseJewelItems` — джевелы из сокетов активной ветки (`Jewel 1…N` в порядке сокетов).
+- `items.ts` — разбор текста `<Item>`: редкость, имя/база (MAGIC — по списку баз, как в PoB `Item.lua`), свойства (`Energy Shield`, `Armour`, `Charm Slots` и т.п.), `Implicits: N`, очистка модов от тегов и подстановка ролла `min + range * (max - min)`, руны/сокеты/`Grants Skill`, флаги (`Corrupted`, `Twice Corrupted`, `Mirrored`, `Crafted`), активный `ItemSet`; поддерживаемые слоты берутся из общего `ITEM_SLOTS` (`packages/shared/src/slots.ts`); отдельно `parseJewelItems` — джевелы из сокетов активной ветки (`Jewel 1…N` в порядке сокетов, включая сокеты, выданные предметами через `Allocates …`).
 - `skills.ts` — активный `SkillSet`, `isMain` по `mainSocketGroup`, `isSupport` по `gemId` (`/support/i`), источник `Item:…`/`Tree:…`.
 - `passives.ts` — активный `Spec`: ноды, `AttributeOverride`, `VariantOverride` (имя/статы опции из `tree.json`), `Socket` → `jewelSockets`, summary (keystones / ascendancy notables / notables / jewel sockets), class/ascend start.
 - `stats.ts` — курируемый набор из 41 `<PlayerStat>` (порядок ключей в `CURATED_STAT_KEYS`); в UI статы раскладываются по группам Offense / Defense / Resources / Character, показываются строки/сегменты только с присутствующим ненулевым значением.
 - `request.ts` — валидация тела запроса и `poeNinjaUrl`.
+- `jewel-sockets.ts` — `resolveAllocatedJewelSockets`: отбор эффективно выделенных джевел-сокетов для `BuildDto.jewels` — ноды из `Spec.nodes` + сокеты, выданные предметами активного `ItemSet` через `Allocates …` (`Voices` → первые N Sinister-сокетов по `aliasPassiveSocket`, `Allocates Zarokh's Gift` → сокет `11184` и т.п.), с итерациями как в PoB.
 - `parse.ts` — `collectIconRequests` / `applyIcons` для `items + jewels` через общие хелперы `allBuildItems` и `itemIconKeyName` (уникат — по имени, остальное — по `baseType`), `meta.iconUrl` из `characterIconUrl`.
 - `xml.ts`, `xml-types.ts`, `tree-data.ts`, `item-bases.ts`, `util.ts` — XML-парсер (`fast-xml-parser`), загрузка дерева/баз, хелперы.
 

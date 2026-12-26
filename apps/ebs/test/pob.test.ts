@@ -8,6 +8,7 @@ import { ERROR_CODES, type BuildDto, type TreeDataDto } from '@poe2-twitch/share
 import { decodePobCode, encodePobCode } from '../src/pob/decode.js';
 import { PobError } from '../src/pob/errors.js';
 import { parseItemText } from '../src/pob/items.js';
+import { resolveAllocatedJewelSockets } from '../src/pob/jewel-sockets.js';
 import { parseBuild } from '../src/pob/parse.js';
 import { normalizeImportRequest, validatePoeNinjaUrl } from '../src/pob/request.js';
 import { parsePobXml } from '../src/pob/xml.js';
@@ -429,6 +430,135 @@ test('tree asset is loadable through tree-data', async () => {
   assert.equal(Object.keys(tree.nodes).length, 5459);
   assert.equal(loadTreeData('0_5'), null);
 });
+
+test('parseBuild: fixture with Sinister Jewel Sockets (Voices) includes all socketed jewels', async () => {
+  const code = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'duelist-pob-code.txt'), 'utf8').trim();
+  const build = await parseBuild({ code });
+
+  // The two Sinister sockets granted by Voices are absent from `Spec.nodes` but still hold jewels.
+  assert.equal(build.passives.allocatedNodeIds.length, 164);
+  assert.ok(!build.passives.allocatedNodeIds.includes(26178));
+  assert.ok(!build.passives.allocatedNodeIds.includes(62152));
+  assert.deepEqual(
+    build.passives.jewelSockets.map((s) => s.nodeId),
+    [2491, 19598, 20785, 24912, 26178, 40415, 58953, 62152, 63132],
+  );
+  // Summary keeps listing only sockets present in `Spec.nodes`.
+  assert.deepEqual(
+    build.passives.summary.jewelSockets.map((s) => s.id),
+    [2491, 19598, 20785, 24912, 40415, 58953, 63132],
+  );
+  assert.deepEqual(
+    build.jewels.map((j) => [j.slot, j.name, j.baseType]),
+    [
+      ['Jewel 1', 'From Nothing', 'Diamond'],
+      ['Jewel 2', 'Against the Darkness', 'Time-Lost Diamond'],
+      ['Jewel 3', 'Viper Curio', 'Time-Lost Ruby'],
+      ['Jewel 4', 'Heart of the Well', 'Diamond'],
+      ['Jewel 5', 'Bramble Eye', 'Ruby'],
+      ['Jewel 6', 'Voices', 'Sapphire'],
+      ['Jewel 7', 'Megalomaniac', 'Diamond'],
+      ['Jewel 8', 'Carrion Cut', 'Ruby'],
+      ["Jewel 9", "Pale Sovereign's Demand", 'Diamond'],
+    ],
+  );
+});
+
+test('resolveAllocatedJewelSockets: keeps sockets allocated in the tree and drops stale unallocated ones', async () => {
+  const { loadTreeData } = await import('../src/pob/tree-data.js');
+  const tree = loadTreeData('1_0')!;
+  const sockets = [
+    { nodeId: 344, itemId: 2 },
+    { nodeId: 21984, itemId: 3 },
+  ];
+  const itemsXml = {
+    Item: [
+      { id: '2', '#text': jewelText('Socketed Jewel') },
+      { id: '3', '#text': jewelText('Stale Jewel') },
+    ],
+  };
+  assert.deepEqual(
+    resolveAllocatedJewelSockets(tree, sockets, [344], itemsXml).map((s) => s.nodeId),
+    [344],
+  );
+});
+
+test('resolveAllocatedJewelSockets: Allocates Zarokh\'s Gift grants socket 11184', async () => {
+  const { loadTreeData } = await import('../src/pob/tree-data.js');
+  const tree = loadTreeData('1_0')!;
+  const sockets = [
+    { nodeId: 344, itemId: 2 },
+    { nodeId: 11184, itemId: 3 },
+  ];
+  const itemsXml = {
+    activeItemSet: '1',
+    ItemSet: [
+      {
+        id: '1',
+        weaponSet: '1',
+        Slot: [
+          { name: 'Amulet', itemId: '4' },
+          { name: 'Weapon 1', itemId: '0' },
+        ],
+      },
+    ],
+    Item: [
+      { id: '2', '#text': jewelText('Stale Jewel') },
+      { id: '3', '#text': jewelText('Zarokh Jewel') },
+      { id: '4', '#text': amuletText("Allocates Zarokh's Gift") },
+    ],
+  };
+  assert.deepEqual(
+    resolveAllocatedJewelSockets(tree, sockets, [], itemsXml).map((s) => s.nodeId),
+    [11184],
+  );
+});
+
+test('resolveAllocatedJewelSockets: Voices grants the first N Sinister sockets in PoB alias order', async () => {
+  const { loadTreeData } = await import('../src/pob/tree-data.js');
+  const tree = loadTreeData('1_0')!;
+  const sockets = [
+    { nodeId: 62152, itemId: 2 }, // voices_jewel_slot1
+    { nodeId: 26178, itemId: 3 }, // voices_jewel_slot2
+    { nodeId: 23960, itemId: 4 }, // voices_jewel_slot3__
+    { nodeId: 39087, itemId: 5 }, // voices_jewel_slot4
+    { nodeId: 3367, itemId: 6 }, // voices_jewel_slot5
+  ];
+  const itemsXml = {
+    activeItemSet: '1',
+    ItemSet: [
+      {
+        id: '1',
+        weaponSet: '1',
+        Slot: [{ name: 'Ring 1', itemId: '7' }],
+      },
+    ],
+    Item: [
+      { id: '2', '#text': jewelText('Jewel 1') },
+      { id: '3', '#text': jewelText('Jewel 2') },
+      { id: '4', '#text': jewelText('Jewel 3') },
+      { id: '5', '#text': jewelText('Jewel 4') },
+      { id: '6', '#text': jewelText('Jewel 5') },
+      { id: '7', '#text': voicesText(2) },
+    ],
+  };
+  assert.deepEqual(
+    resolveAllocatedJewelSockets(tree, sockets, [], itemsXml).map((s) => s.nodeId),
+    [62152, 26178],
+  );
+});
+
+function jewelText(name: string): string {
+  return `Rarity: RARE\n${name}\nRuby\nItem Level: 80\nImplicits: 0\n10% increased Fire Damage`;
+}
+
+function amuletText(implicit: string): string {
+  return `Rarity: RARE\nTest Amulet\nAbsent Amulet\nItem Level: 80\nImplicits: 1\n${implicit}\n+30 to maximum Life`;
+}
+
+function voicesText(count: number): string {
+  return `Rarity: UNIQUE\nVoices\nSapphire\nItem Level: 80\nImplicits: 0\nAllocates ${count} Sinister Jewel sockets`;
+}
 
 test('tree asset: edge orbit sign matches normalized [min, max] endpoint order', async () => {
   const { loadTreeData } = await import('../src/pob/tree-data.js');

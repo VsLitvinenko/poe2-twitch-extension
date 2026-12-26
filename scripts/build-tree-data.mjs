@@ -42,6 +42,7 @@ const FLAG_MAP = [
   ['isSwitchable', 'switchable'],
   ['isOnlyImage', 'onlyImage'],
   ['isFreeAllocate', 'freeAllocate'],
+  ['sinister', 'sinister'],
 ];
 
 function normalizeOptions(rawOptions) {
@@ -120,6 +121,7 @@ function buildTree(raw, ver) {
     };
     if (n.ascendancyName) node.ascendancyName = n.ascendancyName;
     if (Array.isArray(n.classesStart) && n.classesStart.length) node.classesStart = n.classesStart;
+    if (n.aliasPassiveSocket) node.aliasPassiveSocket = n.aliasPassiveSocket;
     if (n.icon) node.icon = n.icon;
     const options = normalizeOptions(n.options);
     if (options) node.options = options;

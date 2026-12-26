@@ -11,7 +11,8 @@ export type TreeNodeFlag =
   | 'multipleChoiceVariant'
   | 'switchable'
   | 'onlyImage'
-  | 'freeAllocate';
+  | 'freeAllocate'
+  | 'sinister';
 
 export interface TreeNodeOptionDto {
   /** Option id (used by attribute / switchable nodes). */
@@ -36,6 +37,8 @@ export interface TreeNodeDto {
   flags: TreeNodeFlag[];
   ascendancyName?: string;
   classesStart?: string[];
+  /** PoB socket alias (e.g. `voices_jewel_slot1` for Sinister sockets granted by Voices). */
+  aliasPassiveSocket?: string;
   /** Raw `.dds` icon path from `tree.json`. */
   icon?: string;
   options?: TreeNodeOptionDto[];
