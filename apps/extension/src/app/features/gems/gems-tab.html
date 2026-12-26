@@ -24,6 +24,14 @@
               {{ view.sourceBadge }}
             </span>
           }
+
+          @if (view.weaponSetsAll) {
+            <span class="badge badge--ws" title="Active in every weapon set">All sets</span>
+          } @else {
+            @for (set of view.weaponSets; track set) {
+              <span class="badge badge--ws" [title]="'Active in weapon set ' + set">WS {{ set }}</span>
+            }
+          }
         </div>
         @if (view.group.slot) {
           <div class="group__slot">{{ view.group.slot }}</div>

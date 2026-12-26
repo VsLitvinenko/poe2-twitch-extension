@@ -16,6 +16,7 @@ interface NodeRow {
   optionName: string | null;
   stats: string[];
   flagsLabel: string;
+  weaponSet: number | null;
 }
 
 @Component({
@@ -47,6 +48,12 @@ export class PassivesTab {
     const p = this.passives();
     const tree = this.tree();
     if (!p || !tree) return rows;
+    const weaponSetByNode = new Map<number, number>();
+    for (const group of p.weaponSetNodes ?? []) {
+      for (const nodeId of group.nodeIds) {
+        if (!weaponSetByNode.has(nodeId)) weaponSetByNode.set(nodeId, group.weaponSet);
+      }
+    }
     for (const ref of this.allSummaryRefs(p)) {
       const node = tree.nodes[String(ref.id)];
       if (!node) continue;
@@ -57,6 +64,7 @@ export class PassivesTab {
         optionName: chosen && !isVariant ? chosen.name : null,
         stats: chosen ? chosen.stats : ref.stats,
         flagsLabel: nodeFlagLabel(node.flags, node.ascendancyName),
+        weaponSet: node.flags.includes('jewelSocket') ? null : (weaponSetByNode.get(node.id) ?? null),
       });
     }
     return rows;

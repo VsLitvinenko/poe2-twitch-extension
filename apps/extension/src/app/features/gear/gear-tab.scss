@@ -48,9 +48,9 @@
 .sets__btn {
   display: grid;
   place-items: center;
-  width: 20px;
+  min-width: 20px;
   height: 30px;
-  padding: 0;
+  padding: 0 4px;
   border: 1px solid #3e4852;
   border-radius: 3px;
   background: #29343e;
@@ -87,16 +87,6 @@
   width: 2px;
   height: 11px;
   background: currentColor;
-
-  &--double {
-    width: 6px;
-    background: linear-gradient(
-      90deg,
-      currentColor 0 2px,
-      transparent 2px 4px,
-      currentColor 4px 6px
-    );
-  }
 }
 
 .gear__field {

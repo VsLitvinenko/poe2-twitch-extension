@@ -9,6 +9,8 @@ interface GroupView {
   supports: GemDto[];
   sourceBadge: string | null;
   sourceTitle: string | null;
+  weaponSets: number[];
+  weaponSetsAll: boolean;
 }
 
 @Component({
@@ -28,12 +30,23 @@ export class GemsTab {
   }
 
   protected readonly groups = computed<GroupView[]>(() => {
-    const groups = this.store.build()?.skillGroups ?? [];
+    const build = this.store.build();
+    const groups = build?.skillGroups ?? [];
+    const weaponSetCount = Math.max(2, build?.weaponSetCount ?? 2);
     return groups.map((group) => {
       const active = group.gems.find((g) => !g.isSupport) ?? group.gems[0] ?? null;
       const supports = group.gems.filter((g) => g !== active);
       const { badge, title } = this.describeSource(group);
-      return { group, active, supports, sourceBadge: badge, sourceTitle: title };
+      const weaponSets = group.weaponSets.filter((set) => set >= 1 && set <= weaponSetCount);
+      return {
+        group,
+        active,
+        supports,
+        sourceBadge: badge,
+        sourceTitle: title,
+        weaponSets,
+        weaponSetsAll: weaponSets.length === weaponSetCount,
+      };
     });
   });
 

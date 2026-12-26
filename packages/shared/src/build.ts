@@ -51,6 +51,8 @@ export interface SkillGroupDto {
   isMain: boolean;
   source: string | null;
   slot: string | null;
+  /** 1-based weapon sets in which this group is active (e.g. `[1, 2, 3]` = every set). */
+  weaponSets: number[];
   gems: GemDto[];
 }
 
@@ -86,6 +88,12 @@ export interface PassivesSummaryDto {
   jewelSockets: PassiveNodeRefDto[];
 }
 
+export interface WeaponSetNodesDto {
+  /** 1-based weapon set. */
+  weaponSet: number;
+  nodeIds: number[];
+}
+
 export interface PassivesDto {
   allocatedNodeIds: number[];
   classStartNodeId: number | null;
@@ -93,6 +101,8 @@ export interface PassivesDto {
   attributeOverride: AttributeOverrideDto;
   variantOverrides: VariantOverrideDto[];
   jewelSockets: JewelSocketDto[];
+  /** Passive nodes allocated only in a specific weapon set (`<WeaponSetN nodes="…">`). Jewel sockets are never listed here. */
+  weaponSetNodes: WeaponSetNodesDto[];
   summary: PassivesSummaryDto;
 }
 
@@ -123,8 +133,10 @@ export interface BuildDto {
   items: ItemDto[];
   /** Jewels socketed in allocated passive-tree sockets of the active spec (`Jewel 1`, `Jewel 2`, …). */
   jewels: ItemDto[];
-  /** Active weapon set of the active item set (1 or 2). */
-  weaponSet: 1 | 2;
+  /** Active weapon set of the active item set (1-based, e.g. 1, 2 or 3). */
+  weaponSet: number;
+  /** Total number of available weapon sets (at least 2; 3+ with `Gain an additional Weapon Set`). */
+  weaponSetCount: number;
   skillGroups: SkillGroupDto[];
   passives: PassivesDto;
 }

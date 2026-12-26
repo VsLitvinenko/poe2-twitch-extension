@@ -142,6 +142,16 @@
   color: #b48fd0;
 }
 
+.node-row__ws {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #ff6b6b;
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  border-radius: 3px;
+  padding: 0 4px;
+}
+
 .node-row__option {
   font-size: 10.5px;
   color: var(--gold);

@@ -797,6 +797,7 @@ export const MOCK_BUILD: BuildDto = {
     }
   ],
   "weaponSet": 1,
+  "weaponSetCount": 2,
   "skillGroups": [
     {
       "index": 1,
@@ -805,6 +806,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": "Tree:8415",
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Life Remnants",
@@ -881,6 +886,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Exsanguinate",
@@ -957,6 +966,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": "Item:16:Screamcatcher, Roaring Staff",
       "slot": "Weapon 1",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Unleash",
@@ -1022,6 +1035,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": "Item:16:Screamcatcher, Roaring Staff",
       "slot": "Weapon 1",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Eternal Screams",
@@ -1098,6 +1115,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": "Item:15:Atziri's Acuity, Moulded Mitts",
       "slot": "Gloves",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Herald of the Royal Queen",
@@ -1163,6 +1184,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Bone Cage",
@@ -1239,6 +1264,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Blasphemy",
@@ -1315,6 +1344,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": true,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Bonestorm",
@@ -1391,6 +1424,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Vulnerability",
@@ -1456,6 +1493,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Ravenous Swarm",
@@ -1532,6 +1573,10 @@ export const MOCK_BUILD: BuildDto = {
       "isMain": false,
       "source": "Tree:26282",
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Exsanguinate",
@@ -1820,6 +1865,7 @@ export const MOCK_BUILD: BuildDto = {
         "itemId": 5
       }
     ],
+    "weaponSetNodes": [],
     "summary": {
       "keystones": [
         {

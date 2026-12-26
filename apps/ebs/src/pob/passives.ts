@@ -6,6 +6,7 @@ import type {
   TreeDataDto,
   TreeNodeDto,
   VariantOverrideDto,
+  WeaponSetNodesDto,
 } from '@poe2-twitch/shared';
 import { parseIdList, toNumber } from './util.js';
 import type { PobSpecXml, PobTreeXml } from './xml-types.js';
@@ -36,6 +37,31 @@ export function getActiveSpecTreeVersion(treeXml: PobTreeXml | undefined): strin
   const spec = findActiveSpec(treeXml);
   const version = spec?.treeVersion?.trim();
   return version ? version : null;
+}
+
+/**
+ * Collects `<WeaponSetN nodes="…">` groups of the active spec. Jewel sockets are never
+ * attributed to a weapon set: any passive-tree jewel socket is always active for all sets.
+ */
+function parseWeaponSetNodes(
+  spec: PobSpecXml | undefined,
+  tree: TreeDataDto,
+): WeaponSetNodesDto[] {
+  if (!spec) return [];
+  const result: WeaponSetNodesDto[] = [];
+  for (const [key, value] of Object.entries(spec)) {
+    const match = /^WeaponSet(\d+)$/.exec(key);
+    if (!match) continue;
+    const weaponSet = Number(match[1]);
+    if (!Number.isInteger(weaponSet) || weaponSet < 1) continue;
+    const raw = value as { nodes?: string } | undefined;
+    const nodeIds = parseIdList(raw?.nodes).filter((id) => {
+      const node = tree.nodes[String(id)];
+      return node !== undefined && !node.flags.includes('jewelSocket');
+    });
+    if (nodeIds.length > 0) result.push({ weaponSet, nodeIds });
+  }
+  return result.sort((a, b) => a.weaponSet - b.weaponSet);
 }
 
 export interface ParsePassivesResult {
@@ -92,6 +118,8 @@ export function parsePassives(
     .map((id) => tree.nodes[String(id)])
     .filter((n): n is TreeNodeDto => n !== undefined);
 
+  const weaponSetNodes = parseWeaponSetNodes(spec, tree);
+
   const keystones: PassiveNodeRefDto[] = [];
   const ascendancyNotables: PassiveNodeRefDto[] = [];
   const notables: PassiveNodeRefDto[] = [];
@@ -125,6 +153,7 @@ export function parsePassives(
       attributeOverride,
       variantOverrides,
       jewelSockets,
+      weaponSetNodes,
       summary: {
         keystones,
         ascendancyNotables,

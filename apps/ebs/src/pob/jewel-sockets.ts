@@ -1,10 +1,8 @@
 import type { JewelSocketDto, TreeDataDto } from '@poe2-twitch/shared';
-import { ITEM_SLOTS } from '@poe2-twitch/shared';
+import { isKnownItemSlot, isSlotActiveInWeaponSet } from '@poe2-twitch/shared';
 import { parseItemText, parseWeaponSet, type ParsedItem } from './items.js';
 import { toNumber } from './util.js';
 import type { PobItemXml, PobItemsXml } from './xml-types.js';
-
-const SUPPORTED_SLOT_SET = new Set<string>(ITEM_SLOTS);
 
 /** PoB `PassiveSpec.ResolveGrantedPassiveNodes` order for `SinisterJewelSockets` (Voices). */
 const VOICES_SINISTER_SOCKET_ALIASES = [
@@ -24,13 +22,10 @@ function normalizePassiveName(name: string): string {
   return name.trim().toLowerCase();
 }
 
-function isSlotActiveForWeaponSet(slotName: string, weaponSet: 1 | 2): boolean {
-  if (slotName === 'Weapon 1 Swap' || slotName === 'Weapon 2 Swap') return weaponSet === 2;
-  if (slotName === 'Weapon 1' || slotName === 'Weapon 2') return weaponSet === 1;
-  return true;
-}
-
-/** Item ids equipped in the active `ItemSet` (weapon-set slots follow the active weapon set). */
+/**
+ * Item ids equipped in the active `ItemSet` (weapon-set slots follow the active weapon set).
+ * Only item slots are filtered here: passive-tree jewel sockets are always active for every weapon set.
+ */
 function activeEquippedItemIds(itemsXml: PobItemsXml | undefined): number[] {
   if (!itemsXml) return [];
   const sets = itemsXml.ItemSet ?? [];
@@ -42,8 +37,8 @@ function activeEquippedItemIds(itemsXml: PobItemsXml | undefined): number[] {
   const seen = new Set<number>();
   for (const slot of activeSet.Slot ?? []) {
     const slotName = (slot.name ?? '').trim();
-    if (!SUPPORTED_SLOT_SET.has(slotName)) continue;
-    if (!isSlotActiveForWeaponSet(slotName, weaponSet)) continue;
+    if (!isKnownItemSlot(slotName)) continue;
+    if (!isSlotActiveInWeaponSet(slotName, weaponSet)) continue;
     const itemId = toNumber(slot.itemId);
     if (itemId === null || itemId <= 0 || seen.has(itemId)) continue;
     seen.add(itemId);

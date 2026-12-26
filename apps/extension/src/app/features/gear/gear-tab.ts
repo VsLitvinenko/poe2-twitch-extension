@@ -8,23 +8,23 @@ import {
 } from '@angular/core';
 import {
   CHARM_SLOTS,
-  WEAPON_SET_SLOTS,
+  isWeaponSetSlot,
+  weaponSlotLabel,
   type ItemDto,
   type ItemSlot as ItemSlotName,
+  type WeaponSlotBase,
 } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 import { ItemSlot } from './item-slot';
 import { ItemTooltip } from './item-tooltip';
 
-type WeaponSet = 1 | 2;
-
 interface SlotDef {
   /** Stable key for tracking (the label changes with the active weapon set). */
   key: string;
-  /** PoB slot label used to look up the item. */
+  /** PoB slot label used to look up the item (weapon slots only for weapon set 1). */
   label: ItemSlotName;
-  /** PoB slot label shown when weapon set 2 is active (weapon slots only). */
-  set2Label?: ItemSlotName;
+  /** Weapon slot base whose label changes with the active weapon set (`Weapon 1` / `Weapon 2`). */
+  weaponBase?: WeaponSlotBase;
   /** Named cell in the equipment panel's `grid-template-areas`. */
   area: string;
   /** Rendered only when the build actually has an item in this slot. */
@@ -40,8 +40,8 @@ interface SlotDef {
  * on the bottom sides, charms in the six half-columns between them.
  */
 const SLOT_LAYOUT: readonly SlotDef[] = [
-  { key: 'weapon1', label: 'Weapon 1', set2Label: 'Weapon 1 Swap', area: 'weapon1' },
-  { key: 'weapon2', label: 'Weapon 2', set2Label: 'Weapon 2 Swap', area: 'weapon2' },
+  { key: 'weapon1', label: 'Weapon 1', weaponBase: 'Weapon 1', area: 'weapon1' },
+  { key: 'weapon2', label: 'Weapon 2', weaponBase: 'Weapon 2', area: 'weapon2' },
   { key: 'helmet', label: 'Helmet', area: 'helmet' },
   { key: 'body', label: 'Body Armour', area: 'body' },
   { key: 'gloves', label: 'Gloves', area: 'gloves' },
@@ -58,8 +58,6 @@ const SLOT_LAYOUT: readonly SlotDef[] = [
 const CHARM_LAYOUT: readonly { key: string; label: ItemSlotName }[] = CHARM_SLOTS.map(
   (label, index) => ({ key: `charm${index + 1}`, label }),
 );
-
-const WEAPON_SLOTS = new Set<string>(WEAPON_SET_SLOTS);
 
 interface WeaponSetGroup {
   key: string;
@@ -82,16 +80,26 @@ const WEAPON_SET_GROUPS: readonly WeaponSetGroup[] = [
 export class GearTab {
   protected readonly store = inject(BuildStore);
 
-  protected readonly weaponSets: readonly WeaponSet[] = [1, 2];
+  /** Total number of weapon sets available in the build (at least 2). */
+  protected readonly weaponSetCount = computed(() =>
+    Math.max(2, this.store.build()?.weaponSetCount ?? 2),
+  );
+
+  /** 1-based weapon sets available in the build, in display order. */
+  protected readonly weaponSets = computed(() =>
+    Array.from({ length: this.weaponSetCount() }, (_, i) => i + 1),
+  );
+
   protected readonly weaponSetGroups = WEAPON_SET_GROUPS;
 
   protected readonly hoveredItem = signal<ItemDto | null>(null);
   protected readonly pinnedItem = computed(() => this.store.selectedItem());
 
-  /** Active weapon set, initialised from the build and switchable locally (Weapon 1/2 ↔ Swap). */
-  protected readonly weaponSet = linkedSignal<WeaponSet>(() =>
-    this.store.build()?.weaponSet === 2 ? 2 : 1,
-  );
+  /** Active weapon set, initialised from the build and switchable locally. */
+  protected readonly weaponSet = linkedSignal<number>(() => {
+    const active = this.store.build()?.weaponSet ?? 1;
+    return Math.min(Math.max(1, Math.trunc(active) || 1), this.weaponSetCount());
+  });
 
   private readonly itemsBySlot = computed(
     () => new Map((this.store.build()?.items ?? []).map((item) => [item.slot, item])),
@@ -101,12 +109,20 @@ export class GearTab {
     const bySlot = this.itemsBySlot();
     const set = this.weaponSet();
     return SLOT_LAYOUT.flatMap((slot) => {
-      const label = set === 2 && slot.set2Label ? slot.set2Label : slot.label;
+      const label = slot.weaponBase ? weaponSlotLabel(slot.weaponBase, set) : slot.label;
       const item = bySlot.get(label) ?? null;
       if (slot.optional && !item) return [];
       return [{ key: slot.key, label, area: slot.area, item }];
     });
   });
+
+  /** Style for the weapon-set button mark: one vertical bar per set number. */
+  protected setMarkStyle(set: number): Record<string, string> {
+    return {
+      width: `${Math.max(1, set) * 4 - 2}px`,
+      background: 'repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px)',
+    };
+  }
 
   /** Charms with an item, in slot order (max 6; charms 4–6 wrap to the second row). */
   protected readonly charms = computed(() => {
@@ -131,12 +147,12 @@ export class GearTab {
     return Math.floor(index / 3) + 1;
   }
 
-  protected selectWeaponSet(set: WeaponSet): void {
+  protected selectWeaponSet(set: number): void {
     if (this.weaponSet() === set) return;
     this.weaponSet.set(set);
     this.hoveredItem.set(null);
     const selected = this.store.selectedItem();
-    if (selected && WEAPON_SLOTS.has(selected.slot)) {
+    if (selected && isWeaponSetSlot(selected.slot)) {
       this.store.selectItem(null);
     }
   }

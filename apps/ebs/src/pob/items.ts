@@ -1,10 +1,8 @@
 import type { ItemDto, ItemPropertyDto, ItemRarity, JewelSocketDto } from '@poe2-twitch/shared';
-import { ITEM_SLOTS } from '@poe2-twitch/shared';
+import { isKnownItemSlot, isSlotActiveInWeaponSet } from '@poe2-twitch/shared';
 import { isBaseName, resolveMagicBaseType } from './item-bases.js';
 import { toNumber } from './util.js';
 import type { PobItemXml, PobItemsXml } from './xml-types.js';
-
-const SUPPORTED_SLOT_SET = new Set<string>(ITEM_SLOTS);
 
 /** Item header lines like `Energy Shield: 328` that are shown as properties in the tooltip. */
 const PROPERTY_KEYS = new Set([
@@ -326,14 +324,40 @@ function findItemXml(itemsXml: PobItemsXml, itemId: number): PobItemXml | undefi
 
 /**
  * Active weapon set of the active `ItemSet` (`ItemSet weaponSet`, falling back to the
- * `<Items weaponSet>` attribute and then to set 1). Sets 3+ are treated as set 2.
+ * `<Items weaponSet>` attribute and then to set 1). Returned as a 1-based integer without
+ * an upper bound so future `Weapon N Set 3+` slots keep working.
  */
-export function parseWeaponSet(itemsXml: PobItemsXml | undefined): 1 | 2 {
+export function parseWeaponSet(itemsXml: PobItemsXml | undefined): number {
   if (!itemsXml) return 1;
   const sets = itemsXml.ItemSet ?? [];
   const activeSet = sets.find((set) => set.id === itemsXml.activeItemSet) ?? sets[0];
   const raw = toNumber(activeSet?.weaponSet ?? itemsXml.weaponSet) ?? 1;
-  return raw >= 2 ? 2 : 1;
+  const normalized = Math.trunc(raw);
+  return normalized >= 1 ? normalized : 1;
+}
+
+/** Implicit and explicit mod lines of items equipped in the active `ItemSet` for the active weapon set. */
+export function activeEquippedItemMods(itemsXml: PobItemsXml | undefined): string[] {
+  if (!itemsXml) return [];
+  const sets = itemsXml.ItemSet ?? [];
+  const activeSet = sets.find((set) => set.id === itemsXml.activeItemSet) ?? sets[0];
+  if (!activeSet) return [];
+
+  const weaponSet = parseWeaponSet(itemsXml);
+  const mods: string[] = [];
+  for (const slot of activeSet.Slot ?? []) {
+    const slotName = (slot.name ?? '').trim();
+    if (!isKnownItemSlot(slotName)) continue;
+    if (!isSlotActiveInWeaponSet(slotName, weaponSet)) continue;
+    const itemId = toNumber(slot.itemId);
+    if (itemId === null || itemId <= 0) continue;
+    const raw = findItemXml(itemsXml, itemId);
+    const text = raw?.['#text'];
+    if (typeof text !== 'string' || !text.trim()) continue;
+    const parsed = parseItemText(text);
+    mods.push(...parsed.implicits, ...parsed.explicits);
+  }
+  return mods;
 }
 
 function toItemDto(slot: string, parsed: ParsedItem): ItemDto {
@@ -376,7 +400,7 @@ export function parseItems(itemsXml: PobItemsXml | undefined): ItemDto[] {
 
   for (const slot of activeSet.Slot ?? []) {
     const slotName = (slot.name ?? '').trim();
-    if (!SUPPORTED_SLOT_SET.has(slotName) || seenSlots.has(slotName)) continue;
+    if (!isKnownItemSlot(slotName) || seenSlots.has(slotName)) continue;
     const itemId = toNumber(slot.itemId);
     if (itemId === null || itemId <= 0) continue;
     const raw = findItemXml(itemsXml, itemId);

@@ -33,6 +33,9 @@
                       <span class="node-row__asc">{{ node.ascendancyName }}</span>
                     }
                     @if (expandedRows().get(node.id); as row) {
+                      @if (row.weaponSet !== null) {
+                        <span class="node-row__ws">WS {{ row.weaponSet }}</span>
+                      }
                       @if (row.optionName) {
                         <span class="node-row__option">{{ row.optionName }}</span>
                       }

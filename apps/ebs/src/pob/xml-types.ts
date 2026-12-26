@@ -54,12 +54,20 @@ export interface PobGemXml {
   enabled?: string;
 }
 
+export interface PobWeaponSetXml {
+  nodes?: string;
+}
+
 export interface PobSkillXml {
   enabled?: string;
   label?: string;
   mainActiveSkill?: string;
   source?: string;
   slot?: string;
+  set1?: string;
+  set2?: string;
+  set3?: string;
+  [key: `set${number}`]: string | undefined;
   Gem?: PobGemXml[];
 }
 
@@ -93,6 +101,10 @@ export interface PobSpecXml {
   treeVersion?: string;
   nodes?: string;
   ascendancyInternalId?: string;
+  WeaponSet1?: PobWeaponSetXml;
+  WeaponSet2?: PobWeaponSetXml;
+  WeaponSet3?: PobWeaponSetXml;
+  [key: `WeaponSet${number}`]: PobWeaponSetXml | undefined;
   Sockets?: { Socket?: PobSocketXml[] };
   Overrides?: {
     VariantOverride?: PobVariantOverrideXml[];

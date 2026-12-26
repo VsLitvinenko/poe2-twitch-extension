@@ -9,13 +9,14 @@ import {
 } from '../icons/icon-resolver.js';
 import { decodePobCode } from './decode.js';
 import { PobError } from './errors.js';
-import { parseItems, parseJewelItems, parseWeaponSet } from './items.js';
+import { parseItems, parseJewelItems, parseWeaponSet, activeEquippedItemMods } from './items.js';
 import { resolveAllocatedJewelSockets } from './jewel-sockets.js';
 import { getActiveSpecTreeVersion, parsePassives } from './passives.js';
 import { resolveMainSkillName, parseSkillGroups } from './skills.js';
 import { parseStats } from './stats.js';
 import { loadTreeData } from './tree-data.js';
 import { toNumber } from './util.js';
+import { resolveWeaponSetCount } from './weapon-sets.js';
 import { parsePobXml } from './xml.js';
 
 export interface ParseBuildOptions {
@@ -111,7 +112,34 @@ export async function parseBuild(
   const ascendancy = (buildXml.ascendClassName ?? '').trim();
   const level = toNumber(buildXml.level) ?? 0;
   const mainSkillGroup = toNumber(buildXml.mainSocketGroup);
-  const skillGroups = parseSkillGroups(root.Skills, buildXml.mainSocketGroup);
+
+  const { passives } = parsePassives(root.Tree, tree, { className, ascendancy });
+  const usedJewelSockets = resolveAllocatedJewelSockets(
+    tree,
+    passives.jewelSockets,
+    passives.allocatedNodeIds,
+    root.Items,
+  );
+  const items = parseItems(root.Items);
+  const jewels = parseJewelItems(root.Items, usedJewelSockets);
+  const weaponSet = parseWeaponSet(root.Items);
+
+  const variantByNode = new Map(passives.variantOverrides.map((v) => [v.nodeId, v]));
+  const allocatedNodeStats = passives.allocatedNodeIds.flatMap((id) => {
+    const node = tree.nodes[String(id)];
+    if (!node) return [];
+    return variantByNode.get(id)?.stats ?? node.stats;
+  });
+  const jewelMods = jewels.flatMap((jewel) => [...jewel.implicits, ...jewel.explicits]);
+  const weaponSetCount = resolveWeaponSetCount({
+    activeWeaponSet: weaponSet,
+    allocatedNodeStats,
+    equippedItemMods: [...activeEquippedItemMods(root.Items), ...jewelMods],
+    weaponSetNodes: passives.weaponSetNodes,
+    filledSlotNames: items.map((item) => item.slot),
+  });
+
+  const skillGroups = parseSkillGroups(root.Skills, buildXml.mainSocketGroup, weaponSetCount);
   const mainSkillName = resolveMainSkillName(skillGroups, buildXml.mainSocketGroup);
 
   const meta: BuildMetaDto = {
@@ -128,20 +156,13 @@ export async function parseBuild(
   const poeNinjaUrl = request.poeNinjaUrl?.trim();
   if (poeNinjaUrl) meta.poeNinjaUrl = poeNinjaUrl;
 
-  const { passives } = parsePassives(root.Tree, tree, { className, ascendancy });
-  const usedJewelSockets = resolveAllocatedJewelSockets(
-    tree,
-    passives.jewelSockets,
-    passives.allocatedNodeIds,
-    root.Items,
-  );
-
   const build: BuildDto = {
     meta,
     stats: parseStats(buildXml),
-    items: parseItems(root.Items),
-    jewels: parseJewelItems(root.Items, usedJewelSockets),
-    weaponSet: parseWeaponSet(root.Items),
+    items,
+    jewels,
+    weaponSet,
+    weaponSetCount,
     skillGroups,
     passives,
   };

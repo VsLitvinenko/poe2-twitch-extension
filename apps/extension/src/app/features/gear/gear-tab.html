@@ -6,7 +6,7 @@
         role="group"
         [attr.aria-label]="group.label"
       >
-        @for (set of weaponSets; track set) {
+        @for (set of weaponSets(); track set) {
           <button
             type="button"
             class="sets__btn"
@@ -16,7 +16,7 @@
             [title]="'Weapon set ' + set"
             (click)="selectWeaponSet(set)"
           >
-            <span class="sets__mark" [class.sets__mark--double]="set === 2" aria-hidden="true"></span>
+            <span class="sets__mark" [style]="setMarkStyle(set)" aria-hidden="true"></span>
           </button>
         }
       </div>

@@ -29,6 +29,14 @@
     <span class="legend"><i class="legend__dot legend__dot--keystone"></i>Keystone</span>
     <span class="legend"><i class="legend__dot legend__dot--asc"></i>Ascendancy</span>
     <span class="legend"><i class="legend__dot legend__dot--socket"></i>Jewel socket</span>
+    <span class="legend">
+      <span class="legend__ws-dots">
+        @for (set of weaponSetLegend(); track set) {
+          <i class="legend__dot" [style.background]="weaponSetColor(set)"></i>
+        }
+      </span>
+      Weapon set
+    </span>
   </div>
 
   @if (tooltipView(); as tip) {
@@ -46,6 +54,11 @@
           <span class="tree-tip__badge">Allocated</span>
         }
       </div>
+      @if (tip.weaponSet !== null) {
+        <div class="tree-tip__ws" [style.color]="weaponSetColor(tip.weaponSet)">
+          Weapon set {{ tip.weaponSet }} only
+        </div>
+      }
       @if (tip.subtitle) {
         <div class="tree-tip__subtitle">{{ tip.subtitle }}</div>
       }

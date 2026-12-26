@@ -926,6 +926,7 @@ export const MOCK_BUILD_3: BuildDto = {
     }
   ],
   "weaponSet": 1,
+  "weaponSetCount": 2,
   "skillGroups": [
     {
       "index": 1,
@@ -934,6 +935,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Tree:30233",
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Ritual Sacrifice",
@@ -955,6 +960,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Default Attack",
       "slot": "Weapon 2",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Raise Shield",
@@ -976,6 +985,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Item:10:Gloomform, Runemastered Waxed Jacket",
       "slot": "Body Armour",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Shadow Illusion",
@@ -1052,6 +1065,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Item:15:Nightscale, Pauascale Gloves",
       "slot": "Gloves",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Siren's Scales",
@@ -1106,6 +1123,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Item:22:Fellflight, Stellar Amulet",
       "slot": "Amulet",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Rend",
@@ -1160,6 +1181,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Default Attack",
       "slot": "Weapon 2 Swap",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Parry",
@@ -1181,6 +1206,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Herald of Ice",
@@ -1246,6 +1275,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Overwhelming Presence",
@@ -1278,6 +1311,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": true,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Remnants of Kalguur",
@@ -1332,6 +1369,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Whispers of the Damned",
@@ -1397,6 +1438,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Pounce",
@@ -1473,6 +1518,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Default Attack",
       "slot": "Weapon 1",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Sword Slash",
@@ -1494,6 +1543,10 @@ export const MOCK_BUILD_3: BuildDto = {
       "isMain": false,
       "source": "Default Attack",
       "slot": "Weapon 1 Swap",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Dagger Stab",
@@ -1816,6 +1869,7 @@ export const MOCK_BUILD_3: BuildDto = {
         "itemId": 3
       }
     ],
+    "weaponSetNodes": [],
     "summary": {
       "keystones": [
         {

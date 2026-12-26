@@ -21,6 +21,8 @@ interface EdgeBase {
   x2: number;
   y2: number;
   allocated: boolean;
+  /** 1-based weapon set of the endpoint(s) this edge belongs to, or `null` when unrestricted. */
+  weaponSet: number | null;
   bounds: Bounds;
 }
 
@@ -34,6 +36,8 @@ export interface RenderNode {
   y: number;
   radius: number;
   allocated: boolean;
+  /** 1-based weapon set this node is restricted to, or `null` for nodes active in all sets. */
+  weaponSet: number | null;
 }
 
 export interface TreeScene {
@@ -84,6 +88,15 @@ export function buildScene(tree: TreeDataDto, passives: PassivesDto): TreeScene 
     nodesById.set(node.id, node);
   }
 
+  const weaponSetByNode = new Map<number, number>();
+  for (const group of passives.weaponSetNodes ?? []) {
+    for (const nodeId of group.nodeIds) {
+      // Jewel sockets are always active for every weapon set, even if a build lists them.
+      if (nodesById.get(nodeId)?.flags.includes('jewelSocket')) continue;
+      if (!weaponSetByNode.has(nodeId)) weaponSetByNode.set(nodeId, group.weaponSet);
+    }
+  }
+
   const { orbitRadii } = tree.constants;
   const edges: EdgeShape[] = [];
 
@@ -96,6 +109,11 @@ export function buildScene(tree: TreeDataDto, passives: PassivesDto): TreeScene 
     if ((n1.ascendancyName ?? null) !== (n2.ascendancyName ?? null)) continue;
 
     const allocatedEdge = allocated.has(a) && allocated.has(b);
+    const wsA = weaponSetByNode.get(a) ?? null;
+    const wsB = weaponSetByNode.get(b) ?? null;
+    // An edge leading to a weapon-set node inherits that set's colour; an edge between two
+    // different sets stays neutral.
+    const edgeWeaponSet = wsA !== null && wsB !== null ? (wsA === wsB ? wsA : null) : (wsA ?? wsB);
     const base = {
       a,
       b,
@@ -104,6 +122,7 @@ export function buildScene(tree: TreeDataDto, passives: PassivesDto): TreeScene 
       x2: n2.x,
       y2: n2.y,
       allocated: allocatedEdge,
+      weaponSet: edgeWeaponSet,
       bounds: {
         minX: Math.min(n1.x, n2.x),
         maxX: Math.max(n1.x, n2.x),
@@ -176,6 +195,7 @@ export function buildScene(tree: TreeDataDto, passives: PassivesDto): TreeScene 
       y: node.y,
       radius,
       allocated: isAllocated,
+      weaponSet: weaponSetByNode.get(node.id) ?? null,
     });
     if (isAllocated) {
       if (node.x < minX) minX = node.x;

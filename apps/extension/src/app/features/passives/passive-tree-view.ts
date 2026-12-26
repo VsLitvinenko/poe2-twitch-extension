@@ -21,6 +21,7 @@ import {
   fitTransform,
   traceEdge,
   type Bounds,
+  type EdgeShape,
   type RenderNode,
   type TreeScene,
   type ViewTransform,
@@ -56,6 +57,7 @@ interface TooltipView {
   type: string;
   ascendancyName: string | null;
   allocated: boolean;
+  weaponSet: number | null;
   optionName: string | null;
   stats: string[];
   pinned: boolean;
@@ -63,6 +65,13 @@ interface TooltipView {
   y: number;
   flipX: boolean;
   flipY: boolean;
+}
+
+/** Colour palette for passive nodes restricted to a specific weapon set (cycles for set 6+). */
+const WEAPON_SET_COLORS = ['#ff6b6b', '#38bdf8', '#a3e635', '#f59e0b', '#4fd1c5'] as const;
+
+export function weaponSetColor(weaponSet: number): string {
+  return WEAPON_SET_COLORS[(Math.max(1, weaponSet) - 1) % WEAPON_SET_COLORS.length]!;
 }
 
 const FIT_PADDING = 28;
@@ -87,6 +96,14 @@ export class PassiveTreeView {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly size = signal({ width: 0, height: 0 });
+  protected readonly weaponSetColor = weaponSetColor;
+
+  /** Weapon set numbers shown in the legend: the first three, or as many as the build uses. */
+  protected readonly weaponSetLegend = computed(() => {
+    const used = (this.passives().weaponSetNodes ?? []).map((g) => g.weaponSet);
+    const count = Math.max(3, ...used);
+    return Array.from({ length: count }, (_, i) => i + 1);
+  });
   protected readonly view = signal<ViewTransform>({ scale: 1, offsetX: 0, offsetY: 0 });
   protected readonly hovered = signal<RenderNode | null>(null);
   protected readonly pinned = signal<RenderNode | null>(null);
@@ -135,6 +152,7 @@ export class PassiveTreeView {
       type: nodeFlagLabel(node.flags, node.ascendancyName),
       ascendancyName: node.ascendancyName ?? null,
       allocated: rn.allocated,
+      weaponSet: rn.weaponSet,
       optionName,
       stats,
       pinned: this.pinned()?.node.id === node.id,
@@ -548,18 +566,26 @@ export class PassiveTreeView {
     ctx.lineWidth = clamp(9 * scale, 0.5, 2.5);
     ctx.stroke();
 
-    // --- Allocated edges (glow + core) ---
-    ctx.beginPath();
+    // --- Allocated edges (glow + core), coloured per weapon set ---
+    const allocatedByWeaponSet = new Map<number | null, EdgeShape[]>();
     for (const e of scene.edges) {
       if (!e.allocated || !inView(e.bounds)) continue;
-      traceEdge(ctx, e, view);
+      const list = allocatedByWeaponSet.get(e.weaponSet);
+      if (list) list.push(e);
+      else allocatedByWeaponSet.set(e.weaponSet, [e]);
     }
-    ctx.strokeStyle = 'rgba(232, 201, 122, 0.22)';
-    ctx.lineWidth = clamp(15 * scale, 1.5, 5.5) * 2.8;
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(242, 216, 146, 0.95)';
-    ctx.lineWidth = clamp(15 * scale, 1.5, 5.5);
-    ctx.stroke();
+    const edgeWidth = clamp(15 * scale, 1.5, 5.5);
+    for (const [weaponSet, edges] of allocatedByWeaponSet) {
+      ctx.beginPath();
+      for (const e of edges) traceEdge(ctx, e, view);
+      const color = weaponSet !== null ? weaponSetColor(weaponSet) : null;
+      ctx.strokeStyle = color ? `${color}38` : 'rgba(232, 201, 122, 0.22)';
+      ctx.lineWidth = edgeWidth * 2.8;
+      ctx.stroke();
+      ctx.strokeStyle = color ?? 'rgba(242, 216, 146, 0.95)';
+      ctx.lineWidth = edgeWidth;
+      ctx.stroke();
+    }
 
     // --- Unallocated nodes ---
     const dotAlpha = 0.35 + 0.4 * zoomNorm;
@@ -586,19 +612,20 @@ export class PassiveTreeView {
       const rPx = n.radius * scale;
       if (sx < -rPx - 12 || sx > width + rPx + 12 || sy < -rPx - 12 || sy > height + rPx + 12) continue;
       const rr = Math.max(rPx, MIN_ALLOCATED_RPX);
+      const wsColor = n.weaponSet !== null ? weaponSetColor(n.weaponSet) : null;
 
-      // Soft golden halo so the build stands out at every zoom level.
+      // Soft halo so the build stands out at every zoom level (tinted for weapon-set nodes).
       ctx.beginPath();
       ctx.arc(sx, sy, rr + Math.max(2, rr * 0.4), 0, TAU);
-      ctx.fillStyle = 'rgba(232, 201, 122, 0.16)';
+      ctx.fillStyle = wsColor ? `${wsColor}38` : 'rgba(232, 201, 122, 0.16)';
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(sx, sy, rr, 0, TAU);
-      ctx.fillStyle = '#f0d58c';
+      ctx.fillStyle = wsColor ?? '#f0d58c';
       ctx.fill();
       ctx.lineWidth = Math.max(1, rr * 0.28);
-      ctx.strokeStyle = 'rgba(92, 68, 28, 0.9)';
+      ctx.strokeStyle = wsColor ? 'rgba(16, 12, 8, 0.9)' : 'rgba(92, 68, 28, 0.9)';
       ctx.stroke();
     }
 

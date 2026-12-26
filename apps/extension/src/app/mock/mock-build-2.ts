@@ -809,6 +809,7 @@ export const MOCK_BUILD_2: BuildDto = {
     }
   ],
   "weaponSet": 1,
+  "weaponSetCount": 2,
   "skillGroups": [
     {
       "index": 1,
@@ -817,6 +818,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": "Tree:50098",
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Into the Breach",
@@ -871,6 +876,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Rhoa Mount",
@@ -947,6 +956,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Herald of Plague",
@@ -990,6 +1003,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Gas Arrow",
@@ -1066,6 +1083,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Toxic Growth",
@@ -1142,6 +1163,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Blasphemy",
@@ -1218,6 +1243,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": true,
       "source": null,
       "slot": null,
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Poisonburst Arrow",
@@ -1294,6 +1323,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": "Item:12:Havoc Beads, Absent Amulet",
       "slot": "Amulet",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Rhoa Mount",
@@ -1315,6 +1348,10 @@ export const MOCK_BUILD_2: BuildDto = {
       "isMain": false,
       "source": "Default Attack",
       "slot": "Weapon 1",
+      "weaponSets": [
+        1,
+        2
+      ],
       "gems": [
         {
           "name": "Bow Shot",
@@ -1616,6 +1653,7 @@ export const MOCK_BUILD_2: BuildDto = {
         "itemId": 5
       }
     ],
+    "weaponSetNodes": [],
     "summary": {
       "keystones": [
         {

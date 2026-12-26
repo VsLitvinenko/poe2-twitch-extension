@@ -226,6 +226,7 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   // Items: 14 filled slots out of 20 items in the XML.
   assert.equal(build.items.length, 14);
   assert.equal(build.weaponSet, 1);
+  assert.equal(build.weaponSetCount, 2);
   assert.deepEqual(
     build.items.map((i) => i.slot),
     [
@@ -312,6 +313,9 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   assert.equal(build.skillGroups[10]!.source, 'Tree:26282');
   assert.equal(build.skillGroups[1]!.source, null);
   assert.equal(build.skillGroups[1]!.slot, null);
+  // Weapon set flags: Unleash is bound to Weapon 1, Life Remnants is active in both sets.
+  assert.deepEqual(build.skillGroups[2]!.weaponSets, [1]);
+  assert.deepEqual(build.skillGroups[0]!.weaponSets, [1, 2]);
 
   // Passives: 147 allocated nodes; 3 keystones / 5 ascendancy notables / 25 notables / 5 sockets.
   const p = build.passives;
@@ -338,6 +342,7 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
     32,
   );
   assert.equal(p.variantOverrides.length, 7);
+  assert.deepEqual(p.weaponSetNodes, []);
   const fireTattoo = p.variantOverrides.find((v) => v.nodeId === 7855)!;
   assert.equal(fireTattoo.name, 'Fire Tattoo of Ngamahu');
   assert.deepEqual(fireTattoo.stats, ['+5% to Fire Resistance']);
@@ -580,4 +585,184 @@ test('tree asset: edge orbit sign matches normalized [min, max] endpoint order',
   assert.equal(orbitOf(8415, 59822), 0); // Sanguimancy <-> Blood Mage
   const sentinel = tree.edges.find(([, , orbit]) => Math.abs(orbit) === 2147483647);
   assert.ok(sentinel, 'expected at least one INT_MAX orbit edge');
+});
+
+test('parseBuild: Manifold Master grants a third weapon set (duelist fixture)', async () => {
+  const code = fs
+    .readFileSync(path.join(import.meta.dirname, 'fixtures', 'duelist-pob-code.txt'), 'utf8')
+    .trim();
+  const build = await parseBuild({ code });
+
+  // The third set comes from the allocated "Gain an additional Weapon Set" node, not from slots.
+  assert.equal(build.weaponSet, 1);
+  assert.equal(build.weaponSetCount, 3);
+
+  const bySlot = new Map(build.items.map((i) => [i.slot, i]));
+  assert.deepEqual(
+    ['Weapon 1', 'Weapon 1 Swap', 'Weapon 1 Set 3', 'Weapon 2', 'Weapon 2 Swap', 'Weapon 2 Set 3'].map(
+      (slot) => [slot, bySlot.get(slot)?.name, bySlot.get(slot)?.baseType],
+    ),
+    [
+      ['Weapon 1', "Oro's Sacrifice", 'Twilight Longsword'],
+      ['Weapon 1 Swap', 'Glyph Brand', 'Lumen Mace'],
+      ['Weapon 1 Set 3', 'Greentusk', 'Sanctuary Sword'],
+      ['Weapon 2', 'Empyrean Ram', 'Chronal Sceptre'],
+      ['Weapon 2 Swap', 'Sacred Flame', 'Shrine Sceptre'],
+      ['Weapon 2 Set 3', 'Greentusk', 'Sanctuary Sword'],
+    ],
+  );
+
+  // Passive nodes allocated only in a weapon set, parsed from `<WeaponSetN nodes="…">`.
+  assert.deepEqual(
+    build.passives.weaponSetNodes.map((g) => [g.weaponSet, g.nodeIds.length]),
+    [
+      [1, 10],
+      [2, 1],
+      [3, 10],
+    ],
+  );
+  assert.ok(!build.passives.weaponSetNodes.some((g) => g.nodeIds.includes(50042)));
+  // Every node in `weaponSetNodes` must be allocated; jewel sockets never belong to a set.
+  const { loadTreeData } = await import('../src/pob/tree-data.js');
+  const tree = loadTreeData('1_0')!;
+  const allocated = new Set(build.passives.allocatedNodeIds);
+  for (const group of build.passives.weaponSetNodes) {
+    assert.ok(group.nodeIds.every((id) => allocated.has(id)));
+    assert.ok(group.nodeIds.every((id) => !tree.nodes[String(id)]?.flags.includes('jewelSocket')));
+  }
+
+  // Skill groups carry their weapon set flags (`set1`/`set2`/`set3`).
+  const groupByName = (label: string, slot: string | null) =>
+    build.skillGroups.find((g) => g.label === label && g.slot === slot)!;
+  assert.deepEqual(groupByName('Sword Slash', 'Weapon 1').weaponSets, [1]);
+  assert.deepEqual(groupByName('Sand of the Dunes', null).weaponSets, [1, 2, 3]);
+  assert.deepEqual(groupByName('Purity of Fire', 'Weapon 2 Swap').weaponSets, [2]);
+  assert.deepEqual(groupByName('Mace Strike', 'Weapon 1 Swap').weaponSets, [2]);
+  assert.deepEqual(groupByName('Sword Slash', 'Weapon 1 Set 3').weaponSets, [3]);
+  assert.deepEqual(groupByName('Parry', 'Weapon 1 Set 3').weaponSets, [3]);
+  assert.deepEqual(groupByName('Engage', null).weaponSets, [1, 3]);
+});
+
+test('weapon-sets: resolves the set count from extensible sources', async () => {
+  const { additionalWeaponSetsFromMods, resolveWeaponSetCount, WEAPON_SET_BONUS_RULES } =
+    await import('../src/pob/weapon-sets.js');
+  const base = {
+    activeWeaponSet: 1,
+    allocatedNodeStats: [] as string[],
+    equippedItemMods: [] as string[],
+    weaponSetNodes: [] as { weaponSet: number; nodeIds: number[] }[],
+    filledSlotNames: [] as string[],
+  };
+
+  assert.equal(resolveWeaponSetCount(base), 2);
+  // Node stat grants an additional set.
+  assert.equal(
+    resolveWeaponSetCount({ ...base, allocatedNodeStats: ['Gain an additional Weapon Set'] }),
+    3,
+  );
+  // Item mod grants an additional set.
+  assert.equal(
+    resolveWeaponSetCount({ ...base, equippedItemMods: ['Gain an additional Weapon Set'] }),
+    3,
+  );
+  // Multiple sources stack; unknown lines are ignored.
+  assert.equal(
+    resolveWeaponSetCount({
+      ...base,
+      allocatedNodeStats: ['Gain an additional Weapon Set', 'Unrelated stat'],
+      equippedItemMods: ['Gain an additional Weapon Set'],
+    }),
+    4,
+  );
+  // Fallbacks: active set 3, a filled Set 3 slot or a WeaponSet3 node group.
+  assert.equal(resolveWeaponSetCount({ ...base, activeWeaponSet: 3 }), 3);
+  assert.equal(resolveWeaponSetCount({ ...base, filledSlotNames: ['Weapon 1 Set 3'] }), 3);
+  assert.equal(
+    resolveWeaponSetCount({
+      ...base,
+      weaponSetNodes: [{ weaponSet: 3, nodeIds: [1] }],
+    }),
+    3,
+  );
+  // Empty weapon-set groups do not raise the count.
+  assert.equal(
+    resolveWeaponSetCount({ ...base, weaponSetNodes: [{ weaponSet: 3, nodeIds: [] }] }),
+    2,
+  );
+  // Rules are an extensible table: adding a rule makes new wording work.
+  assert.equal(additionalWeaponSetsFromMods(['Gain an additional Weapon Set']), 1);
+  assert.ok(WEAPON_SET_BONUS_RULES.length >= 1);
+});
+
+test('slots: weaponSetSlotOf maps Set 3 slots and weaponSlotLabel formats them', async () => {
+  const { isWeaponSetSlot, weaponSetSlotOf, weaponSlotLabel } = await import('@poe2-twitch/shared');
+  assert.equal(weaponSetSlotOf('Weapon 1'), 1);
+  assert.equal(weaponSetSlotOf('Weapon 2'), 1);
+  assert.equal(weaponSetSlotOf('Weapon 1 Swap'), 2);
+  assert.equal(weaponSetSlotOf('Weapon 2 Swap'), 2);
+  assert.equal(weaponSetSlotOf('Weapon 1 Set 3'), 3);
+  assert.equal(weaponSetSlotOf('Weapon 2 Set 3'), 3);
+  assert.equal(weaponSetSlotOf('Weapon 1 Set 4'), 4);
+  assert.equal(weaponSetSlotOf('Helmet'), null);
+  assert.equal(weaponSetSlotOf('Weapon 1 Set 2'), null);
+  assert.equal(isWeaponSetSlot('Weapon 1 Set 3'), true);
+  assert.equal(isWeaponSetSlot('Helmet'), false);
+  assert.equal(weaponSlotLabel('Weapon 1', 1), 'Weapon 1');
+  assert.equal(weaponSlotLabel('Weapon 1', 2), 'Weapon 1 Swap');
+  assert.equal(weaponSlotLabel('Weapon 2', 3), 'Weapon 2 Set 3');
+});
+
+test('parseWeaponSet: keeps set numbers above 2 and clamps invalid values', async () => {
+  const { parseWeaponSet } = await import('../src/pob/items.js');
+  assert.equal(parseWeaponSet(undefined), 1);
+  assert.equal(parseWeaponSet({}), 1);
+  assert.equal(
+    parseWeaponSet({ activeItemSet: '1', ItemSet: [{ id: '1', weaponSet: '3' }] }),
+    3,
+  );
+  assert.equal(
+    parseWeaponSet({ activeItemSet: '1', ItemSet: [{ id: '1', weaponSet: '2' }] }),
+    2,
+  );
+  assert.equal(
+    parseWeaponSet({ activeItemSet: '1', ItemSet: [{ id: '1', weaponSet: '0' }] }),
+    1,
+  );
+  assert.equal(parseWeaponSet({ weaponSet: '3' }), 3);
+});
+
+test('slots: isSlotActiveInWeaponSet follows the active set; non-weapon slots stay active', async () => {
+  const { isKnownItemSlot, isSlotActiveInWeaponSet } = await import('@poe2-twitch/shared');
+  assert.equal(isSlotActiveInWeaponSet('Weapon 1 Set 3', 3), true);
+  assert.equal(isSlotActiveInWeaponSet('Weapon 1 Set 3', 1), false);
+  assert.equal(isSlotActiveInWeaponSet('Weapon 2 Set 3', 2), false);
+  assert.equal(isSlotActiveInWeaponSet('Weapon 1', 1), true);
+  assert.equal(isSlotActiveInWeaponSet('Weapon 1 Swap', 2), true);
+  assert.equal(isSlotActiveInWeaponSet('Helmet', 3), true);
+  assert.equal(isKnownItemSlot('Helmet'), true);
+  assert.equal(isKnownItemSlot('Weapon 1 Set 4'), true);
+  assert.equal(isKnownItemSlot('Unknown slot'), false);
+});
+
+test('resolveAllocatedJewelSockets: jewel sockets are active in every weapon set', async () => {
+  const { loadTreeData } = await import('../src/pob/tree-data.js');
+  const tree = loadTreeData('1_0')!;
+  const sockets = [{ nodeId: 344, itemId: 2 }];
+  for (const weaponSet of ['1', '2', '3']) {
+    const itemsXml = {
+      activeItemSet: '1',
+      ItemSet: [
+        {
+          id: '1',
+          weaponSet,
+          Slot: [{ name: 'Weapon 1', itemId: '0' }],
+        },
+      ],
+      Item: [{ id: '2', '#text': jewelText('Socketed Jewel') }],
+    };
+    assert.deepEqual(
+      resolveAllocatedJewelSockets(tree, sockets, [344], itemsXml).map((s) => s.nodeId),
+      [344],
+    );
+  }
 });
