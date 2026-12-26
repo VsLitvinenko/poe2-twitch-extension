@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject } from '@angular/core';
 import { BuildStore, type TabId } from '../../core/build-store';
 import { IconFallback } from '../../core/icon-fallback';
 import { TwitchService } from '../../core/twitch.service';
@@ -22,6 +22,7 @@ interface TabDef {
 export class BuildPanel {
   protected readonly store = inject(BuildStore);
   protected readonly twitch = inject(TwitchService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly characterIcon = computed(() => this.store.meta()?.iconUrl ?? null);
 
@@ -40,6 +41,14 @@ export class BuildPanel {
 
   protected close(): void {
     this.store.closePanel();
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  protected onDocumentPointerDown(event: PointerEvent): void {
+    const target = event.target;
+    if (target instanceof Node && !this.host.nativeElement.contains(target)) {
+      this.close();
+    }
   }
 
   protected selectMockBuild(id: string): void {

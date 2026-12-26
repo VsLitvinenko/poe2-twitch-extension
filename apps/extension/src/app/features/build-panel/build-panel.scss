@@ -238,9 +238,16 @@
 }
 
 .panel__state {
+  position: relative;
   padding: 32px 20px;
   text-align: center;
   color: var(--text-dim);
+
+  .close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
 }
 
 .panel__retry {

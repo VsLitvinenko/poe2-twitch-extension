@@ -117,12 +117,17 @@
         <div class="note__text">{{ build.meta.note }}</div>
       </footer>
     }
-  } @else if (store.loading()) {
-    <div class="panel__state">Loading build…</div>
   } @else {
     <div class="panel__state">
-      <div>{{ store.error() || 'No build configured yet.' }}</div>
-      <button class="panel__retry" type="button" (click)="refresh()">Try again</button>
+      <button class="close" type="button" aria-label="Close build panel" (click)="close()">
+        ✕
+      </button>
+      @if (store.loading()) {
+        <div>Loading build…</div>
+      } @else {
+        <div>{{ store.error() || 'No build configured yet.' }}</div>
+        <button class="panel__retry" type="button" (click)="refresh()">Try again</button>
+      }
     </div>
   }
 </section>
