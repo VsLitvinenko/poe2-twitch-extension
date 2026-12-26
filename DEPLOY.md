@@ -119,7 +119,7 @@ TWITCH_EXTENSION_SECRET=<base64-секрет из Extension Settings → Key>
    ```powershell
    Compress-Archive -Path apps\extension\dist\extension\browser\* -DestinationPath extension-v0.2.1.zip
    ```
-3. **Asset Hosting** (Extensions Management Console → нужная версия → Asset Hosting):
+3. **Asset Hosting** (Extensions Management Console → нужная версия → Asset Hosting; манифест/настройки расширения задаются здесь, в Dev Console — отдельного `manifest.json` в репозитории и zip нет):
    - **Testing Base URI**: `https://poe2tvtiltvinenko.ru/` (обязательно с `/` на конце);
    - **Тип расширения**: только **Video - Fullscreen** («Видео: на весь экран»), остальные типы не отмечать;
    - **Video - Fullscreen Viewer Path**: `index.html`;
