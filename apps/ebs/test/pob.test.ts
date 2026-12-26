@@ -220,7 +220,8 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
     mainSkillGroup: 8,
     mainSkillName: 'Bonestorm',
     treeVersion: '1_0',
-    iconUrl: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
+    // No resolver passed: icons stay null.
+    iconUrl: null,
   });
 
   // Items: 14 filled slots out of 20 items in the XML.
@@ -354,25 +355,6 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   assert.equal(build.stats.find((s) => s.key === 'Life')!.value, 3112);
 });
 
-test('characterIconUrl: ascendancy portrait, class fallback, null for unknown', async () => {
-  const { characterIconUrl } = await import('../src/icons/character-icons.js');
-  assert.equal(
-    characterIconUrl('Witch', 'Blood Mage'),
-    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
-  );
-  assert.equal(
-    characterIconUrl('Monk', 'Acolyte of Chayula'),
-    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFourb_Monk3.webp',
-  );
-  // Unknown/empty ascendancy falls back to the base class portrait.
-  assert.equal(
-    characterIconUrl('Witch', ''),
-    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour.webp',
-  );
-  assert.equal(characterIconUrl('  ranger ', 'Unknown Ascendancy'), 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexFour.webp');
-  assert.equal(characterIconUrl('Unknown', ''), null);
-});
-
 test('parseBuild: copies optional characterName / poeNinjaUrl into meta', async () => {
   const build = await parseBuild({
     code: fixtureCode,
@@ -407,8 +389,8 @@ test('parseBuild: fills icons via the provided resolver', async () => {
   }) as typeof fetch;
 
   const cachePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-icons-')), 'cache.json');
-  const { IconResolver } = await import('../src/icons/icon-resolver.js');
-  const icons = new IconResolver({ cachePath, fetchImpl: fakeFetch, concurrency: 8 });
+  const { Poe2DbIconResolver } = await import('../src/icons/poe2db-icon-resolver.js');
+  const icons = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch, concurrency: 8 });
   const build: BuildDto = await parseBuild({ code: fixtureCode }, { icons });
   await icons.flush();
 
@@ -417,15 +399,49 @@ test('parseBuild: fills icons via the provided resolver', async () => {
     mainGem.iconUrl,
     'https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/witchbonestorm.webp',
   );
+  assert.equal(
+    build.meta.iconUrl,
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
+  );
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Record<string, string | null>;
+  assert.equal(
+    saved['character:witch|blood mage'],
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
+  );
   assert.ok(build.items.every((i) => i.iconUrl === null));
   assert.ok(build.jewels.every((j) => j.iconUrl === null));
   // Cache was persisted: a second run must not issue any network requests.
   const before = requested.length;
-  const icons2 = new IconResolver({ cachePath, fetchImpl: fakeFetch, concurrency: 8 });
+  const icons2 = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch, concurrency: 8 });
   const again: BuildDto = await parseBuild({ code: fixtureCode }, { icons: icons2 });
   assert.equal(requested.length, before);
   assert.equal(again.skillGroups.find((g) => g.isMain)!.gems[0]!.iconUrl, mainGem.iconUrl);
+  assert.equal(again.meta.iconUrl, build.meta.iconUrl);
   assert.ok(requested.length > 0);
+});
+
+test('parseBuild: accepts any IconResolver strategy implementation', async () => {
+  const { IconResolver } = await import('../src/icons/icon-resolver.js');
+  class StubIconResolver extends IconResolver {
+    readonly requested: string[] = [];
+    override async resolveAll(requests: readonly { key: string }[]) {
+      return new Map(requests.map((r) => {
+        this.requested.push(r.key);
+        return [r.key, `https://example.test/${encodeURIComponent(r.key)}`];
+      }));
+    }
+  }
+  const icons = new StubIconResolver();
+  const build = await parseBuild({ code: fixtureCode }, { icons });
+  assert.equal(
+    build.meta.iconUrl,
+    'https://example.test/character%3Awitch%7Cblood%20mage',
+  );
+  assert.ok(icons.requested.includes('character:witch|blood mage'));
+  const mainGem = build.skillGroups.find((g) => g.isMain)!.gems[0]!;
+  assert.equal(mainGem.iconUrl, `https://example.test/${encodeURIComponent(`gem:${mainGem.name}`)}`);
+  // Default flush() from the abstract base class is a no-op.
+  await icons.flush();
 });
 
 test('tree asset is loadable through tree-data', async () => {

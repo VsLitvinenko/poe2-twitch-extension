@@ -39,7 +39,7 @@ npm run start:ebs
 npm run start:extension
 ```
 
-Переменные окружения EBS: `PORT`, `NODE_ENV`, `MONGODB_URI` (в dev можно не задавать — используется in-memory-хранилище, данные теряются при рестарте; в production обязателен), `TWITCH_EXTENSION_SECRET` (base64-секрет расширения Twitch; в production обязателен для проверки JWT).
+Переменные окружения EBS: `PORT`, `NODE_ENV`, `MONGODB_URI` (в dev можно не задавать — используется in-memory-хранилище, данные теряются при рестарте; в production обязателен), `TWITCH_EXTENSION_SECRET` (base64-секрет расширения Twitch; в production обязателен для проверки JWT), `ICON_RESOLVER` (`poe2db` по умолчанию — загрузка/кэш иконок с poe2db.tw; `none` — `NullIconResolver`, все иконки `null` без сети и кэша).
 
 Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в dev-режим (`channelId = 'dev'`). Вид интерфейса задаётся query-параметром `?view=overlay|config|dashboard` (по умолчанию `overlay`): `?view=config` — Build Manager (создание/редактирование/удаление билдов), `?view=dashboard` — Live Config (переключение активного билда). В dev-режиме запросы к EBS для канала `dev` идут без JWT. Если EBS недоступен или задан `?mock=<id|номер>`, оверлей работает на `MOCK_BUILDS` (`mock/mock-builds.ts`: `blood-mage`, `chayula`, `ritualist`) с переключателем mock-билдов в шапке; при доступном EBS и `404 NO_BUILD` показывается состояние «билд не настроен» без подмены моком. Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`) в mock-режиме или из EBS (`GET /api/tree/:version`).
 
@@ -84,7 +84,7 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 - Авторизация: заголовок `x-extension-jwt` (JWT Twitch Extension, HS256, проверка через `node:crypto` по `TWITCH_EXTENSION_SECRET`; проверяются подпись, `exp`, `channel_id` и `role`). Нет/невалидный токен — `401 UNAUTHORIZED`, чужая роль/канал — `403 FORBIDDEN`. Dev-bypass без JWT — только при `NODE_ENV !== 'production'` и `channelId === 'dev'`. В production `TWITCH_EXTENSION_SECRET` обязателен.
 - Хранение: MongoDB (Mongoose) — коллекции `builds` (`channelId`, `code`, `characterName?`, `poeNinjaUrl?`, `note?`, `showNote`, `summary`, timestamps) и `channels` (`channelId` unique, `activeBuildId`). Слой доступа — `BuildRepository` (`MongoBuildRepository` / `InMemoryBuildRepository` для тестов и dev без `MONGODB_URI`).
 - Общее для всех роутов: неизвестный путь — `404 NOT_FOUND`, внутренняя ошибка — `500 INTERNAL_ERROR`. CORS разрешает `x-extension-jwt` и методы GET/POST/PUT/DELETE.
-- Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`, `MONGODB_URI`, `TWITCH_EXTENSION_SECRET`).
+- Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`, `MONGODB_URI`, `TWITCH_EXTENSION_SECRET`, `ICON_RESOLVER`).
 
 ### Парсер PoB (`apps/ebs/src/pob/`)
 
@@ -96,17 +96,17 @@ npm run build:bases      # data/item-bases.json (из src/Data/Bases/*.lua PoB2)
 - `stats.ts` — курируемый набор из 41 `<PlayerStat>` (порядок ключей в `CURATED_STAT_KEYS`); в UI статы раскладываются по группам Offense / Defense / Resources / Character, показываются строки/сегменты только с присутствующим ненулевым значением.
 - `request.ts` — валидация тела запроса и `poeNinjaUrl`.
 - `jewel-sockets.ts` — `resolveAllocatedJewelSockets`: отбор эффективно выделенных джевел-сокетов для `BuildDto.jewels` — ноды из `Spec.nodes` + сокеты, выданные предметами активного `ItemSet` через `Allocates …` (`Voices` → первые N Sinister-сокетов по `aliasPassiveSocket`, `Allocates Zarokh's Gift` → сокет `11184` и т.п.), с итерациями как в PoB. Weapon-set фильтрация (`isSlotActiveInWeaponSet` из `packages/shared/src/slots.ts`) касается только слотов экипировки; jewel sockets всегда активны для всех weapon set.
-- `parse.ts` — `collectIconRequests` / `applyIcons` для `items + jewels` через общие хелперы `allBuildItems` и `itemIconKeyName` (уникат — по имени, остальное — по `baseType`), `meta.iconUrl` из `characterIconUrl`.
+- `parse.ts` — `collectIconRequests` / `applyIcons` для `items + jewels` (через общие хелперы `allBuildItems` и `itemIconKeyName`: уникат — по имени, остальное — по `baseType`) и портрета персонажа (`characterIconKey(className, ascendancy)` → `meta.iconUrl`).
 - `xml.ts`, `xml-types.ts`, `tree-data.ts`, `item-bases.ts`, `util.ts` — XML-парсер (`fast-xml-parser`), загрузка дерева/баз, хелперы.
 
-### Иконки (`apps/ebs/src/icons/icon-resolver.ts`, `apps/ebs/src/icons/character-icons.ts`)
+### Иконки (`apps/ebs/src/icons/icon-resolver.ts`, `apps/ebs/src/icons/poe2db-icon-resolver.ts`)
 
-- Ключи кэша: `gem:<nameSpec>`, `item:<имя униката или base type>`; на диске — `apps/ebs/data/icon-cache.json` (`null` = негативный кэш).
-- Источник — страницы `https://poe2db.tw/us/<Slug>` (slug: без апострофов, пробелы → `_`): активные камни — `img.gemSkill`, саппорты/lineage — `skillicons/support/4k/...`, иначе `og:image`; предметы — `og:image` с `2DItems`, иначе первая картинка `cdn.poe2db.tw/image/Art/2DItems/...`.
-- Таймаут 5 с, до 3 попыток, конкурентность 4, негативный кэш; при неудаче `iconUrl: null` (UI показывает плейсхолдер). Для уникатов пробуются имя, затем base type.
-- Портрет персонажа (`meta.iconUrl`): `characterIconUrl(className, ascendancy)` — статические карты `ASCENDANCY_ICONS`/`CLASS_ICONS` (имя нормализуется: trim, схлопывание пробелов, lower case), база `cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/`; приоритет — ассенданси, иначе класс, иначе `null`; сеть и кэш не используются.
+- `icon-resolver.ts` — абстракция стратегии: `abstract class IconResolver` (`resolveAll(requests)`, `flush()` — no-op по умолчанию), `IconKind = 'gem' | 'item' | 'character'`, размеченный `IconRequest` и ключи кэша `gemIconKey` / `itemIconKey` / `characterIconKey` (`character:<class>|<ascendancy>`, имена нормализуются: trim, схлопывание пробелов, lower case).
+- `poe2db-icon-resolver.ts` — реализация `Poe2DbIconResolver extends IconResolver`: дисковый кэш `apps/ebs/data/icon-cache.json` (`null` = негативный кэш), таймаут 5 с, до 3 попыток, конкурентность 4.
+- Источник — страницы `https://poe2db.tw/us/<Slug>` (slug: без апострофов, пробелы → `_`): активные камни — `img.gemSkill`, саппорты/lineage — `skillicons/support/4k/...`, иначе `og:image`; предметы — `og:image` с `2DItems`, иначе первая картинка `cdn.poe2db.tw/image/Art/2DItems/...`. Для уникатов пробуются имя, затем base type. При неудаче `iconUrl: null` (UI показывает плейсхолдер).
+- Портрет персонажа (`kind: 'character'`, ключ `character:<class>|<ascendancy>`) резолвится статически из карт `ASCENDANCY_ICONS`/`CLASS_ICONS` (база `cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/`; приоритет — ассенданси, иначе класс, иначе `null`) через общий `resolveAll`, без сетевых запросов; результат (включая `null`) пишется в общий кэш. Резолвится даже при `enabled: false` — это read-only/no-network режим только для gem/item.
 - Иконки нод дерева на Canvas не используются: ноды рисуются цветными точками по типу (иконки загружались с `cdn.poe2db.tw` из `tree.json`, но убраны по требованию).
-- Портрет класса/ассенданси в шапке `BuildPanel` приходит с EBS в `meta.iconUrl`; EBS резолвит его в `parseBuild` через `apps/ebs/src/icons/character-icons.ts` (захардкоженные карты `CLASS_ICONS`/`ASCENDANCY_ICONS`, URL `cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/<file>.webp`; в `IconResolver`/кэш не входит). Приоритет — иконка ассенданси, иначе базового класса, иначе `null`; при `null` или ошибке загрузки `<img>` не показывается (общий хелпер `core/icon-fallback.ts` `IconFallback` также используется в `ItemSlot` и `GemsTab`).
+- Портрет класса/ассенданси в шапке `BuildPanel` приходит с EBS в `meta.iconUrl` (резолвится в `parseBuild` через переданный `IconResolver`; без резолвера `iconUrl` остаётся `null`); при `null` или ошибке загрузки `<img>` не показывается (общий хелпер `core/icon-fallback.ts` `IconFallback` также используется в `ItemSlot` и `GemsTab`).
 
 ## Текущий статус
 

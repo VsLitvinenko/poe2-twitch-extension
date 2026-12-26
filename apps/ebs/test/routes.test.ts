@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import { after, before, test } from 'node:test';
 import { ERROR_CODES, type ApiErrorDto, type BuildDto } from '@poe2-twitch/shared';
 import { createApp } from '../src/app.js';
-import { IconResolver } from '../src/icons/icon-resolver.js';
+import { Poe2DbIconResolver } from '../src/icons/poe2db-icon-resolver.js';
 import { encodePobCode } from '../src/pob/decode.js';
 
 const fixtureCode = fs.readFileSync(
@@ -25,7 +25,7 @@ before(async () => {
     fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-routes-')),
     'icon-cache.json',
   );
-  const icons = new IconResolver({ cachePath, enabled: false });
+  const icons = new Poe2DbIconResolver({ cachePath, enabled: false });
   const app = createApp({ icons });
   server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

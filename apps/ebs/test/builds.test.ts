@@ -16,7 +16,7 @@ import {
 import { createApp } from '../src/app.js';
 import { verifyTwitchJwt } from '../src/auth/twitch-jwt.js';
 import { InMemoryBuildRepository } from '../src/db/in-memory-build-repository.js';
-import { IconResolver } from '../src/icons/icon-resolver.js';
+import { Poe2DbIconResolver } from '../src/icons/poe2db-icon-resolver.js';
 import { encodePobCode } from '../src/pob/decode.js';
 
 const fixtureCode = fs.readFileSync(
@@ -54,7 +54,7 @@ before(async () => {
     fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-builds-')),
     'icon-cache.json',
   );
-  const icons = new IconResolver({ cachePath, enabled: false });
+  const icons = new Poe2DbIconResolver({ cachePath, enabled: false });
   const app = createApp({
     icons,
     repository: new InMemoryBuildRepository(),
@@ -431,7 +431,7 @@ test('auth: 401 without a token, 403 for viewer mutations and foreign channels, 
 
 test('dev bypass: allowed for channel "dev" outside production only', async () => {
   const devApp = createApp({
-    icons: new IconResolver({ cachePath: path.join(os.tmpdir(), 'poe2-dev-cache.json'), enabled: false }),
+    icons: new Poe2DbIconResolver({ cachePath: path.join(os.tmpdir(), 'poe2-dev-cache.json'), enabled: false }),
     repository: new InMemoryBuildRepository(),
     auth: { secret: null, allowDevBypass: true },
   });

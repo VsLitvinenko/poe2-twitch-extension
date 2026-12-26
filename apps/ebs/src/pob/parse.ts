@@ -1,7 +1,7 @@
 import type { BuildDto, BuildMetaDto, ImportBuildRequest, ItemDto } from '@poe2-twitch/shared';
 import { ERROR_CODES } from '@poe2-twitch/shared';
-import { characterIconUrl } from '../icons/character-icons.js';
 import {
+  characterIconKey,
   gemIconKey,
   itemIconKey,
   type IconRequest,
@@ -24,10 +24,20 @@ export interface ParseBuildOptions {
   icons?: IconResolver;
 }
 
-/** Builds icon requests for all items and gems of a parsed build. */
+/** Builds icon requests for all items, gems and the character portrait of a parsed build. */
 export function collectIconRequests(build: BuildDto): IconRequest[] {
   const requests: IconRequest[] = [];
   const seen = new Set<string>();
+
+  const { className, ascendancy } = build.meta;
+  if (className.trim() || ascendancy.trim()) {
+    requests.push({
+      key: characterIconKey(className, ascendancy),
+      kind: 'character',
+      className,
+      ascendancy,
+    });
+  }
 
   for (const item of allBuildItems(build)) {
     const keyName = itemIconKeyName(item);
@@ -65,8 +75,13 @@ function itemIconKeyName(item: ItemDto): string {
   return item.rarity === 'UNIQUE' ? item.name : item.baseType;
 }
 
-/** Fills `iconUrl` of items and gems from resolved icon URLs (mutates the build). */
+/** Fills `iconUrl` of items, gems and the character portrait from resolved icon URLs (mutates the build). */
 export function applyIcons(build: BuildDto, icons: ReadonlyMap<string, string | null>): void {
+  const { className, ascendancy } = build.meta;
+  build.meta.iconUrl =
+    className.trim() || ascendancy.trim()
+      ? (icons.get(characterIconKey(className, ascendancy)) ?? null)
+      : null;
   for (const item of allBuildItems(build)) {
     const keyName = itemIconKeyName(item);
     item.iconUrl = keyName ? (icons.get(itemIconKey(keyName)) ?? null) : null;
@@ -149,7 +164,8 @@ export async function parseBuild(
     mainSkillGroup: mainSkillGroup !== null && mainSkillGroup >= 1 ? mainSkillGroup : null,
     mainSkillName,
     treeVersion,
-    iconUrl: characterIconUrl(className, ascendancy),
+    // Filled by `applyIcons` when an icon resolver is provided; stays null otherwise.
+    iconUrl: null,
   };
   const characterName = request.characterName?.trim();
   if (characterName) meta.characterName = characterName;

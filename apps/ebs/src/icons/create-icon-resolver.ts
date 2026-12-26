@@ -1,0 +1,14 @@
+import { IconResolver, NullIconResolver } from './icon-resolver.js';
+import { Poe2DbIconResolver } from './poe2db-icon-resolver.js';
+
+export type IconResolverKind = 'poe2db' | 'none';
+
+/** Creates the icon resolver selected by the `ICON_RESOLVER` environment variable. */
+export function createIconResolver(kind: IconResolverKind): IconResolver {
+  switch (kind) {
+    case 'poe2db':
+      return new Poe2DbIconResolver();
+    case 'none':
+      return new NullIconResolver();
+  }
+}

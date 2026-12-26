@@ -4,14 +4,19 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
-  IconResolver,
-  extractGemIcon,
-  extractItemIcon,
+  NullIconResolver,
+  characterIconKey,
   gemIconKey,
   itemIconKey,
+} from '../src/icons/icon-resolver.js';
+import { createIconResolver } from '../src/icons/create-icon-resolver.js';
+import {
+  Poe2DbIconResolver,
+  extractGemIcon,
+  extractItemIcon,
   poe2dbPageUrl,
   poe2dbSlug,
-} from '../src/icons/icon-resolver.js';
+} from '../src/icons/poe2db-icon-resolver.js';
 
 function tempCachePath(): string {
   return path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-icons-')), 'icon-cache.json');
@@ -73,7 +78,7 @@ test('extractItemIcon: prefers og:image 2DItems, then first CDN 2DItems image', 
   assert.equal(extractItemIcon('<html><body>nothing</body></html>'), null);
 });
 
-test('IconResolver: resolves, caches on disk, negative-caches, respects concurrency and retries', async () => {
+test('Poe2DbIconResolver: resolves, caches on disk, negative-caches, respects concurrency and retries', async () => {
   const cachePath = tempCachePath();
   const calls: string[] = [];
   let inFlight = 0;
@@ -108,7 +113,7 @@ test('IconResolver: resolves, caches on disk, negative-caches, respects concurre
     return new Response('<html><body>no icon</body></html>', { status: 200 });
   }) as typeof fetch;
 
-  const resolver = new IconResolver({
+  const resolver = new Poe2DbIconResolver({
     cachePath,
     fetchImpl: fakeFetch,
     concurrency: 2,
@@ -150,13 +155,13 @@ test('IconResolver: resolves, caches on disk, negative-caches, respects concurre
 
   // Fresh resolver with the same cache file: zero network calls.
   const callsBefore = calls.length;
-  const resolver2 = new IconResolver({ cachePath, fetchImpl: fakeFetch });
+  const resolver2 = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch });
   const icons2 = await resolver2.resolveAll(requests);
   assert.equal(calls.length, callsBefore);
   assert.deepEqual(Object.fromEntries(icons2), Object.fromEntries(icons));
 });
 
-test('IconResolver: unique item falls back from name to base type', async () => {
+test('Poe2DbIconResolver: unique item falls back from name to base type', async () => {
   const cachePath = tempCachePath();
   const fakeFetch = (async (input: string | URL | Request) => {
     const url = String(input);
@@ -170,7 +175,7 @@ test('IconResolver: unique item falls back from name to base type', async () => 
     return new Response('', { status: 404 });
   }) as typeof fetch;
 
-  const resolver = new IconResolver({ cachePath, fetchImpl: fakeFetch });
+  const resolver = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch });
   const icons = await resolver.resolveAll([
     { key: itemIconKey('Some Unique'), kind: 'item', queries: ['Some Unique', 'Utility Belt'] },
   ]);
@@ -180,14 +185,121 @@ test('IconResolver: unique item falls back from name to base type', async () => 
   );
 });
 
-test('IconResolver: disabled mode never calls fetch', async () => {
+test('Poe2DbIconResolver: disabled mode never calls fetch', async () => {
   let called = false;
   const fakeFetch = (async () => {
     called = true;
     return new Response('', { status: 200 });
   }) as typeof fetch;
-  const resolver = new IconResolver({ cachePath: tempCachePath(), fetchImpl: fakeFetch, enabled: false });
+  const resolver = new Poe2DbIconResolver({ cachePath: tempCachePath(), fetchImpl: fakeFetch, enabled: false });
   const icons = await resolver.resolveAll([{ key: 'gem:X', kind: 'gem', queries: ['X'] }]);
   assert.equal(icons.get('gem:X'), null);
+  assert.equal(called, false);
+});
+
+test('NullIconResolver: resolves every request to null', async () => {
+  const resolver = new NullIconResolver();
+  const icons = await resolver.resolveAll([
+    { key: gemIconKey('Bonestorm'), kind: 'gem', queries: ['Bonestorm'] },
+    { key: itemIconKey('Mageblood'), kind: 'item', queries: ['Mageblood'] },
+    {
+      key: characterIconKey('Witch', 'Blood Mage'),
+      kind: 'character',
+      className: 'Witch',
+      ascendancy: 'Blood Mage',
+    },
+  ]);
+  assert.deepEqual(Object.fromEntries(icons), {
+    'gem:Bonestorm': null,
+    'item:Mageblood': null,
+    'character:witch|blood mage': null,
+  });
+  await resolver.flush();
+});
+
+test('createIconResolver: selects strategy by ICON_RESOLVER value', () => {
+  assert.ok(createIconResolver('poe2db') instanceof Poe2DbIconResolver);
+  assert.ok(createIconResolver('none') instanceof NullIconResolver);
+});
+
+test('Poe2DbIconResolver: character portraits resolve statically, cache on disk and work when disabled', async () => {
+  const cachePath = tempCachePath();
+  let called = false;
+  const fakeFetch = (async () => {
+    called = true;
+    return new Response('', { status: 200 });
+  }) as typeof fetch;
+
+  const requests = [
+    {
+      key: characterIconKey('Witch', 'Blood Mage'),
+      kind: 'character' as const,
+      className: 'Witch',
+      ascendancy: 'Blood Mage',
+    },
+    {
+      key: characterIconKey('  ranger ', 'Unknown Ascendancy'),
+      kind: 'character' as const,
+      className: '  ranger ',
+      ascendancy: 'Unknown Ascendancy',
+    },
+    {
+      key: characterIconKey('Unknown', ''),
+      kind: 'character' as const,
+      className: 'Unknown',
+      ascendancy: '',
+    },
+    {
+      // Unknown/empty ascendancy falls back to the base class portrait.
+      key: characterIconKey('Witch', ''),
+      kind: 'character' as const,
+      className: 'Witch',
+      ascendancy: '',
+    },
+  ];
+
+  const resolver = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch });
+  const icons = await resolver.resolveAll(requests);
+  await resolver.flush();
+
+  assert.equal(
+    icons.get('character:witch|blood mage'),
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
+  );
+  assert.equal(
+    icons.get('character:ranger|unknown ascendancy'),
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexFour.webp',
+  );
+  assert.equal(icons.get('character:unknown|'), null);
+  assert.equal(
+    icons.get('character:witch|'),
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour.webp',
+  );
+  assert.equal(called, false);
+
+  // Character entries (including negative ones) are persisted to the shared cache.
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as Record<string, string | null>;
+  assert.equal(
+    saved['character:witch|blood mage'],
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconIntFour_Witch2.webp',
+  );
+  assert.equal(saved['character:unknown|'], null);
+
+  // Disabled mode still resolves character portraits from the static maps without network.
+  const disabled = new Poe2DbIconResolver({ cachePath: tempCachePath(), fetchImpl: fakeFetch, enabled: false });
+  const disabledIcons = await disabled.resolveAll([
+    {
+      key: characterIconKey('Monk', 'Acolyte of Chayula'),
+      kind: 'character',
+      className: 'Monk',
+      ascendancy: 'Acolyte of Chayula',
+    },
+    { key: gemIconKey('X'), kind: 'gem', queries: ['X'] },
+  ]);
+  assert.equal(
+    disabledIcons.get('character:monk|acolyte of chayula'),
+    'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFourb_Monk3.webp',
+  );
+  assert.equal(disabledIcons.get('gem:X'), null);
   assert.equal(called, false);
 });

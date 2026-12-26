@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import type { BuildRepository } from './db/build-repository.js';
 import { InMemoryBuildRepository } from './db/in-memory-build-repository.js';
+import { createIconResolver } from './icons/create-icon-resolver.js';
 import { MongoBuildRepository } from './db/mongo-build-repository.js';
 
 async function createRepository(): Promise<BuildRepository> {
@@ -19,6 +20,7 @@ async function createRepository(): Promise<BuildRepository> {
 const repository = await createRepository();
 const app = createApp({
   repository,
+  icons: createIconResolver(config.iconResolver),
   auth: {
     secret: config.twitchExtensionSecret,
     allowDevBypass: config.allowDevBypass,
