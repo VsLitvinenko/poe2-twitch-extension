@@ -1,5 +1,5 @@
 import type { JewelSocketDto, TreeDataDto } from '@poe2-twitch/shared';
-import { activeEquippedItemIds, parseItemText, type ParsedItem } from './items.js';
+import { activeEquippedItemIds, itemModTexts, parseItemText, type ParsedItem } from './items.js';
 import { toNumber } from './util.js';
 import type { PobItemXml, PobItemsXml } from './xml-types.js';
 
@@ -94,7 +94,7 @@ export function resolveAllocatedJewelSockets(
     for (const itemId of itemIds) {
       const item = parsedItem(itemId);
       if (!item) continue;
-      for (const mod of [...item.implicits, ...item.explicits].map((entry) => entry.text)) {
+      for (const mod of itemModTexts(item)) {
         const sinister = SINISTER_ALLOCATE_RE.exec(mod);
         if (sinister) {
           const count = Number(sinister[1]);

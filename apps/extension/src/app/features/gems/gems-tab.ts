@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import type { GemDto, SkillGroupDto } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 import { GemDescriptionsService } from '../../core/gem-descriptions.service';
@@ -42,7 +43,7 @@ function clamp(value: number, min: number, max: number): number {
 
 @Component({
   selector: 'app-gems-tab',
-  imports: [GemTooltip],
+  imports: [GemTooltip, NgTemplateOutlet],
   templateUrl: './gems-tab.html',
   styleUrl: './gems-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -154,18 +155,18 @@ export class GemsTab {
     });
   }
 
-  protected onEnter(gem: GemDto, event: Event): void {
+  protected onEnter(gem: GemDto, event: FocusEvent | MouseEvent): void {
     this.hovered.set({ gem, element: event.currentTarget as HTMLElement });
   }
 
-  protected onLeave(event: Event): void {
+  protected onLeave(event: FocusEvent | MouseEvent): void {
     const element = event.currentTarget as HTMLElement;
     if (this.hovered()?.element === element) {
       this.hovered.set(null);
     }
   }
 
-  protected onActivate(gem: GemDto, event: Event): void {
+  protected onActivate(gem: GemDto, event: MouseEvent): void {
     const element = event.currentTarget as HTMLElement;
     if (this.pinned()?.element === element) {
       this.pinned.set(null);
@@ -176,13 +177,6 @@ export class GemsTab {
       }
     } else {
       this.pinned.set({ gem, element });
-    }
-  }
-
-  protected onGemKeydown(gem: GemDto, event: KeyboardEvent): void {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.onActivate(gem, event);
     }
   }
 

@@ -1,15 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { ItemDto, ItemModDto, ItemModFlag } from '@poe2-twitch/shared';
+import {
+  ITEM_MOD_FLAG_LABELS,
+  type ItemDto,
+  type ItemModDto,
+  type ItemModFlag,
+} from '@poe2-twitch/shared';
 import { rarityClass, rarityLabel } from '../../../core/build-format';
-
-const FLAG_LABELS: Record<ItemModFlag, string> = {
-  fractured: 'Fractured',
-  desecrated: 'Desecrated',
-  crafted: 'Crafted',
-  custom: 'Custom',
-  enchant: 'Enchant',
-  rune: 'Rune',
-};
 
 @Component({
   selector: 'app-item-tooltip',
@@ -25,9 +21,16 @@ export class ItemTooltip {
   protected readonly rarityLabel = rarityLabel;
 
   protected readonly isUnique = computed(() => this.item().rarity === 'UNIQUE');
-  protected readonly isMagicOrRare = computed(
-    () => this.item().rarity === 'MAGIC' || this.item().rarity === 'RARE',
-  );
+
+  /** Implicit and explicit mod sections rendered by one shared template block. */
+  protected readonly modSections = computed(() => {
+    const item = this.item();
+    const uniqueClass = this.isUnique() ? ' tip__explicits--unique' : '';
+    return [
+      { id: 'implicits', cssClass: 'tip__section tip__implicits', mods: item.implicits },
+      { id: 'explicits', cssClass: `tip__section tip__explicits${uniqueClass}`, mods: item.explicits },
+    ].filter((section) => section.mods.length > 0);
+  });
 
   protected readonly flags = computed(() => {
     const item = this.item();
@@ -45,11 +48,11 @@ export class ItemTooltip {
   });
 
   protected flagLabel(flag: ItemModFlag): string {
-    return FLAG_LABELS[flag];
+    return ITEM_MOD_FLAG_LABELS[flag];
   }
 
   protected flagInitial(flag: ItemModFlag): string {
-    return FLAG_LABELS[flag].charAt(0);
+    return ITEM_MOD_FLAG_LABELS[flag].charAt(0);
   }
 
   protected modClass(mod: ItemModDto): string {

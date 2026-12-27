@@ -40,12 +40,11 @@
 
       <div class="group__body">
         @if (view.active; as active) {
-          <div
+          <button
+            type="button"
             class="active-gem"
             [class.active-gem--disabled]="!active.enabled"
             [class.active-gem--pinned]="pinnedGem() === active"
-            role="button"
-            tabindex="0"
             [attr.aria-label]="gemTitle(active)"
             [attr.aria-pressed]="pinnedGem() === active"
             (mouseenter)="onEnter(active, $event)"
@@ -53,33 +52,21 @@
             (focus)="onEnter(active, $event)"
             (blur)="onLeave($event)"
             (click)="onActivate(active, $event)"
-            (keydown)="onGemKeydown(active, $event)"
           >
             <div class="active-gem__icon">
-              @if (active.iconUrl && !iconFallback.isFailed(active.iconUrl)) {
-                <img
-                  [src]="active.iconUrl"
-                  [alt]="active.name"
-                  loading="lazy"
-                  decoding="async"
-                  (error)="onIconError(active.iconUrl)"
-                />
-              } @else {
-                <span class="icon-fallback">{{ active.name.slice(0, 1) }}</span>
-              }
+              <ng-container *ngTemplateOutlet="gemIcon; context: { $implicit: active }" />
             </div>
-          </div>
+          </button>
         }
 
         @if (view.supports.length) {
           <div class="supports" aria-label="Support gems">
             @for (gem of view.supports; track gem.skillId + gem.name) {
-              <div
+              <button
+                type="button"
                 class="support"
                 [class.support--disabled]="!gem.enabled"
                 [class.support--pinned]="pinnedGem() === gem"
-                role="button"
-                tabindex="0"
                 [attr.aria-label]="gemTitle(gem)"
                 [attr.aria-pressed]="pinnedGem() === gem"
                 (mouseenter)="onEnter(gem, $event)"
@@ -87,29 +74,32 @@
                 (focus)="onEnter(gem, $event)"
                 (blur)="onLeave($event)"
                 (click)="onActivate(gem, $event)"
-                (keydown)="onGemKeydown(gem, $event)"
               >
                 <div class="support__icon">
-                  @if (gem.iconUrl && !iconFallback.isFailed(gem.iconUrl)) {
-                    <img
-                      [src]="gem.iconUrl"
-                      [alt]="gem.name"
-                      loading="lazy"
-                      decoding="async"
-                      (error)="onIconError(gem.iconUrl)"
-                    />
-                  } @else {
-                    <span class="icon-fallback">{{ gem.name.slice(0, 1) }}</span>
-                  }
+                  <ng-container *ngTemplateOutlet="gemIcon; context: { $implicit: gem }" />
                 </div>
                 <div class="support__name">{{ gem.name }}</div>
-              </div>
+              </button>
             }
           </div>
         }
       </div>
     </article>
   }
+
+  <ng-template #gemIcon let-gem>
+    @if (gem.iconUrl && !iconFallback.isFailed(gem.iconUrl)) {
+      <img
+        [src]="gem.iconUrl"
+        [alt]="gem.name"
+        loading="lazy"
+        decoding="async"
+        (error)="onIconError(gem.iconUrl)"
+      />
+    } @else {
+      <span class="icon-fallback">{{ gem.name.slice(0, 1) }}</span>
+    }
+  </ng-template>
 
   @if (detail(); as detail) {
     <app-gem-tooltip

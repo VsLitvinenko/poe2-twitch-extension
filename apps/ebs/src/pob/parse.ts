@@ -1,5 +1,5 @@
 import type { BuildDto, BuildMetaDto, ImportBuildRequest, ItemDto } from '@poe2-twitch/shared';
-import { ERROR_CODES } from '@poe2-twitch/shared';
+import { ERROR_CODES, RUNIC_BASE_PREFIX_RE, stripRunicBasePrefix } from '@poe2-twitch/shared';
 import {
   characterIconKey,
   gemIconKey,
@@ -9,7 +9,13 @@ import {
 } from '../icons/icon-resolver.js';
 import { decodePobCode } from './decode.js';
 import { PobError } from './errors.js';
-import { parseItems, parseJewelItems, parseWeaponSet, activeEquippedItemMods } from './items.js';
+import {
+  itemModTexts,
+  parseItems,
+  parseJewelItems,
+  parseWeaponSet,
+  activeEquippedItemMods,
+} from './items.js';
 import { resolveAllocatedJewelSockets } from './jewel-sockets.js';
 import { getActiveSpecTreeVersion, parsePassives } from './passives.js';
 import { resolveMainSkillName, parseSkillGroups } from './skills.js';
@@ -47,7 +53,7 @@ export function collectIconRequests(build: BuildDto): IconRequest[] {
     seen.add(key);
     const queries =
       item.rarity === 'UNIQUE'
-        ? uniqueQueries([
+        ? dedupeQueries([
             item.name,
             ...(item.baseType && item.baseType !== item.name
               ? itemBaseIconQueries(item.baseType)
@@ -80,16 +86,6 @@ function itemIconKeyName(item: ItemDto): string {
   return item.rarity === 'UNIQUE' ? item.name : stripRunicBasePrefix(item.baseType);
 }
 
-/** PoB runic base variants (`Runeforged ...`, `Runemastered ...`) use the ordinary base icon. */
-const RUNIC_BASE_PREFIX_RE = /^(?:Runeforged|Runemastered)\s+/i;
-
-/** Removes a leading runic base prefix, keeping the name intact when there is no valid remainder. */
-function stripRunicBasePrefix(name: string): string {
-  const trimmed = name.trim();
-  const stripped = trimmed.replace(RUNIC_BASE_PREFIX_RE, '').trim();
-  return stripped || trimmed;
-}
-
 /** Candidate wiki/poe2db pages for a base: the ordinary base first, then the runic-prefixed base. */
 function itemBaseIconQueries(baseType: string): string[] {
   const base = baseType.trim();
@@ -99,7 +95,7 @@ function itemBaseIconQueries(baseType: string): string[] {
 }
 
 /** Trims and drops empty/duplicate candidate page names while preserving priority order. */
-function uniqueQueries(names: readonly string[]): string[] {
+function dedupeQueries(names: readonly string[]): string[] {
   return [...new Set(names.map((name) => name.trim()).filter(Boolean))];
 }
 
@@ -173,10 +169,7 @@ export async function parseBuild(
     if (!node) return [];
     return variantByNode.get(id)?.stats ?? node.stats;
   });
-  const jewelMods = jewels.flatMap((jewel) => [
-    ...jewel.implicits.map((mod) => mod.text),
-    ...jewel.explicits.map((mod) => mod.text),
-  ]);
+  const jewelMods = jewels.flatMap((jewel) => itemModTexts(jewel));
   const weaponSetCount = resolveWeaponSetCount({
     activeWeaponSet: weaponSet,
     allocatedNodeStats,

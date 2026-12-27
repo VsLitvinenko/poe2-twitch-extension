@@ -7,13 +7,27 @@ export interface ItemPropertyDto {
   value: string;
 }
 
-export type ItemModFlag =
-  | 'fractured'
-  | 'desecrated'
-  | 'crafted'
-  | 'custom'
-  | 'enchant'
-  | 'rune';
+/** Mod flags recognized from PoB tags, in display order. */
+export const ITEM_MOD_FLAGS = [
+  'fractured',
+  'desecrated',
+  'crafted',
+  'custom',
+  'enchant',
+  'rune',
+] as const;
+
+export type ItemModFlag = (typeof ITEM_MOD_FLAGS)[number];
+
+/** Human-readable labels for the mod flag badges. */
+export const ITEM_MOD_FLAG_LABELS: Record<ItemModFlag, string> = {
+  fractured: 'Fractured',
+  desecrated: 'Desecrated',
+  crafted: 'Crafted',
+  custom: 'Custom',
+  enchant: 'Enchant',
+  rune: 'Rune',
+};
 
 export type ItemModKind = 'prefix' | 'suffix';
 
@@ -24,6 +38,16 @@ export interface ItemModDto {
   kind: ItemModKind | null;
   /** Flags extracted from PoB tags. */
   flags: ItemModFlag[];
+}
+
+/** PoB runic base variants (`Runeforged ...`, `Runemastered ...`) use the ordinary base icon. */
+export const RUNIC_BASE_PREFIX_RE = /^(?:Runeforged|Runemastered)\s+/i;
+
+/** Removes a leading runic base prefix, keeping the name intact when there is no valid remainder. */
+export function stripRunicBasePrefix(name: string): string {
+  const trimmed = name.trim();
+  const stripped = trimmed.replace(RUNIC_BASE_PREFIX_RE, '').trim();
+  return stripped || trimmed;
 }
 
 export interface ItemDto {

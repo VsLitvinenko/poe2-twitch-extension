@@ -127,7 +127,7 @@ export class BuildStore {
     this.activeTab.set(tab);
     this.selectedItem.set(null);
     if (tab === 'passives') {
-      this.ensureTreeLoaded();
+      this.passiveTree.ensureLoaded(this.build()?.meta.treeVersion ?? '1_0');
     } else if (tab === 'gems') {
       this.gemDescriptions.ensureLoaded();
     }
@@ -135,13 +135,6 @@ export class BuildStore {
 
   selectItem(item: ItemDto | null): void {
     this.selectedItem.set(item);
-  }
-
-  /** Lazily loads the passive tree once (bundled asset in mock mode, EBS otherwise). */
-  ensureTreeLoaded(): void {
-    const version = this.build()?.meta.treeVersion ?? '1_0';
-    const useStaticAsset = this.mockMode() || this.twitch.mode() === 'dev';
-    this.passiveTree.ensureLoaded(version, this.twitch.token(), useStaticAsset);
   }
 
   private applyMockBuild(): void {
@@ -158,7 +151,7 @@ export class BuildStore {
     const version = build.meta.treeVersion;
     if (version && version !== previousVersion) {
       this.passiveTree.reset();
-      if (this.activeTab() === 'passives') this.ensureTreeLoaded();
+      if (this.activeTab() === 'passives') this.passiveTree.ensureLoaded(version);
     }
   }
 }

@@ -1,13 +1,16 @@
 import type {
   ItemDto,
   ItemModDto,
-  ItemModFlag,
   ItemModKind,
   ItemPropertyDto,
   ItemRarity,
   JewelSocketDto,
 } from '@poe2-twitch/shared';
-import { isKnownItemSlot, isSlotActiveInWeaponSet } from '@poe2-twitch/shared';
+import {
+  ITEM_MOD_FLAGS,
+  isKnownItemSlot,
+  isSlotActiveInWeaponSet,
+} from '@poe2-twitch/shared';
 import { isBaseName, resolveMagicBaseType } from './item-bases.js';
 import { toNumber } from './util.js';
 import type { PobItemXml, PobItemsXml } from './xml-types.js';
@@ -49,16 +52,6 @@ const RANGE_TAG_RE = /\{range:([^}]+)\}/;
 const RANGE_VALUE_RE = /([+-]?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
 const VALUE_WITH_RANGE_RE = /(\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)\)/g;
 const TAG_RE = /\{([^}]*)\}/g;
-
-/** Mod flags recognized from PoB tags, in display order. */
-const MOD_FLAG_ORDER: readonly ItemModFlag[] = [
-  'fractured',
-  'desecrated',
-  'crafted',
-  'custom',
-  'enchant',
-  'rune',
-];
 
 /** Parsed fields of a single item's clipboard text (no slot / icon). */
 export interface ParsedItem {
@@ -119,7 +112,7 @@ export function parseMod(rawLine: string): ItemModDto {
   if (tokens.includes('prefix')) kind = 'prefix';
   else if (tokens.includes('suffix')) kind = 'suffix';
   const present = new Set(tokens);
-  const flags = MOD_FLAG_ORDER.filter((flag) => present.has(flag));
+  const flags = ITEM_MOD_FLAGS.filter((flag) => present.has(flag));
   return { text: cleanMod(rawLine), kind, flags };
 }
 
@@ -403,6 +396,11 @@ export function activeEquippedItemIds(itemsXml: PobItemsXml | undefined): number
   return ids;
 }
 
+/** Mod lines of an item in display order: implicits first, then explicits. */
+export function itemModTexts(item: Pick<ItemDto, 'implicits' | 'explicits'>): string[] {
+  return [...item.implicits, ...item.explicits].map((mod) => mod.text);
+}
+
 /** Implicit and explicit mod lines of items equipped in the active `ItemSet` for the active weapon set. */
 export function activeEquippedItemMods(itemsXml: PobItemsXml | undefined): string[] {
   if (!itemsXml) return [];
@@ -410,8 +408,7 @@ export function activeEquippedItemMods(itemsXml: PobItemsXml | undefined): strin
   for (const itemId of activeEquippedItemIds(itemsXml)) {
     const text = findItemXml(itemsXml, itemId)?.['#text'];
     if (typeof text !== 'string' || !text.trim()) continue;
-    const parsed = parseItemText(text);
-    mods.push(...parsed.implicits.map((mod) => mod.text), ...parsed.explicits.map((mod) => mod.text));
+    mods.push(...itemModTexts(parseItemText(text)));
   }
   return mods;
 }

@@ -1,7 +1,10 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import type { TreeDataDto } from '@poe2-twitch/shared';
+import { type Observable } from 'rxjs';
 import { BuildApiService } from './build-api.service';
+import { LazyAsset } from './lazy-asset';
+import { TwitchService } from './twitch.service';
 
 /**
  * Lazily loads the passive tree JSON: the EBS endpoint in Twitch, the bundled static asset
@@ -12,68 +15,37 @@ import { BuildApiService } from './build-api.service';
 export class PassiveTreeService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(BuildApiService);
+  private readonly twitch = inject(TwitchService);
 
-  readonly tree = signal<TreeDataDto | null>(null);
-  readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
+  private readonly asset = new LazyAsset<TreeDataDto>('Failed to load the passive tree.');
+  private requestedVersion: string | null = null;
 
-  private request: Promise<void> | null = null;
-  private requestId = 0;
-  private loadedVersion: string | null = null;
-  private lastRequest: { version: string; jwt: string | null; useStaticAsset: boolean } | null =
-    null;
+  readonly tree = this.asset.value;
+  readonly loading = this.asset.loading;
+  readonly error = this.asset.error;
 
   /** Loads the tree once per version. Concurrent calls share the pending request. */
-  ensureLoaded(version: string, jwt: string | null, useStaticAsset: boolean): void {
-    this.lastRequest = { version, jwt, useStaticAsset };
-    if (this.request || (this.tree() && this.loadedVersion === version)) {
-      return;
-    }
-    const requestId = ++this.requestId;
-    this.loading.set(true);
-    this.error.set(null);
-    this.request = new Promise<void>((resolve) => {
-      const source = useStaticAsset
-        ? this.http.get<TreeDataDto>(`tree/${encodeURIComponent(version)}.json`)
-        : this.api.getTree(version, jwt);
-      source.subscribe({
-        next: (tree) => {
-          if (requestId === this.requestId) {
-            this.tree.set(tree);
-            this.loadedVersion = version;
-            this.loading.set(false);
-            this.request = null;
-          }
-          resolve();
-        },
-        error: () => {
-          if (requestId === this.requestId) {
-            this.error.set('Failed to load the passive tree.');
-            this.loading.set(false);
-            this.request = null;
-          }
-          resolve();
-        },
-      });
-    });
+  ensureLoaded(version: string): void {
+    this.requestedVersion = version;
+    this.asset.ensureLoaded(version, () => this.fetchTree(version));
   }
 
   /** Retries the latest load (Passives tab error state). */
   retry(): void {
-    const last = this.lastRequest;
-    if (last) {
-      this.ensureLoaded(last.version, last.jwt, last.useStaticAsset);
+    if (this.requestedVersion) {
+      this.ensureLoaded(this.requestedVersion);
     }
   }
 
   /** Drops the cached tree, e.g. when the active build switches to another tree version. */
   reset(): void {
-    this.requestId++;
-    this.request = null;
-    this.loadedVersion = null;
-    this.lastRequest = null;
-    this.tree.set(null);
-    this.error.set(null);
-    this.loading.set(false);
+    this.requestedVersion = null;
+    this.asset.reset();
+  }
+
+  private fetchTree(version: string): Observable<TreeDataDto> {
+    return this.twitch.mode() === 'dev'
+      ? this.http.get<TreeDataDto>(`tree/${encodeURIComponent(version)}.json`)
+      : this.api.getTree(version, this.twitch.token());
   }
 }

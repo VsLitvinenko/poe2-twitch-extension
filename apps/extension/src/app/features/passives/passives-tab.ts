@@ -74,8 +74,4 @@ export class PassivesTab {
       ...p.summary.keystones,
     ];
   }
-
-  protected retryTree(): void {
-    this.treeService.retry();
-  }
 }

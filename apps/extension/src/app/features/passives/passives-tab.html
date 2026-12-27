@@ -6,7 +6,7 @@
       } @else if (treeService.error()) {
         <div class="tree-state tree-state--error">
           <p>{{ treeService.error() }}</p>
-          <button type="button" (click)="retryTree()">Retry</button>
+          <button type="button" (click)="treeService.retry()">Retry</button>
         </div>
       } @else {
         <div class="tree-state">

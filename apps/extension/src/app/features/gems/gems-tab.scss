@@ -105,6 +105,9 @@
   align-items: center;
   gap: 10px;
   flex: none;
+  border: none;
+  background: transparent;
+  padding: 0;
 
   &--disabled {
     opacity: 0.55;
@@ -163,6 +166,9 @@
   align-items: center;
   text-align: center;
   gap: 2px;
+  border: none;
+  background: transparent;
+  padding: 0;
 
   &--disabled {
     opacity: 0.45;

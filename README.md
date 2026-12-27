@@ -11,7 +11,7 @@ Twitch Extension (**Overlay / Video — Fullscreen**) для просмотра 
 ```
 apps/
   extension/        # Angular 22: overlay (Gear / Gems / Passives / Stats), Build Manager (Config), Live Config (dashboard)
-    src/app/core/   # TwitchService, BuildStore, BuildManagerStore, BuildApiService, PassiveTreeService, GemDescriptionsService, IconFallback
+    src/app/core/   # TwitchService, BuildStore, BuildManagerStore, BuildApiService, PassiveTreeService, GemDescriptionsService, LazyAsset, IconFallback
     src/app/features/
       build-panel/          # панель оверлея (шапка, вкладки, заметка)
       gear/                 # GearTab + item-slot/ + item-tooltip/
@@ -49,7 +49,7 @@ npm run start:ebs
 npm run start:extension
 ```
 
-Переменные окружения EBS: `PORT`, `NODE_ENV`, `MONGODB_URI` (в dev можно не задавать — используется in-memory-хранилище, данные теряются при рестарте; в production обязателен), `TWITCH_EXTENSION_SECRET` (base64-секрет расширения Twitch; в production обязателен для проверки JWT), `ICON_RESOLVER` (`poe2wiki` по умолчанию — загрузка/кэш иконок с poe2wiki.net; `poe2db` — с poe2db.tw; `none` — `NullIconResolver`, все иконки `null` без сети и кэша).
+Переменные окружения EBS: `PORT`, `NODE_ENV`, `MONGODB_URI` (в dev можно не задавать — используется in-memory-хранилище, данные теряются при рестарте; в production обязателен), `TWITCH_EXTENSION_SECRET` (base64-секрет расширения Twitch; в production обязателен для проверки JWT), `ICON_RESOLVER` (`poe2wiki` по умолчанию — загрузка/кэш иконок с poe2wiki.net; `poe2db` — с poe2db.tw; `none` — `NullIconResolver`, все иконки `null` без сети и кэша), `LOG_LEVEL` (`debug`, `info` по умолчанию, `warn`, `error` или `silent` — см. `DEPLOY.md`).
 
 Dev-режим фронтенда: если Twitch helper недоступен или `onAuthorized` не пришёл за ~1,5 с, `TwitchService` переходит в dev-режим (`channelId = 'dev'`). Вид интерфейса задаётся query-параметром `?view=overlay|config|dashboard` (по умолчанию `overlay`): `?view=config` — Build Manager (создание/редактирование/удаление билдов), `?view=dashboard` — Live Config (редактирование текущего активного билда inline-формой без модального окна). В dev-режиме запросы к EBS для канала `dev` идут без JWT. Если EBS недоступен или задан `?mock=<id|номер>`, оверлей работает на `MOCK_BUILDS` (`mock/mock-builds.ts`: `blood-mage`, `chayula`, `ritualist`) с переключателем mock-билдов в шапке; при доступном EBS и `404 NO_BUILD` показывается состояние «билд не настроен» без подмены моком. Дерево пассивок грузится лениво из `apps/extension/public/tree/1_0.json` (копия `data/tree/1_0.json`) в dev/mock-режиме или из EBS (`GET /api/tree/:version`) в Twitch. Описания камней для тултипа вкладки Gems лениво загружаются из статического ассета `apps/extension/public/gems/descriptions.json` (копия `data/gem-descriptions.json`) при первом открытии вкладки; запросов к EBS для них нет.
 
@@ -95,7 +95,7 @@ npm run build:gems       # data/gem-descriptions.json + apps/extension/public/ge
 - Авторизация: заголовок `x-extension-jwt` (JWT Twitch Extension, HS256, проверка через `node:crypto` по `TWITCH_EXTENSION_SECRET`; проверяются подпись, `exp`, `channel_id` и `role`). Нет/невалидный токен — `401 UNAUTHORIZED`, чужая роль/канал — `403 FORBIDDEN`. Dev-bypass без JWT — только при `NODE_ENV !== 'production'` и `channelId === 'dev'`. В production `TWITCH_EXTENSION_SECRET` обязателен.
 - Хранение: MongoDB (Mongoose) — коллекции `builds` (`channelId`, `code`, `characterName?`, `note?`, `showNote`, `summary`, timestamps) и `channels` (`channelId` unique, `activeBuildId`). Слой доступа — `BuildRepository` (`MongoBuildRepository` / `InMemoryBuildRepository` для тестов и dev без `MONGODB_URI`).
 - Общее для всех роутов: неизвестный путь — `404 NOT_FOUND`, внутренняя ошибка — `500 INTERNAL_ERROR`. CORS разрешает `x-extension-jwt` и методы GET/POST/PUT/DELETE.
-- Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`, `MONGODB_URI`, `TWITCH_EXTENSION_SECRET`, `ICON_RESOLVER`).
+- Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`, `MONGODB_URI`, `TWITCH_EXTENSION_SECRET`, `ICON_RESOLVER`, `LOG_LEVEL`).
 
 ### Парсер PoB (`apps/ebs/src/pob/`)
 
