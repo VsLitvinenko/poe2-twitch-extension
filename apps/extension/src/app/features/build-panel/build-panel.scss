@@ -4,8 +4,11 @@
 }
 
 .panel {
+  // Canvas-фон iframe остаётся прозрачным, пока color-scheme не задан на :root/html;
+  // тёмную схему включаем только внутри панели (скроллбары, нативные контролы, тултипы).
+  color-scheme: dark;
   position: absolute;
-  top: 50%;
+  top: calc(50% - 2px);
   left: 16px;
   transform: translateY(-50%);
   // bottom: 80px;
