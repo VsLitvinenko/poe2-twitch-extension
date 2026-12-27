@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 const USERSCRIPT_PATH = new URL('../../../../scripts/poe-ninja-sync.user.js', import.meta.url);
 
-/** Serves the Tampermonkey userscript used by the poe.ninja build sync. */
+/** Serves the Violentmonkey userscript used by the poe.ninja build sync. */
 export function createUserscriptRouter(): Router {
   const router = Router();
 

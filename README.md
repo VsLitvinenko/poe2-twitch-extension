@@ -30,7 +30,7 @@ scripts/
   build-tree-data.mjs       # генератор data/tree/<version>.json
   build-item-bases.mjs      # генератор data/item-bases.json
   build-gem-descriptions.mjs # генератор data/gem-descriptions.json
-  poe-ninja-sync.user.js    # Tampermonkey userscript для синхронизации PoB-кода с poe.ninja (раздаётся EBS)
+  poe-ninja-sync.user.js    # Violentmonkey userscript для синхронизации PoB-кода с poe.ninja (раздаётся EBS)
 ```
 
 ## Требования
@@ -82,7 +82,7 @@ npm run build:gems       # data/gem-descriptions.json + apps/extension/public/ge
 ## EBS
 
 - `GET /health` — проверка живости сервиса.
-- `GET /api/userscript/poe-ninja-sync.user.js` — Tampermonkey userscript для синхронизации PoB-кода с poe.ninja (без JWT; `Content-Type: application/javascript; charset=utf-8`, `Cache-Control: no-cache`). Устанавливается один раз по URL, дальше Tampermonkey обновляет его сам по `@updateURL`/`@downloadURL` (при изменении скрипта нужно поднять `@version`).
+- `GET /api/userscript/poe-ninja-sync.user.js` — Violentmonkey userscript для синхронизации PoB-кода с poe.ninja (без JWT; `Content-Type: application/javascript; charset=utf-8`, `Cache-Control: no-cache`). Устанавливается один раз по URL, дальше Violentmonkey обновляет его сам по `@downloadURL` (в метаданных также указан `@updateURL` для совместимости; при изменении скрипта нужно поднять `@version`).
 - `POST /api/build/parse` — `ImportBuildRequest { code, characterName? }` → `BuildDto`. Stateless: декодирует PoB-код (`base64url` + zlib), парсит XML, резолвит иконки через `IconResolver` (дисковый кэш `apps/ebs/data/icon-cache-poe2wiki.json` для poe2wiki и `apps/ebs/data/icon-cache.json` для poe2db; gitignored).
   - Ошибки: `400 INVALID_POB_CODE` (некорректный JSON тела, отсутствует `code`, неверный тип `characterName`), `413 POB_TOO_LARGE` (код > 256 КБ, XML > 5 МБ), `422 UNSUPPORTED_TREE_VERSION`.
 - `GET /api/tree/:version` — JSON дерева пассивок (gzip через `compression`, `ETag`, `304`, `Cache-Control`); неизвестная версия — `404 UNSUPPORTED_TREE_VERSION`.
