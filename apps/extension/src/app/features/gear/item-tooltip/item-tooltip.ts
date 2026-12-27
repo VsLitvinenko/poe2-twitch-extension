@@ -5,7 +5,7 @@ import {
   type ItemModDto,
   type ItemModFlag,
 } from '@poe2-twitch/shared';
-import { rarityClass, rarityLabel } from '../../../core/build-format';
+import { rarityClass, rarityLabel } from '../../../core/helpers/build-format';
 
 @Component({
   selector: 'app-item-tooltip',

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject } from '@angular/core';
 import { BuildStore, type TabId } from '../../core/build-store';
-import { IconFallback } from '../../core/icon-fallback';
+import { IconFallback } from '../../core/helpers/icon-fallback';
 import { TwitchService } from '../../core/twitch.service';
 import { GearTab } from '../gear/gear-tab';
 import { GemsTab } from '../gems/gems-tab';

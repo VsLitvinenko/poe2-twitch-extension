@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { PassivesDto, TreeDataDto } from '@poe2-twitch/shared';
-import { nodeFlagLabel } from '../../../core/build-format';
+import { nodeFlagLabel } from '../../../core/helpers/build-format';
 import { resolveChosenOption } from '../passive-options';
 import {
   TAU,

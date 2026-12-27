@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import type { TreeDataDto } from '@poe2-twitch/shared';
 import { type Observable } from 'rxjs';
 import { BuildApiService } from './build-api.service';
-import { LazyAsset } from './lazy-asset';
+import { LazyAsset } from './helpers/lazy-asset';
 import { TwitchService } from './twitch.service';
 
 /**

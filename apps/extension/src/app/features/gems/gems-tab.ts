@@ -16,7 +16,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { GemDto, SkillGroupDto } from '@poe2-twitch/shared';
 import { BuildStore } from '../../core/build-store';
 import { GemDescriptionsService } from '../../core/gem-descriptions.service';
-import { IconFallback } from '../../core/icon-fallback';
+import { IconFallback } from '../../core/helpers/icon-fallback';
 import { GemTooltip } from './gem-tooltip/gem-tooltip';
 
 interface GroupView {
