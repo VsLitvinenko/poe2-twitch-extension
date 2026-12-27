@@ -103,6 +103,12 @@ export class SyncButton {
     });
   }
 
+  /** Clears the current status and cancels any pending sync (e.g. when the form is saved). */
+  reset(): void {
+    this.clearPending();
+    this.status.set(null);
+  }
+
   protected sync(): void {
     if (this.disabled()) return;
     this.clearPending();

@@ -5,6 +5,7 @@ import {
   input,
   linkedSignal,
   output,
+  viewChild,
 } from '@angular/core';
 import { FormField, disabled, form, maxLength, submit, validate } from '@angular/forms/signals';
 import {
@@ -44,7 +45,11 @@ export class BuildForm {
   readonly save = output<SaveBuildRequest>();
   readonly cancel = output<void>();
 
+  private readonly syncButton = viewChild(SyncButton);
+
   protected readonly maxNote = MAX_NOTE_LENGTH;
+  // reset to false on data() update
+  private readonly pobCodeSynced = linkedSignal<boolean>(() => this.data() && false);
 
   /** Form model linked to `data`, so a saved/reloaded build refreshes the fields. */
   protected readonly model = linkedSignal<BuildFormData>(() => ({ ...this.data() }));
@@ -96,7 +101,9 @@ export class BuildForm {
   protected readonly hasChanges = computed(() => {
     const initial = this.data();
     const current = this.model();
+    const pobCodeSynced = this.pobCodeSynced();
     return (
+      pobCodeSynced ||
       current.code !== initial.code ||
       current.characterName !== initial.characterName ||
       current.poeNinjaUrl !== initial.poeNinjaUrl ||
@@ -127,6 +134,7 @@ export class BuildForm {
         const poeNinjaUrl = normalizePoeNinjaBuildUrl(value.poeNinjaUrl);
         if (poeNinjaUrl) request.poeNinjaUrl = poeNinjaUrl;
         if (note) request.note = note;
+        this.syncButton()?.reset();
         this.save.emit(request);
       },
       onInvalid: (field) => {
@@ -140,6 +148,7 @@ export class BuildForm {
     const codeField = this.buildForm.code();
     codeField.value.set(code);
     codeField.markAsDirty();
+    this.pobCodeSynced.set(true);
   }
 
   protected close(): void {
