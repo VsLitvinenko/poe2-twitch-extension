@@ -105,6 +105,7 @@ export class BuildService {
       summary: toSummary(parsed),
     };
     if (request.characterName) fields.characterName = request.characterName;
+    if (request.poeNinjaUrl) fields.poeNinjaUrl = request.poeNinjaUrl;
     if (request.note) fields.note = request.note;
     return fields;
   }
@@ -140,6 +141,7 @@ function toDto(build: StoredBuild, activeBuildId: string | null): ChannelBuildDt
     updatedAt: build.updatedAt.toISOString(),
   };
   if (build.characterName) dto.characterName = build.characterName;
+  if (build.poeNinjaUrl) dto.poeNinjaUrl = build.poeNinjaUrl;
   if (build.note) dto.note = build.note;
   return dto;
 }

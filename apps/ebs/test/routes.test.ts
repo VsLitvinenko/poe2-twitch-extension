@@ -49,6 +49,26 @@ test('GET /health returns ok', async () => {
   assert.equal(body.service, 'poe2-twitch-ebs');
 });
 
+test('GET /api/userscript/poe-ninja-sync.user.js serves the userscript', async () => {
+  const res = await fetch(`${baseUrl}/api/userscript/poe-ninja-sync.user.js`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') ?? '', /javascript/);
+  assert.equal(res.headers.get('cache-control'), 'no-cache');
+
+  const body = await res.text();
+  assert.match(body, /\/\/ ==UserScript==/);
+  assert.match(body, /@match\s+https:\/\/poe\.ninja\/\*/);
+  assert.match(
+    body,
+    /@updateURL\s+https:\/\/poe2tvtiltvinenko\.ru\/api\/userscript\/poe-ninja-sync\.user\.js/,
+  );
+  assert.match(
+    body,
+    /@downloadURL\s+https:\/\/poe2tvtiltvinenko\.ru\/api\/userscript\/poe-ninja-sync\.user\.js/,
+  );
+  assert.match(body, /@version\s+0\.3\.0/);
+});
+
 test('POST /api/build/parse returns the parsed build', async () => {
   const res = await postParse(
     JSON.stringify({

@@ -19,6 +19,7 @@ import { parseBuild } from './pob/parse.js';
 import { normalizeImportRequest } from './pob/request.js';
 import { getTreeEtag, getTreeRawJson, isSupportedTreeVersion } from './pob/tree-data.js';
 import { createBuildsRouter } from './routes/builds.js';
+import { createUserscriptRouter } from './routes/userscript.js';
 
 export interface CreateAppOptions {
   /** Icon resolver used by build parsing routes. Defaults to a disk-cached poe2wiki resolver. */
@@ -108,6 +109,8 @@ export function createApp(options: CreateAppOptions = {}) {
     // Freshness (If-None-Match) is evaluated by Express' `res.send` → 304 with no body.
     res.send(raw);
   });
+
+  app.use('/api/userscript', createUserscriptRouter());
 
   app.use('/api/channel/:channelId', createBuildsRouter({ service: builds, auth }));
 

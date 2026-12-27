@@ -32,6 +32,7 @@ export type ParseBuildResponse = BuildDto;
 export interface SaveBuildRequest {
   code: string;
   characterName?: string;
+  poeNinjaUrl?: string;
   note?: string;
   showNote?: boolean;
 }
@@ -51,6 +52,8 @@ export interface ChannelBuildDto {
   id: string;
   code: string;
   characterName?: string;
+  /** Canonical poe.ninja build page URL used by the streamer to sync the PoB code. */
+  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
   isActive: boolean;
@@ -69,3 +72,28 @@ export type TreeVersion = (typeof SUPPORTED_TREE_VERSIONS)[number];
 export const MAX_POB_CODE_BYTES = 256 * 1024;
 export const MAX_CHARACTER_NAME_LENGTH = 100;
 export const MAX_NOTE_LENGTH = 1000;
+export const MAX_POE_NINJA_URL_LENGTH = 500;
+
+const POE_NINJA_BUILD_PATH_RE =
+  /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?poe2\/builds\/[^/]+\/character\/[^/]+\/[^/]+$/;
+
+/**
+ * Validates a poe.ninja character build URL and returns its canonical form
+ * (`https://poe.ninja/...` without query/hash/trailing slash), or `null` when invalid.
+ */
+export function normalizePoeNinjaBuildUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_POE_NINJA_URL_LENGTH) return null;
+
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' || url.hostname !== 'poe.ninja' || url.port) return null;
+
+  const path = url.pathname.replace(/\/+$/, '');
+  if (!POE_NINJA_BUILD_PATH_RE.test(path)) return null;
+  return `https://poe.ninja${path}`;
+}

@@ -29,6 +29,7 @@ RUN npm ci --omit=dev --workspace @poe2-twitch/ebs --workspace @poe2-twitch/shar
     && npm cache clean --force
 COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY --from=build /app/apps/ebs/dist apps/ebs/dist
+COPY --from=build /app/scripts/poe-ninja-sync.user.js scripts/poe-ninja-sync.user.js
 COPY data data
 RUN mkdir -p apps/ebs/data && chown -R node:node /app/apps/ebs/data
 USER node

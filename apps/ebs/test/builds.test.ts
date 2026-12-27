@@ -19,10 +19,9 @@ import { InMemoryBuildRepository } from '../src/db/in-memory-build-repository.js
 import { Poe2DbIconResolver } from '../src/icons/poe2db-icon-resolver.js';
 import { encodePobCode } from '../src/pob/decode.js';
 
-const fixtureCode = fs.readFileSync(
-  path.join(import.meta.dirname, 'fixtures', 'pob-code.txt'),
-  'utf8',
-).trim();
+const fixtureCode = fs
+  .readFileSync(path.join(import.meta.dirname, 'fixtures', 'pob-code.txt'), 'utf8')
+  .trim();
 
 const TEST_SECRET = Buffer.from('super-secret-twitch-extension-key-for-tests').toString('base64');
 const CHANNEL_ID = 'channel-1';
@@ -39,11 +38,19 @@ function signJwt(payload: Record<string, unknown>, secretBase64 = TEST_SECRET): 
 }
 
 function broadcasterToken(channelId = CHANNEL_ID): string {
-  return signJwt({ exp: Math.floor(Date.now() / 1000) + 3600, channel_id: channelId, role: 'broadcaster' });
+  return signJwt({
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    channel_id: channelId,
+    role: 'broadcaster',
+  });
 }
 
 function viewerToken(channelId = CHANNEL_ID): string {
-  return signJwt({ exp: Math.floor(Date.now() / 1000) + 3600, channel_id: channelId, role: 'viewer' });
+  return signJwt({
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    channel_id: channelId,
+    role: 'viewer',
+  });
 }
 
 let server: http.Server;
@@ -112,17 +119,27 @@ async function listBuilds(channelId = CHANNEL_ID): Promise<BuildListResponse> {
 
 test('JWT: verifies HS256 token, rejects bad signature, alg and expiry', () => {
   const now = Date.now();
-  const valid = signJwt({ exp: Math.floor(now / 1000) + 60, channel_id: CHANNEL_ID, role: 'broadcaster' });
+  const valid = signJwt({
+    exp: Math.floor(now / 1000) + 60,
+    channel_id: CHANNEL_ID,
+    role: 'broadcaster',
+  });
   assert.equal(verifyTwitchJwt(valid, TEST_SECRET)?.channel_id, CHANNEL_ID);
   assert.equal(verifyTwitchJwt(valid, null), null);
   assert.equal(verifyTwitchJwt(`${valid}x`, TEST_SECRET), null);
   assert.equal(verifyTwitchJwt(valid, Buffer.from('other-secret').toString('base64')), null);
 
-  const expired = signJwt({ exp: Math.floor(now / 1000) - 60, channel_id: CHANNEL_ID, role: 'broadcaster' });
+  const expired = signJwt({
+    exp: Math.floor(now / 1000) - 60,
+    channel_id: CHANNEL_ID,
+    role: 'broadcaster',
+  });
   assert.equal(verifyTwitchJwt(expired, TEST_SECRET), null);
 
   const noneAlg = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
-  const body = Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 60 })).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 60 })).toString(
+    'base64url',
+  );
   assert.equal(verifyTwitchJwt(`${noneAlg}.${body}.`, TEST_SECRET), null);
 });
 
@@ -130,11 +147,13 @@ test('POST /builds: creates a build, first build becomes active, list is sorted 
   const first = await createBuild({
     code: fixtureCode,
     characterName: 'DemoBloodMage',
+    poeNinjaUrl: 'https://poe.ninja/ru/poe2/builds/standard/character/acc/name/?x=1#hash',
     note: 'Leveling tips\nSecond line',
     showNote: false,
   });
   assert.equal(first.isActive, true);
   assert.equal(first.characterName, 'DemoBloodMage');
+  assert.equal(first.poeNinjaUrl, 'https://poe.ninja/ru/poe2/builds/standard/character/acc/name');
   assert.equal(first.note, 'Leveling tips\nSecond line');
   assert.equal(first.showNote, false);
   assert.equal(first.code, fixtureCode);
@@ -196,6 +215,24 @@ test('POST /builds: validates code, field types and limits', async () => {
   assert.equal(longNote.status, 400);
   assert.equal(((await longNote.json()) as ApiErrorDto).error, ERROR_CODES.INVALID_BUILD_INPUT);
 
+  const badNinjaUrl = await post({
+    code: fixtureCode,
+    poeNinjaUrl: 'https://example.com/poe2/builds/a',
+  });
+  assert.equal(badNinjaUrl.status, 400);
+  assert.equal(((await badNinjaUrl.json()) as ApiErrorDto).error, ERROR_CODES.INVALID_BUILD_INPUT);
+
+  const badNinjaPath = await post({
+    code: fixtureCode,
+    poeNinjaUrl: 'https://poe.ninja/poe2/builds',
+  });
+  assert.equal(badNinjaPath.status, 400);
+  assert.equal(((await badNinjaPath.json()) as ApiErrorDto).error, ERROR_CODES.INVALID_BUILD_INPUT);
+
+  const badNinjaType = await post({ code: fixtureCode, poeNinjaUrl: 42 });
+  assert.equal(badNinjaType.status, 400);
+  assert.equal(((await badNinjaType.json()) as ApiErrorDto).error, ERROR_CODES.INVALID_BUILD_INPUT);
+
   const badShowNote = await post({ code: fixtureCode, showNote: 'yes' });
   assert.equal(badShowNote.status, 400);
   assert.equal(((await badShowNote.json()) as ApiErrorDto).error, ERROR_CODES.INVALID_BUILD_INPUT);
@@ -208,6 +245,7 @@ test('PUT /builds/:buildId: replaces fields, clears missing optional ones and re
   const created = await createBuild({
     code: fixtureCode,
     characterName: 'Original',
+    poeNinjaUrl: 'https://poe.ninja/poe2/builds/standard/character/acc/name',
     note: 'Private note',
     showNote: false,
   });
@@ -221,6 +259,7 @@ test('PUT /builds/:buildId: replaces fields, clears missing optional ones and re
   const updated = (await res.json()) as ChannelBuildDto;
   assert.equal(updated.id, created.id);
   assert.equal(updated.characterName, 'Renamed');
+  assert.equal(updated.poeNinjaUrl, undefined);
   assert.equal(updated.note, undefined);
   assert.equal(updated.showNote, true);
   // Replacing a build does not change which build of the channel is active.
@@ -241,6 +280,35 @@ test('PUT /builds/:buildId: replaces fields, clears missing optional ones and re
   });
   assert.equal(missing.status, 404);
   assert.equal(((await missing.json()) as ApiErrorDto).error, ERROR_CODES.BUILD_NOT_FOUND);
+});
+
+test('PUT /builds/:buildId: keeps a valid poeNinjaUrl and clears it when omitted', async () => {
+  const created = await createBuild({
+    code: fixtureCode,
+    poeNinjaUrl: 'https://poe.ninja/poe2/builds/standard/character/acc/name',
+  });
+
+  const kept = await request(buildsPath(CHANNEL_ID, `/${created.id}`), {
+    method: 'PUT',
+    token: broadcasterToken(),
+    body: {
+      code: fixtureCode,
+      poeNinjaUrl: 'https://poe.ninja/ru/poe2/builds/standard/character/acc/name/',
+    },
+  });
+  assert.equal(kept.status, 200);
+  assert.equal(
+    ((await kept.json()) as ChannelBuildDto).poeNinjaUrl,
+    'https://poe.ninja/ru/poe2/builds/standard/character/acc/name',
+  );
+
+  const cleared = await request(buildsPath(CHANNEL_ID, `/${created.id}`), {
+    method: 'PUT',
+    token: broadcasterToken(),
+    body: { code: fixtureCode },
+  });
+  assert.equal(cleared.status, 200);
+  assert.equal(((await cleared.json()) as ChannelBuildDto).poeNinjaUrl, undefined);
 });
 
 test('PUT /builds/:buildId/active: switches active build, is idempotent and channel-scoped', async () => {
@@ -353,7 +421,8 @@ test('GET /build: returns the active build, hides a private note and shows a pub
     method: 'PUT',
     token: broadcasterToken(channelId),
     body: { code: fixtureCode, characterName: 'PublicNote', note: 'Public note', showNote: true },
-  });  assert.equal(updated.status, 200);
+  });
+  assert.equal(updated.status, 200);
 
   const shown = await fetchViewer();
   assert.equal(shown.res.status, 200);
@@ -375,7 +444,11 @@ test('auth: 401 without a token, 403 for viewer mutations and foreign channels, 
   assert.equal(((await badToken.json()) as ApiErrorDto).error, ERROR_CODES.UNAUTHORIZED);
 
   const expired = await request(buildsPath(channelId), {
-    token: signJwt({ exp: Math.floor(Date.now() / 1000) - 10, channel_id: channelId, role: 'broadcaster' }),
+    token: signJwt({
+      exp: Math.floor(Date.now() / 1000) - 10,
+      channel_id: channelId,
+      role: 'broadcaster',
+    }),
   });
   assert.equal(expired.status, 401);
 
@@ -420,7 +493,10 @@ test('auth: 401 without a token, 403 for viewer mutations and foreign channels, 
 
 test('dev bypass: allowed for channel "dev" outside production only', async () => {
   const devApp = createApp({
-    icons: new Poe2DbIconResolver({ cachePath: path.join(os.tmpdir(), 'poe2-dev-cache.json'), enabled: false }),
+    icons: new Poe2DbIconResolver({
+      cachePath: path.join(os.tmpdir(), 'poe2-dev-cache.json'),
+      enabled: false,
+    }),
     repository: new InMemoryBuildRepository(),
     auth: { secret: null, allowDevBypass: true },
   });

@@ -103,6 +103,14 @@ TWITCH_EXTENSION_SECRET=<base64-секрет из Extension Settings → Key>
 
 В `production` EBS не стартует без `MONGODB_URI` (задаётся в compose) и `TWITCH_EXTENSION_SECRET`, JWT Twitch проверяется на всех `/api/channel/:channelId/...` (кроме включённого только вне production bypass для `dev`). После этого обычный браузер вне Twitch данные из API не получит — UI проверяется через Twitch (Hosted Test).
 
+### Userscript для синхронизации с poe.ninja
+
+EBS раздаёт userscript по публичному URL (через nginx `/api/`):
+
+- `https://poe2tvtiltvinenko.ru/api/userscript/poe-ninja-sync.user.js`
+
+Первый раз откройте этот URL в браузере с установленным Tampermonkey — расширение предложит установку (ранее вставленную вручную копию можно заменить). В Chrome дополнительно включите **Allow User Scripts** (Chrome → Extensions → Tampermonkey → Details), иначе userscript не запустится. В метаданных прописаны `@updateURL` и `@downloadURL` на этот же URL, поэтому дальше Tampermonkey сам проверяет и устанавливает обновления по расписанию (обычно раз в сутки; можно нажать «Check for updates» вручную). При изменении `scripts/poe-ninja-sync.user.js` обязательно поднимайте `@version`, иначе Tampermonkey не увидит новую версию. Userscript принимает `targetOrigin` только от `https://*.ext-twitch.tv`, `http://localhost`/`127.0.0.1` и `https://poe2tvtiltvinenko.ru` — это покрывает Hosted Test/Released, локальный `ng serve` и Local Test с Testing Base URI на своём домене. При смене домена обновите `@updateURL`/`@downloadURL` в userscript и `apiBase` в `environment.prod.ts`, затем пересоберите образы.
+
 ### Логи EBS
 
 EBS пишет структурированные JSON-строки в stdout/stderr контейнера:
@@ -147,6 +155,7 @@ docker compose logs ebs | grep '"msg":"request completed"' | tail -n 50
    Приложение — SPA: вид (`overlay` / `config` / `dashboard`) выбирается по `context.mode` Twitch helper, поэтому один `index.html` используется для всех путей.
 4. **Capabilities**:
    - **Broadcaster Configuration** → `Custom/My Own Service`;
+   - **Config URL allowlist** (allowlisted config URLs): `https://poe.ninja` (открытие билда для синхронизации), `https://poe2tvtiltvinenko.ru` (ссылка на установку userscript `/api/userscript/poe-ninja-sync.user.js`) и `https://chromewebstore.google.com` (ссылка на Tampermonkey) — без этого `can_link_external_content` для Config и Live Config остаётся `false`, и ссылки/кнопка **Sync from poe.ninja** не будут разрешены;
    - **Allowlist for Image Domains**: `www.poe2wiki.net` (иконки, дефолтный `ICON_RESOLVER=poe2wiki`) и `cdn.poe2db.tw` (иконки для `ICON_RESOLVER=poe2db` и моков);
    - **Allowlist for URL Fetching Domains**: `poe2tvtiltvinenko.ru` (абсолютный `apiBase` из Hosted Test).
 5. **Files**: загрузите `extension-v0.2.1.zip` и сохраните. Файлы должны лежать в корне zip (без лишней вложенной папки), без пробелов и не-ASCII в именах, размер < 100 МБ.
@@ -155,7 +164,10 @@ docker compose logs ebs | grep '"msg":"request completed"' | tail -n 50
 8. **Проверка на канале**:
    - Config view (Extension Manager / кнопка настроек) — Build Manager, создание билда, JWT broadcaster проходит;
    - Live Config — редактирование текущего активного билда (мини-карточка + inline-форма);
+   - **Sync from poe.ninja** в Config и в Live Config (с установленным Tampermonkey и userscript): открывается новая вкладка poe.ninja, PoB-код приходит в форму, вкладка закрывается; при заблокированных popup'ах показывается понятная ошибка;
    - оверлей у зрителя — активный билд, иконки с `www.poe2wiki.net`, скрытая заметка не показывается.
+
+   Для ревью: Tampermonkey нужен только стримеру в Config/Live Config (политика 4.7 это допускает), а ручной ввод PoB-кода работает без userscript. Укажите это в Walkthrough Guide, чтобы ревьюеры не пытались тестировать Sync без userscript.
 
 Если менялся домен или код фронтенда — нужен новый тег, новый zip в Files и повторная проверка.
 

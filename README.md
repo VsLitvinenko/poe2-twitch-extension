@@ -30,6 +30,7 @@ scripts/
   build-tree-data.mjs       # генератор data/tree/<version>.json
   build-item-bases.mjs      # генератор data/item-bases.json
   build-gem-descriptions.mjs # генератор data/gem-descriptions.json
+  poe-ninja-sync.user.js    # Tampermonkey userscript для синхронизации PoB-кода с poe.ninja (раздаётся EBS)
 ```
 
 ## Требования
@@ -81,6 +82,7 @@ npm run build:gems       # data/gem-descriptions.json + apps/extension/public/ge
 ## EBS
 
 - `GET /health` — проверка живости сервиса.
+- `GET /api/userscript/poe-ninja-sync.user.js` — Tampermonkey userscript для синхронизации PoB-кода с poe.ninja (без JWT; `Content-Type: application/javascript; charset=utf-8`, `Cache-Control: no-cache`). Устанавливается один раз по URL, дальше Tampermonkey обновляет его сам по `@updateURL`/`@downloadURL` (при изменении скрипта нужно поднять `@version`).
 - `POST /api/build/parse` — `ImportBuildRequest { code, characterName? }` → `BuildDto`. Stateless: декодирует PoB-код (`base64url` + zlib), парсит XML, резолвит иконки через `IconResolver` (дисковый кэш `apps/ebs/data/icon-cache-poe2wiki.json` для poe2wiki и `apps/ebs/data/icon-cache.json` для poe2db; gitignored).
   - Ошибки: `400 INVALID_POB_CODE` (некорректный JSON тела, отсутствует `code`, неверный тип `characterName`), `413 POB_TOO_LARGE` (код > 256 КБ, XML > 5 МБ), `422 UNSUPPORTED_TREE_VERSION`.
 - `GET /api/tree/:version` — JSON дерева пассивок (gzip через `compression`, `ETag`, `304`, `Cache-Control`); неизвестная версия — `404 UNSUPPORTED_TREE_VERSION`.
@@ -90,10 +92,10 @@ npm run build:gems       # data/gem-descriptions.json + apps/extension/public/ge
 - `DELETE /api/channel/:channelId/builds/:buildId` — удаление билда (`204`). Если удалён активный билд, активным становится самый свежий по `updatedAt`; если билдов не осталось — активного нет. Только broadcaster.
 - `PUT /api/channel/:channelId/builds/:buildId/active` — сделать билд активным (идемпотентно, `200 BuildListResponse`). Только broadcaster.
 - `GET /api/channel/:channelId/build` — `BuildDto` активного билда для зрителя (любой валидный JWT этого канала). Код парсится с резолвом иконок, `characterName` берётся из документа. Поле `meta.note` присутствует **только если** `showNote === true`; скрытая заметка в ответ не попадает. Если активного билда нет — `404 NO_BUILD`.
-- `SaveBuildRequest`: `code` (обязателен, ≤ 256 КБ), `characterName?` (≤ 100 символов), `note?` (≤ 1000 символов, plain text), `showNote?` (boolean, по умолчанию `false`).
+- `SaveBuildRequest`: `code` (обязателен, ≤ 256 КБ), `characterName?` (≤ 100 символов), `poeNinjaUrl?` (≤ 500 символов, канонический URL билда poe.ninja вида `https://poe.ninja/poe2/builds/<league>/character/<account>/<name>`; query/hash отбрасываются, локаль допускается), `note?` (≤ 1000 символов, plain text), `showNote?` (boolean, по умолчанию `false`).
 - Валидация при создании/обновлении: сервер сразу парсит `code` (без резолва иконок); при ошибке билд не сохраняется — `400 INVALID_POB_CODE`, `413 POB_TOO_LARGE`, `422 UNSUPPORTED_TREE_VERSION`; ошибки полей формы — `400 INVALID_BUILD_INPUT`. Чужой/несуществующий `buildId` — `404 BUILD_NOT_FOUND`.
 - Авторизация: заголовок `x-extension-jwt` (JWT Twitch Extension, HS256, проверка через `node:crypto` по `TWITCH_EXTENSION_SECRET`; проверяются подпись, `exp`, `channel_id` и `role`). Нет/невалидный токен — `401 UNAUTHORIZED`, чужая роль/канал — `403 FORBIDDEN`. Dev-bypass без JWT — только при `NODE_ENV !== 'production'` и `channelId === 'dev'`. В production `TWITCH_EXTENSION_SECRET` обязателен.
-- Хранение: MongoDB (Mongoose) — коллекции `builds` (`channelId`, `code`, `characterName?`, `note?`, `showNote`, `summary`, timestamps) и `channels` (`channelId` unique, `activeBuildId`). Слой доступа — `BuildRepository` (`MongoBuildRepository` / `InMemoryBuildRepository` для тестов и dev без `MONGODB_URI`).
+- Хранение: MongoDB (Mongoose) — коллекции `builds` (`channelId`, `code`, `characterName?`, `poeNinjaUrl?`, `note?`, `showNote`, `summary`, timestamps) и `channels` (`channelId` unique, `activeBuildId`). Слой доступа — `BuildRepository` (`MongoBuildRepository` / `InMemoryBuildRepository` для тестов и dev без `MONGODB_URI`).
 - Общее для всех роутов: неизвестный путь — `404 NOT_FOUND`, внутренняя ошибка — `500 INTERNAL_ERROR`. CORS разрешает `x-extension-jwt` и методы GET/POST/PUT/DELETE.
 - Переменные окружения: см. `apps/ebs/.env.example` (`PORT`, `NODE_ENV`, `MONGODB_URI`, `TWITCH_EXTENSION_SECRET`, `ICON_RESOLVER`, `LOG_LEVEL`).
 

@@ -1,6 +1,8 @@
 import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_NOTE_LENGTH,
+  MAX_POE_NINJA_URL_LENGTH,
+  normalizePoeNinjaBuildUrl,
 } from '@poe2-twitch/shared';
 import { BuildInputError } from './errors.js';
 
@@ -8,6 +10,7 @@ import { BuildInputError } from './errors.js';
 export interface NormalizedSaveBuildRequest {
   code: string;
   characterName?: string;
+  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
 }
@@ -41,6 +44,26 @@ export function normalizeSaveBuildRequest(body: unknown): NormalizedSaveBuildReq
       );
     }
     if (trimmed) normalized.characterName = trimmed;
+  }
+
+  const poeNinjaUrl = record['poeNinjaUrl'];
+  if (poeNinjaUrl !== undefined && poeNinjaUrl !== null) {
+    if (typeof poeNinjaUrl !== 'string') {
+      throw new BuildInputError('Field "poeNinjaUrl" must be a string.');
+    }
+    const trimmed = poeNinjaUrl.trim();
+    if (trimmed.length > MAX_POE_NINJA_URL_LENGTH) {
+      throw new BuildInputError(
+        `Field "poeNinjaUrl" must be at most ${MAX_POE_NINJA_URL_LENGTH} characters.`,
+      );
+    }
+    if (trimmed) {
+      const normalizedUrl = normalizePoeNinjaBuildUrl(trimmed);
+      if (!normalizedUrl) {
+        throw new BuildInputError('Field "poeNinjaUrl" must be a poe.ninja character build URL.');
+      }
+      normalized.poeNinjaUrl = normalizedUrl;
+    }
   }
 
   const note = record['note'];

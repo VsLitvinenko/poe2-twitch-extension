@@ -17,6 +17,29 @@
   </label>
 
   <label class="field">
+    <span class="field__label">poe.ninja build URL</span>
+    <input
+      class="field__input"
+      type="url"
+      spellcheck="false"
+      autocomplete="off"
+      placeholder="https://poe.ninja/poe2/builds/…/character/…"
+      [formField]="buildForm.poeNinjaUrl"
+    />
+    @if (buildForm.poeNinjaUrl().touched()) {
+      @for (error of buildForm.poeNinjaUrl().errors(); track error) {
+        <span class="field__error">{{ error.message }}</span>
+      }
+    }
+  </label>
+
+  <app-sync-button
+    [poeNinjaUrl]="buildForm.poeNinjaUrl().value()"
+    [disabled]="saving()"
+    (codeSynced)="onCodeSynced($event)"
+  />
+
+  <label class="field">
     <span class="field__label">Character name</span>
     <input
       class="field__input"

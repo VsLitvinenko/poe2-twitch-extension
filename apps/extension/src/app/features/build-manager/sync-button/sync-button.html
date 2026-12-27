@@ -1,0 +1,41 @@
+<div class="sync">
+  <p class="sync__hint">
+    To sync automatically, install
+    <a
+      class="sync__link"
+      href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo"
+      target="_blank"
+      rel="noopener noreferrer"
+    >Tampermonkey</a>,
+    enable <strong>Allow User Scripts</strong> (Chrome → Extensions → Tampermonkey → Details)
+    and
+    <a
+      class="sync__link"
+      [href]="userscriptUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+    >click this link</a>.
+    This is a one-time setup <br>
+    Without it, paste the PoB code manually.
+  </p>
+
+  <button class="btn btn--small" type="button" [disabled]="disabled()" (click)="sync()">
+    Sync from poe.ninja
+  </button>
+
+  @if (status(); as status) {
+    <div
+      class="sync__status"
+      [class.sync__status--pending]="status.kind === 'pending'"
+      [class.sync__status--success]="status.kind === 'success'"
+      [class.sync__status--error]="status.kind === 'error'"
+      role="status"
+      aria-live="polite"
+    >
+      <div class="sync__title">{{ status.title }}</div>
+      @for (line of status.details; track line) {
+        <div class="sync__detail">{{ line }}</div>
+      }
+    </div>
+  }
+</div>

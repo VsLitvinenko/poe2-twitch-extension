@@ -1,8 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import {
-  type ChannelBuildDto,
-  type SaveBuildRequest,
-} from '@poe2-twitch/shared';
+import { type ChannelBuildDto, type SaveBuildRequest } from '@poe2-twitch/shared';
 import { BuildManagerStore } from '../../core/build-manager-store';
 import { TwitchService } from '../../core/twitch.service';
 import { BuildForm, type BuildFormData } from './build-form/build-form';
@@ -12,6 +9,7 @@ function toFormData(build: ChannelBuildDto): BuildFormData {
     id: build.id,
     code: build.code,
     characterName: build.characterName ?? '',
+    poeNinjaUrl: build.poeNinjaUrl ?? '',
     note: build.note ?? '',
     showNote: build.showNote,
   };
@@ -49,6 +47,7 @@ export class BuildManager {
       id: null,
       code: '',
       characterName: '',
+      poeNinjaUrl: '',
       note: '',
       showNote: false,
     });
@@ -118,7 +117,11 @@ export class BuildManager {
     const summary = build.summary;
     const parts: string[] = [];
     if (build.characterName) {
-      parts.push(summary.ascendancy ? `${summary.className} · ${summary.ascendancy}` : summary.className);
+      parts.push(
+        summary.ascendancy
+          ? `${summary.className} · ${summary.ascendancy}`
+          : summary.className,
+      );
     }
     parts.push(`Level ${summary.level}`);
     if (summary.mainSkillName) parts.push(summary.mainSkillName);

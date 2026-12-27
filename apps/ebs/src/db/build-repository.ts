@@ -6,6 +6,7 @@ export interface StoredBuild {
   channelId: string;
   code: string;
   characterName?: string;
+  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
   summary: BuildSummaryDto;
@@ -17,6 +18,7 @@ export interface StoredBuild {
 export interface BuildWriteFields {
   code: string;
   characterName?: string;
+  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
   summary: BuildSummaryDto;

@@ -10,8 +10,11 @@ import { FormField, disabled, form, maxLength, submit, validate } from '@angular
 import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_NOTE_LENGTH,
+  MAX_POE_NINJA_URL_LENGTH,
+  normalizePoeNinjaBuildUrl,
   type SaveBuildRequest,
 } from '@poe2-twitch/shared';
+import { SyncButton } from '../sync-button/sync-button';
 
 /** Form state of the create/edit build form. */
 export interface BuildFormData {
@@ -19,13 +22,14 @@ export interface BuildFormData {
   id: string | null;
   code: string;
   characterName: string;
+  poeNinjaUrl: string;
   note: string;
   showNote: boolean;
 }
 
 @Component({
   selector: 'app-build-form',
-  imports: [FormField],
+  imports: [FormField, SyncButton],
   templateUrl: './build-form.html',
   styleUrl: './build-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +59,20 @@ export class BuildForm {
     maxLength(path.characterName, MAX_CHARACTER_NAME_LENGTH, {
       message: `Character name must be at most ${MAX_CHARACTER_NAME_LENGTH} characters.`,
     });
+    validate(path.poeNinjaUrl, ({ value }) => {
+      const raw = value().trim();
+      if (!raw) return null;
+      if (!normalizePoeNinjaBuildUrl(raw)) {
+        return {
+          kind: 'invalid-poe-ninja-url',
+          message: 'Enter a poe.ninja character build URL (https://poe.ninja/poe2/builds/…).',
+        };
+      }
+      return null;
+    });
+    maxLength(path.poeNinjaUrl, MAX_POE_NINJA_URL_LENGTH, {
+      message: `poe.ninja URL must be at most ${MAX_POE_NINJA_URL_LENGTH} characters.`,
+    });
     maxLength(path.note, MAX_NOTE_LENGTH, {
       message: `Note must be at most ${MAX_NOTE_LENGTH} characters.`,
     });
@@ -70,6 +88,7 @@ export class BuildForm {
 
     disabled(path.code, { when: () => this.saving() });
     disabled(path.characterName, { when: () => this.saving() });
+    disabled(path.poeNinjaUrl, { when: () => this.saving() });
     disabled(path.note, { when: () => this.saving() });
     disabled(path.showNote, { when: () => this.saving() });
   });
@@ -80,6 +99,7 @@ export class BuildForm {
     return (
       current.code !== initial.code ||
       current.characterName !== initial.characterName ||
+      current.poeNinjaUrl !== initial.poeNinjaUrl ||
       current.note !== initial.note ||
       current.showNote !== initial.showNote
     );
@@ -104,6 +124,8 @@ export class BuildForm {
         };
         const characterName = value.characterName.trim();
         if (characterName) request.characterName = characterName;
+        const poeNinjaUrl = normalizePoeNinjaBuildUrl(value.poeNinjaUrl);
+        if (poeNinjaUrl) request.poeNinjaUrl = poeNinjaUrl;
         if (note) request.note = note;
         this.save.emit(request);
       },
@@ -111,6 +133,13 @@ export class BuildForm {
         field().errorSummary()[0]?.fieldTree().focusBoundControl();
       },
     });
+  }
+
+  protected onCodeSynced(code: string): void {
+    if (this.saving()) return;
+    const codeField = this.buildForm.code();
+    codeField.value.set(code);
+    codeField.markAsDirty();
   }
 
   protected close(): void {

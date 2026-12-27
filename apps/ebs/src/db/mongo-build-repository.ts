@@ -1,16 +1,13 @@
 import mongoose, { Schema, Types } from 'mongoose';
 import type { BuildSummaryDto } from '@poe2-twitch/shared';
-import type {
-  BuildRepository,
-  BuildWriteFields,
-  StoredBuild,
-} from './build-repository.js';
+import type { BuildRepository, BuildWriteFields, StoredBuild } from './build-repository.js';
 
 interface BuildDoc {
   _id: Types.ObjectId;
   channelId: string;
   code: string;
   characterName?: string;
+  poeNinjaUrl?: string;
   note?: string;
   showNote: boolean;
   summary: BuildSummaryDto;
@@ -41,6 +38,7 @@ const buildSchema = new Schema<BuildDoc>(
     channelId: { type: String, required: true },
     code: { type: String, required: true },
     characterName: { type: String },
+    poeNinjaUrl: { type: String },
     note: { type: String },
     showNote: { type: Boolean, default: false },
     summary: { type: summarySchema, required: true },
@@ -75,6 +73,7 @@ function toStoredBuild(doc: BuildDoc): StoredBuild {
     updatedAt: doc.updatedAt,
   };
   if (doc.characterName) build.characterName = doc.characterName;
+  if (doc.poeNinjaUrl) build.poeNinjaUrl = doc.poeNinjaUrl;
   if (doc.note) build.note = doc.note;
   return build;
 }
@@ -98,7 +97,9 @@ export class MongoBuildRepository implements BuildRepository {
   }
 
   async listByChannel(channelId: string): Promise<StoredBuild[]> {
-    const docs = await this.BuildModel.find({ channelId }).sort({ updatedAt: -1 }).lean<BuildDoc[]>();
+    const docs = await this.BuildModel.find({ channelId })
+      .sort({ updatedAt: -1 })
+      .lean<BuildDoc[]>();
     return docs.map(toStoredBuild);
   }
 
@@ -142,7 +143,10 @@ export class MongoBuildRepository implements BuildRepository {
   async delete(channelId: string, buildId: string): Promise<boolean> {
     const objectId = toObjectId(buildId);
     if (!objectId) return false;
-    const deleted = await this.BuildModel.findOneAndDelete({ _id: objectId, channelId }).lean<BuildDoc | null>();
+    const deleted = await this.BuildModel.findOneAndDelete({
+      _id: objectId,
+      channelId,
+    }).lean<BuildDoc | null>();
     if (!deleted) return false;
 
     const channel = await this.ChannelModel.findOne({ channelId }).lean<ChannelDoc | null>();
@@ -181,6 +185,7 @@ export class MongoBuildRepository implements BuildRepository {
     return {
       code: fields.code,
       characterName: fields.characterName ?? null,
+      poeNinjaUrl: fields.poeNinjaUrl ?? null,
       note: fields.note ?? null,
       showNote: fields.showNote,
       summary: fields.summary,
