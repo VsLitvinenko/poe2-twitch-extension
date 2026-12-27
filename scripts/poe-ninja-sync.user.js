@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE2 Twitch Extension Sync
 // @namespace    https://poe2tvtiltvinenko.ru/
-// @version      0.2.1
+// @version      0.3.0
 // @description  Clicks "Copy PoB code" on a poe.ninja build page and sends the code to the PoE2 Twitch extension.
 // @match        https://poe.ninja/*
 // @updateURL    https://poe2tvtiltvinenko.ru/api/userscript/poe-ninja-sync.user.js
