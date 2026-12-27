@@ -110,13 +110,26 @@ Twice Corrupted
   assert.equal(item.crafted, false);
   assert.deepEqual(item.grantsSkills, ['Level 20 Unleash', 'Level 20 Eternal Screams']);
   assert.equal(item.implicits.length, 7);
-  assert.equal(item.implicits[4], '21% increased chance to Shock');
-  assert.equal(item.implicits[5], 'Grants Skill: Level 20 Unleash');
-  assert.deepEqual(item.explicits, [
-    '112% more Spell Damage',
-    '+36 to Intelligence',
-    'Debuffs you inflict have 25% increased Slow Magnitude',
-  ]);
+  assert.equal(item.implicits[4]!.text, '21% increased chance to Shock');
+  assert.deepEqual(item.implicits[4]!.flags, ['enchant']);
+  assert.equal(item.implicits[5]!.text, 'Grants Skill: Level 20 Unleash');
+  assert.deepEqual(item.implicits[0]!.flags, ['enchant', 'rune']);
+  assert.deepEqual(
+    item.explicits.map((mod) => mod.text),
+    [
+      '112% more Spell Damage',
+      '+36 to Intelligence',
+      'Debuffs you inflict have 25% increased Slow Magnitude',
+    ],
+  );
+  assert.deepEqual(
+    item.explicits.map((mod) => mod.flags),
+    [[], [], []],
+  );
+  assert.deepEqual(
+    item.explicits.map((mod) => mod.kind),
+    [null, null, null],
+  );
 });
 
 test('parseItemText: magic item resolves base type, properties and flags', () => {
@@ -143,11 +156,18 @@ Implicits: 3
   assert.equal(item.name, "Emperor's Lumbering Talisman of the Virtuoso");
   assert.equal(item.baseType, 'Lumbering Talisman');
   assert.equal(item.crafted, true);
-  assert.deepEqual(item.explicits, [
-    '70% increased Physical Damage',
-    '+166 to Accuracy Rating',
-    '+31 to Intelligence',
-  ]);
+  assert.deepEqual(
+    item.explicits.map((mod) => mod.text),
+    ['70% increased Physical Damage', '+166 to Accuracy Rating', '+31 to Intelligence'],
+  );
+  assert.deepEqual(
+    item.explicits.map((mod) => mod.kind),
+    ['prefix', 'prefix', 'suffix'],
+  );
+  assert.deepEqual(
+    item.explicits.map((mod) => mod.flags),
+    [[], [], []],
+  );
 });
 
 test('parseItemText: rare armour keeps properties, joins continuation lines, drops red-herring lines', () => {
@@ -177,13 +197,57 @@ Corrupted
   assert.equal(item.name, 'Foe Veil');
   assert.equal(item.baseType, 'Vermeil Circlet');
   assert.deepEqual(item.properties, [{ name: 'Energy Shield', value: '328' }]);
-  assert.deepEqual(item.implicits, ['+13% to Chaos Resistance', '25% increased Pin Duration']);
-  assert.deepEqual(item.explicits, [
-    '95% increased Energy Shield',
-    '20% chance to gain Onslaught for 3 seconds when you kill an enemy affected by Abyssal Wasting',
-  ]);
+  assert.deepEqual(
+    item.implicits.map((mod) => mod.text),
+    ['+13% to Chaos Resistance', '25% increased Pin Duration'],
+  );
+  assert.deepEqual(
+    item.implicits.map((mod) => mod.flags),
+    [
+      ['enchant', 'rune'],
+      ['enchant', 'rune'],
+    ],
+  );
+  assert.deepEqual(
+    item.explicits.map((mod) => mod.text),
+    [
+      '95% increased Energy Shield',
+      '20% chance to gain Onslaught for 3 seconds when you kill an enemy affected by Abyssal Wasting',
+    ],
+  );
+  assert.deepEqual(item.explicits[0]!.flags, ['fractured']);
+  assert.equal(item.explicits[0]!.kind, 'prefix');
+  assert.deepEqual(item.explicits[1]!.flags, []);
   assert.equal(item.corrupted, true);
   assert.equal(item.twiceCorrupted, false);
+});
+
+test('parseItemText: mod flags (desecrated, crafted, custom) and kind', () => {
+  const item = parseItemText(`
+Rarity: RARE
+Test Ring
+Gold Ring
+Unique ID: z
+Crafted: true
+Item Level: 80
+LevelReq: 60
+Implicits: 1
+{enchant}Allocates Shatter Palm
+{tags:defences}{prefix}{desecrated}+(43-46) to Spirit
+{tags:defences}{suffix}{crafted}{range:1}+(31-35)% to Lightning Resistance
+{tags:attack}{prefix}{fractured}{custom}Cannot be Frozen
+`);
+
+  assert.deepEqual(item.implicits[0], {
+    text: 'Allocates Shatter Palm',
+    kind: null,
+    flags: ['enchant'],
+  });
+  assert.deepEqual(item.explicits, [
+    { text: '+45 to Spirit', kind: 'prefix', flags: ['desecrated'] },
+    { text: '+35% to Lightning Resistance', kind: 'suffix', flags: ['crafted'] },
+    { text: 'Cannot be Frozen', kind: 'prefix', flags: ['fractured', 'custom'] },
+  ]);
 });
 
 test('parseBuild: fixture matches the expected DTO shape', async () => {
@@ -231,12 +295,13 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   assert.equal(weapon.twiceCorrupted, true);
   assert.equal(weapon.iconUrl, null);
   assert.equal(weapon.grantsSkills.length, 2);
-  assert.equal(bySlot.get('Gloves')!.explicits[0], '159% increased Armour');
-  assert.equal(bySlot.get('Helmet')!.explicits[0], '95% increased Energy Shield');
+  assert.equal(bySlot.get('Gloves')!.explicits[0]!.text, '159% increased Armour');
+  assert.equal(bySlot.get('Helmet')!.explicits[0]!.text, '95% increased Energy Shield');
+  assert.deepEqual(bySlot.get('Helmet')!.explicits[0]!.flags, ['fractured']);
   assert.deepEqual(bySlot.get('Belt')!.properties, [{ name: 'Charm Slots', value: '2' }]);
   assert.equal(bySlot.get('Ring 1')!.name, 'Grip of Kulemak');
   assert.equal(
-    bySlot.get('Ring 1')!.explicits.at(-1),
+    bySlot.get('Ring 1')!.explicits.at(-1)!.text,
     '20% chance to gain Onslaught for 3 seconds when you kill an enemy affected by Abyssal Wasting',
   );
   assert.equal(bySlot.get('Weapon 1 Swap')!.baseType, 'Lumbering Talisman');
@@ -244,7 +309,7 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
   assert.equal(bySlot.get('Charm 2')!.baseType, 'Thawing Charm');
   assert.equal(bySlot.get('Charm 3')!.baseType, 'Silver Charm');
   assert.equal(bySlot.get('Flask 1')!.baseType, 'Ultimate Life Flask');
-  assert.equal(bySlot.get('Flask 1')!.explicits[0], '73% increased Amount Recovered');
+  assert.equal(bySlot.get('Flask 1')!.explicits[0]!.text, '73% increased Amount Recovered');
 
   // Jewels: 5 socketed jewels in allocated passive sockets, in socket order.
   assert.deepEqual(
@@ -262,7 +327,9 @@ test('parseBuild: fixture matches the expected DTO shape', async () => {
     ],
   );
   assert.equal(build.jewels[0]!.corrupted, false);
-  assert.ok(build.jewels[0]!.explicits.includes('Passives in radius are Conquered by the Abyssals'));
+  assert.ok(
+    build.jewels[0]!.explicits.some((mod) => mod.text === 'Passives in radius are Conquered by the Abyssals'),
+  );
   assert.equal(build.jewels[2]!.corrupted, true);
   assert.equal(build.jewels[2]!.crafted, true);
   assert.ok(build.jewels[2]!.implicits.length > 0);

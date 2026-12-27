@@ -184,18 +184,68 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "40% increased Physical Damage",
-        "Bonded: 40% increased effect of Fully Broken Armour",
-        "25% increased Melee Strike Range with this weapon"
+        {
+          "text": "40% increased Physical Damage",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 40% increased effect of Fully Broken Armour",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "25% increased Melee Strike Range with this weapon",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "166% increased Physical Damage",
-        "79% increased Physical Damage",
-        "Adds 33 to 68 Physical Damage",
-        "+198 to Accuracy Rating",
-        "24% increased Attack Speed",
-        "44% increased Critical Hit Chance",
-        "+3 to Level of all Attack Skills"
+        {
+          "text": "166% increased Physical Damage",
+          "kind": "prefix",
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "79% increased Physical Damage",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "Adds 33 to 68 Physical Damage",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "+198 to Accuracy Rating",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "24% increased Attack Speed",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "44% increased Critical Hit Chance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "+3 to Level of all Attack Skills",
+          "kind": "suffix",
+          "flags": [
+            "crafted"
+          ]
+        }
       ],
       "runes": [
         "Perfect Iron Rune",
@@ -223,17 +273,62 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Bonded: Gain 8% of Damage as Extra Physical Damage",
-        "Gain 13% of Damage as Extra Chaos Damage",
-        "5% increased Attack Speed"
+        {
+          "text": "Bonded: Gain 8% of Damage as Extra Physical Damage",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Gain 13% of Damage as Extra Chaos Damage",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "5% increased Attack Speed",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        }
       ],
       "explicits": [
-        "No Physical Damage",
-        "Adds 8 to 16 Cold Damage",
-        "Hits with this Weapon Impale Frozen Enemies 5 times",
-        "Treat Cold Damage as though it was Physical for determining Impale Magnitude",
-        "Freezes targets with Opening Blows, no more than once per enemy",
-        "50% less Freeze Duration on Enemies"
+        {
+          "text": "No Physical Damage",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Adds 8 to 16 Cold Damage",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Hits with this Weapon Impale Frozen Enemies 5 times",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Treat Cold Damage as though it was Physical for determining Impale Magnitude",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Freezes targets with Opening Blows, no more than once per enemy",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "50% less Freeze Duration on Enemies",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Soul Core of Quipolatl",
@@ -266,16 +361,54 @@ export const MOCK_BUILD_3: BuildDto = {
         }
       ],
       "implicits": [
-        "30% increased Block chance",
-        "Bonded: 30% chance for Damage of Enemies Hitting you to be Unlucky",
-        "Grants Skill: Raise Shield"
+        {
+          "text": "30% increased Block chance",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 30% chance for Damage of Enemies Hitting you to be Unlucky",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Grants Skill: Raise Shield",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "117% increased Armour",
-        "Gain 1% of damage as Fire damage per 1% Chance to Block",
-        "+47% to Fire Resistance",
-        "+31% to Chaos Resistance",
-        "+167 to Stun Threshold"
+        {
+          "text": "117% increased Armour",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Gain 1% of damage as Fire damage per 1% Chance to Block",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+47% to Fire Resistance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+31% to Chaos Resistance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+167 to Stun Threshold",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Ox Idol",
@@ -314,18 +447,67 @@ export const MOCK_BUILD_3: BuildDto = {
         }
       ],
       "implicits": [
-        "Bonded: +40 to maximum Life",
-        "Bonded: +40 to maximum Mana",
-        "+40% to Fire Resistance",
-        "Grants Skill: Parry"
+        {
+          "text": "Bonded: +40 to maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +40 to maximum Mana",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "+40% to Fire Resistance",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Grants Skill: Parry",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "72% increased Armour and Evasion",
-        "+41 to maximum Life",
-        "+40 to maximum Mana",
-        "Lose 1% of maximum Life on Kill",
-        "Lose 1% of maximum Mana on Kill",
-        "50% increased Skill Effect Duration"
+        {
+          "text": "72% increased Armour and Evasion",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+41 to maximum Life",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+40 to maximum Mana",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Lose 1% of maximum Life on Kill",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Lose 1% of maximum Mana on Kill",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "50% increased Skill Effect Duration",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Perfect Desert Rune",
@@ -364,19 +546,80 @@ export const MOCK_BUILD_3: BuildDto = {
         }
       ],
       "implicits": [
-        "Bonded: +20 to maximum Life",
-        "Bonded: +20 to maximum Mana",
-        "+18% to Cold Resistance",
-        "8% increased Skill Effect Duration",
-        "8% increased Cooldown Recovery Rate",
-        "+25 to Spirit"
+        {
+          "text": "Bonded: +20 to maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +20 to maximum Mana",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "+18% to Cold Resistance",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "8% increased Skill Effect Duration",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "8% increased Cooldown Recovery Rate",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "+25 to Spirit",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        }
       ],
       "explicits": [
-        "Has no Attribute Requirements",
-        "115% increased Evasion and Energy Shield",
-        "27% increased Critical Hit Chance",
-        "+16% to Chaos Resistance",
-        "Equipment has no Attribute Requirements"
+        {
+          "text": "Has no Attribute Requirements",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "115% increased Evasion and Energy Shield",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "27% increased Critical Hit Chance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+16% to Chaos Resistance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Equipment has no Attribute Requirements",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Quipolatl's Soul Core of Flow",
@@ -417,21 +660,91 @@ export const MOCK_BUILD_3: BuildDto = {
         }
       ],
       "implicits": [
-        "+90 to maximum Life",
-        "Bonded: +20 to maximum Life",
-        "Bonded: +20 to maximum Mana",
-        "Hits against you have 50% reduced Critical Damage Bonus",
-        "50% reduced effect of Curses on you",
-        "Bonded: 8% increased Curse Magnitudes",
-        "Grants Skill: Level 20 Shadow Illusion"
+        {
+          "text": "+90 to maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +20 to maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +20 to maximum Mana",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Hits against you have 50% reduced Critical Damage Bonus",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "50% reduced effect of Curses on you",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 8% increased Curse Magnitudes",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Grants Skill: Level 20 Shadow Illusion",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "102% increased Evasion and Energy Shield",
-        "+16 to Dexterity",
-        "+16% to Fire Resistance",
-        "20% reduced Light Radius",
-        "Evasion Rating is doubled while Sprinting",
-        "Enemies in your Presence are Blinded"
+        {
+          "text": "102% increased Evasion and Energy Shield",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+16 to Dexterity",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+16% to Fire Resistance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "20% reduced Light Radius",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Evasion Rating is doubled while Sprinting",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Enemies in your Presence are Blinded",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Craiceann's Rune of Warding",
@@ -468,18 +781,69 @@ export const MOCK_BUILD_3: BuildDto = {
         }
       ],
       "implicits": [
-        "Bonded: +20 to maximum Life",
-        "Bonded: +20 to maximum Mana",
-        "+22% to Lightning Resistance",
-        "+1 to Level of all Melee Skills",
-        "Grants Skill: Level 19 Siren's Scales"
+        {
+          "text": "Bonded: +20 to maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +20 to maximum Mana",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "+22% to Lightning Resistance",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "+1 to Level of all Melee Skills",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        },
+        {
+          "text": "Grants Skill: Level 19 Siren's Scales",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "98% increased Energy Shield",
-        "39% increased Critical Hit Chance",
-        "+20 to Intelligence",
-        "+28% to Cold Resistance",
-        "100% increased Mana Regeneration Rate if you've dealt a Critical Hit Recently"
+        {
+          "text": "98% increased Energy Shield",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "39% increased Critical Hit Chance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+20 to Intelligence",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+28% to Cold Resistance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "100% increased Mana Regeneration Rate if you've dealt a Critical Hit Recently",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Perfect Storm Rune"
@@ -516,20 +880,82 @@ export const MOCK_BUILD_3: BuildDto = {
         }
       ],
       "implicits": [
-        "Bonded: 50% increased Stun Recovery",
-        "Your speed is unaffected by Slows while Sprinting",
-        "Bonded: 8% increased Movement Speed while Sprinting",
-        "8% increased Movement Speed while Sprinting",
-        "+24% to Lightning Resistance",
-        "10% increased Movement Speed"
+        {
+          "text": "Bonded: 50% increased Stun Recovery",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Your speed is unaffected by Slows while Sprinting",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 8% increased Movement Speed while Sprinting",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "8% increased Movement Speed while Sprinting",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "+24% to Lightning Resistance",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        },
+        {
+          "text": "10% increased Movement Speed",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "+52 to Armour",
-        "+66 to Stun Threshold",
-        "+10% to Block chance",
-        "-10 Physical damage taken from Projectile Attacks",
-        "100% increased Block chance while Sprinting",
-        "20% increased Movement Speed while Sprinting"
+        {
+          "text": "+52 to Armour",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+66 to Stun Threshold",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+10% to Block chance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "-10 Physical damage taken from Projectile Attacks",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "100% increased Block chance while Sprinting",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "20% increased Movement Speed while Sprinting",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Carved Tenacity",
@@ -557,18 +983,60 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "+1 to Level of all Skills",
-        "+6 to all Attributes",
-        "Grants Skill: Level 18 Rend"
+        {
+          "text": "+1 to Level of all Skills",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        },
+        {
+          "text": "+6 to all Attributes",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Grants Skill: Level 18 Rend",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Adds 6 to 12 Fire damage to Attacks",
-        "Adds 1 to 18 Lightning damage to Attacks",
-        "30% increased Flammability Magnitude",
-        "30% increased chance to Shock",
-        "Gain a Power Charge every 3 seconds while Sprinting",
-        "Gain 2 Rage per second while Sprinting",
-        "Feral"
+        {
+          "text": "Adds 6 to 12 Fire damage to Attacks",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Adds 1 to 18 Lightning damage to Attacks",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "30% increased Flammability Magnitude",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "30% increased chance to Shock",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Gain a Power Charge every 3 seconds while Sprinting",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Gain 2 Rage per second while Sprinting",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Feral",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -592,15 +1060,48 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "+25% to Lightning Resistance"
+        {
+          "text": "+25% to Lightning Resistance",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Adds 9 to 14 Physical Damage to Attacks",
-        "40% increased Fire Damage",
-        "18% increased Rarity of Items found",
-        "+35% to Cold Resistance",
-        "18% increased Rarity of Items found",
-        "10% increased Cooldown Recovery Rate"
+        {
+          "text": "Adds 9 to 14 Physical Damage to Attacks",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "40% increased Fire Damage",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "18% increased Rarity of Items found",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "+35% to Cold Resistance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "18% increased Rarity of Items found",
+          "kind": "suffix",
+          "flags": [
+            "crafted"
+          ]
+        },
+        {
+          "text": "10% increased Cooldown Recovery Rate",
+          "kind": "suffix",
+          "flags": [
+            "desecrated",
+            "custom"
+          ]
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -623,7 +1124,11 @@ export const MOCK_BUILD_3: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "Reflects opposite Ring"
+        {
+          "text": "Reflects opposite Ring",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -645,15 +1150,50 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "15% increased Rarity of Items found"
+        {
+          "text": "15% increased Rarity of Items found",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "32% increased Lightning Damage",
-        "Adds 8 to 18 Physical Damage to Attacks",
-        "18% increased Rarity of Items found",
-        "+39% to Fire Resistance",
-        "18% increased Rarity of Items found",
-        "12% increased Cooldown Recovery Rate"
+        {
+          "text": "32% increased Lightning Damage",
+          "kind": "prefix",
+          "flags": [
+            "fractured"
+          ]
+        },
+        {
+          "text": "Adds 8 to 18 Physical Damage to Attacks",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "18% increased Rarity of Items found",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "+39% to Fire Resistance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "18% increased Rarity of Items found",
+          "kind": "suffix",
+          "flags": [
+            "crafted"
+          ]
+        },
+        {
+          "text": "12% increased Cooldown Recovery Rate",
+          "kind": "suffix",
+          "flags": [
+            "desecrated",
+            "custom"
+          ]
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -680,15 +1220,43 @@ export const MOCK_BUILD_3: BuildDto = {
         }
       ],
       "implicits": [
-        "Has 2 Charm Slots",
-        "20% of Flask Recovery applied Instantly"
+        {
+          "text": "Has 2 Charm Slots",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "20% of Flask Recovery applied Instantly",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "All Mage's Legacies have 43% increased effect per duplicate Mage's Legacy you have",
-        "Legacy of Diamond",
-        "Legacy of Jade",
-        "Legacy of Sulphur",
-        "Legacy of Quicksilver"
+        {
+          "text": "All Mage's Legacies have 43% increased effect per duplicate Mage's Legacy you have",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Legacy of Diamond",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Legacy of Jade",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Legacy of Sulphur",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Legacy of Quicksilver",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -710,10 +1278,18 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Used when you kill a Rare or Unique enemy"
+        {
+          "text": "Used when you kill a Rare or Unique enemy",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Possessed by Spirit Of The Cat for 19 seconds on use"
+        {
+          "text": "Possessed by Spirit Of The Cat for 19 seconds on use",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -735,10 +1311,18 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Used when you are affected by a Slow"
+        {
+          "text": "Used when you are affected by a Slow",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Grants Onslaught during effect"
+        {
+          "text": "Grants Onslaught during effect",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -760,11 +1344,23 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Used when you become Ignited"
+        {
+          "text": "Used when you become Ignited",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "20% Chance to gain a charge when you kill an enemy",
-        "Creates Ignited Ground for 4 seconds when used, Igniting enemies as though dealing Fire damage equal to 500% of your maximum Life"
+        {
+          "text": "20% Chance to gain a charge when you kill an enemy",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Creates Ignited Ground for 4 seconds when used, Igniting enemies as though dealing Fire damage equal to 500% of your maximum Life",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -787,8 +1383,16 @@ export const MOCK_BUILD_3: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "Gains 0.25 Charges per Second",
-        "70% increased Amount Recovered"
+        {
+          "text": "Gains 0.25 Charges per Second",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "70% increased Amount Recovered",
+          "kind": "prefix",
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -811,8 +1415,16 @@ export const MOCK_BUILD_3: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "This Flask cannot be Used but applies its Effect constantly",
-        "71% reduced Amount Recovered"
+        {
+          "text": "This Flask cannot be Used but applies its Effect constantly",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "71% reduced Amount Recovered",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -837,10 +1449,28 @@ export const MOCK_BUILD_3: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "9% increased Global Physical Damage",
-        "12% increased Damage with Swords",
-        "Gain 1 Rage on Melee Hit",
-        "56% increased Effect of Prefixes"
+        {
+          "text": "9% increased Global Physical Damage",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "12% increased Damage with Swords",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "Gain 1 Rage on Melee Hit",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "56% increased Effect of Prefixes",
+          "kind": "suffix",
+          "flags": [
+            "crafted"
+          ]
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -862,8 +1492,20 @@ export const MOCK_BUILD_3: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Allocates First Approach",
-        "Allocates Multitasking"
+        {
+          "text": "Allocates First Approach",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        },
+        {
+          "text": "Allocates Multitasking",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        }
       ],
       "explicits": [],
       "runes": [],
@@ -887,11 +1529,41 @@ export const MOCK_BUILD_3: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "Gain 12% of Damage as Extra Lightning Damage",
-        "Gain 15% of Damage as Extra Cold Damage",
-        "8% increased Stun Threshold",
-        "5% increased Skill Effect Duration",
-        "3% increased Cooldown Recovery Rate"
+        {
+          "text": "Gain 12% of Damage as Extra Lightning Damage",
+          "kind": null,
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "Gain 15% of Damage as Extra Cold Damage",
+          "kind": null,
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "8% increased Stun Threshold",
+          "kind": null,
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "5% increased Skill Effect Duration",
+          "kind": null,
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "3% increased Cooldown Recovery Rate",
+          "kind": null,
+          "flags": [
+            "desecrated"
+          ]
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -914,9 +1586,21 @@ export const MOCK_BUILD_3: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "Grants Lesser Glacial Affinity",
-        "Grants Moderate Dispersion Affinity",
-        "Grants Greater Assault Affinity"
+        {
+          "text": "Grants Lesser Glacial Affinity",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Grants Moderate Dispersion Affinity",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Grants Greater Assault Affinity",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],

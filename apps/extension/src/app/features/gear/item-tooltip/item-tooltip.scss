@@ -101,6 +101,66 @@
   overflow-wrap: anywhere;
 }
 
+.tip__mod {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 1px 4px;
+  margin: 0 -4px;
+  border-radius: 3px;
+
+  &--crafted {
+    color: #8fb8e0;
+  }
+
+  &--custom {
+    // font-style: italic;
+    color: var(--text-dim);
+  }
+
+  &--fractured {
+    color: #9a9a9a;
+  }
+
+  &--desecrated {
+    background: linear-gradient(to right, transparent 40%, rgba(126, 200, 126, 0.1));
+
+    .tip__mod-badge {
+      color: var(--good);
+    }
+  }
+}
+
+.tip__mod-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tip__mod-badges {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tip__mod-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 1;
+  text-transform: uppercase;
+  opacity: 0.75;
+  cursor: default;
+}
+
 .tip__line--granted {
   color: var(--gold);
 }

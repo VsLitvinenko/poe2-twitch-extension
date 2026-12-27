@@ -173,7 +173,10 @@ export async function parseBuild(
     if (!node) return [];
     return variantByNode.get(id)?.stats ?? node.stats;
   });
-  const jewelMods = jewels.flatMap((jewel) => [...jewel.implicits, ...jewel.explicits]);
+  const jewelMods = jewels.flatMap((jewel) => [
+    ...jewel.implicits.map((mod) => mod.text),
+    ...jewel.explicits.map((mod) => mod.text),
+  ]);
   const weaponSetCount = resolveWeaponSetCount({
     activeWeaponSet: weaponSet,
     allocatedNodeStats,

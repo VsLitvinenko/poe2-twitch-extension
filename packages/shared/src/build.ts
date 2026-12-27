@@ -7,6 +7,25 @@ export interface ItemPropertyDto {
   value: string;
 }
 
+export type ItemModFlag =
+  | 'fractured'
+  | 'desecrated'
+  | 'crafted'
+  | 'custom'
+  | 'enchant'
+  | 'rune';
+
+export type ItemModKind = 'prefix' | 'suffix';
+
+export interface ItemModDto {
+  /** Cleaned modifier text with the rolled value substituted. */
+  text: string;
+  /** Mod type from the PoB tag; `null` for implicits and untagged mods. */
+  kind: ItemModKind | null;
+  /** Flags extracted from PoB tags. */
+  flags: ItemModFlag[];
+}
+
 export interface ItemDto {
   /** Slot label as used by PoB, e.g. `Weapon 1`, `Helmet`, `Ring 1`; `Jewel N` for socketed jewels. */
   slot: string;
@@ -22,8 +41,8 @@ export interface ItemDto {
   mirrored: boolean;
   crafted: boolean;
   properties: ItemPropertyDto[];
-  implicits: string[];
-  explicits: string[];
+  implicits: ItemModDto[];
+  explicits: ItemModDto[];
   runes: string[];
   sockets: string[];
   grantsSkills: string[];

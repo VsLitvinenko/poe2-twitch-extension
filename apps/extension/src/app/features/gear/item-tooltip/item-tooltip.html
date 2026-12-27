@@ -20,16 +20,34 @@
 
   @if (item().implicits.length) {
     <div class="tip__section tip__implicits">
-      @for (line of item().implicits; track $index) {
-        <div class="tip__line">{{ line }}</div>
+      @for (mod of item().implicits; track $index) {
+        <div [class]="modClass(mod)" [attr.title]="modTitle(mod)">
+          <span class="tip__mod-text">{{ mod.text }}</span>
+          @if (mod.flags.length) {
+            <span class="tip__mod-badges">
+              @for (flag of mod.flags; track flag) {
+                <span class="tip__mod-badge" [attr.title]="flagLabel(flag)" [attr.aria-label]="flagLabel(flag)">{{ flagInitial(flag) }}</span>
+              }
+            </span>
+          }
+        </div>
       }
     </div>
   }
 
   @if (item().explicits.length) {
     <div class="tip__section tip__explicits" [class.tip__explicits--unique]="isUnique()">
-      @for (line of item().explicits; track $index) {
-        <div class="tip__line">{{ line }}</div>
+      @for (mod of item().explicits; track $index) {
+        <div [class]="modClass(mod)" [attr.title]="modTitle(mod)">
+          <span class="tip__mod-text">{{ mod.text }}</span>
+          @if (mod.flags.length) {
+            <span class="tip__mod-badges">
+              @for (flag of mod.flags; track flag) {
+                <span class="tip__mod-badge" [attr.title]="flagLabel(flag)" [attr.aria-label]="flagLabel(flag)">{{ flagInitial(flag) }}</span>
+              }
+            </span>
+          }
+        </div>
       }
     </div>
   }

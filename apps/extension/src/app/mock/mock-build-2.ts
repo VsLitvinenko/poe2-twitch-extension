@@ -183,19 +183,84 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Bonded: Gain 13% of Physical Damage as extra Chaos Damage",
-        "Bonded: 5% increased maximum Life",
-        "Bonded: 20% increased Projectile Speed",
-        "Bow Attacks fire an additional Arrow",
-        "Leeches 8% of Physical Damage as Life",
-        "Poisons you inflict deal Damage 10% slower",
-        "Targets can be affected by +1 of your Poisons at the same time"
+        {
+          "text": "Bonded: Gain 13% of Physical Damage as extra Chaos Damage",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 5% increased maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 20% increased Projectile Speed",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bow Attacks fire an additional Arrow",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Leeches 8% of Physical Damage as Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Poisons you inflict deal Damage 10% slower",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Targets can be affected by +1 of your Poisons at the same time",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        }
       ],
       "explicits": [
-        "Adds 1 to 484 Lightning Damage",
-        "100% of Lightning Damage Converted to Chaos Damage",
-        "14% increased Attack Speed",
-        "Chaos Damage from Hits also Contributes to Shock Chance"
+        {
+          "text": "Adds 1 to 484 Lightning Damage",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "100% of Lightning Damage Converted to Chaos Damage",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "14% increased Attack Speed",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Chaos Damage from Hits also Contributes to Shock Chance",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Countess Seske's Rune of Archery",
@@ -225,15 +290,49 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "24% increased Magnitude of Poison you inflict"
+        {
+          "text": "24% increased Magnitude of Poison you inflict",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "38% increased Critical Hit Chance for Attacks",
-        "Adds 10 to 14 Physical Damage to Attacks",
-        "Adds 3 to 54 Lightning damage to Attacks",
-        "+1 to Level of all Projectile Skills",
-        "Bow Attacks have +56% Surpassing chance to fire an additional Projectile",
-        "36% increased Damage with Bow Skills"
+        {
+          "text": "38% increased Critical Hit Chance for Attacks",
+          "kind": "suffix",
+          "flags": [
+            "fractured"
+          ]
+        },
+        {
+          "text": "Adds 10 to 14 Physical Damage to Attacks",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "Adds 3 to 54 Lightning damage to Attacks",
+          "kind": "prefix",
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "+1 to Level of all Projectile Skills",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "Bow Attacks have +56% Surpassing chance to fire an additional Projectile",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "36% increased Damage with Bow Skills",
+          "kind": "prefix",
+          "flags": [
+            "crafted"
+          ]
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -260,18 +359,75 @@ export const MOCK_BUILD_2: BuildDto = {
         }
       ],
       "implicits": [
-        "40% increased Armour, Evasion and Energy Shield",
-        "Bonded: +40 to maximum Life",
-        "Bonded: +40 to maximum Mana"
+        {
+          "text": "40% increased Armour, Evasion and Energy Shield",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +40 to maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +40 to maximum Mana",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        }
       ],
       "explicits": [
-        "91% increased Energy Shield",
-        "+66 to maximum Energy Shield",
-        "30% increased Energy Shield",
-        "+29 to maximum Life",
-        "+37% to Fire Resistance",
-        "+32% to Lightning Resistance",
-        "18% increased Rarity of Items found"
+        {
+          "text": "91% increased Energy Shield",
+          "kind": "prefix",
+          "flags": [
+            "fractured"
+          ]
+        },
+        {
+          "text": "+66 to maximum Energy Shield",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "30% increased Energy Shield",
+          "kind": "prefix",
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "+29 to maximum Life",
+          "kind": "prefix",
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "+37% to Fire Resistance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "+32% to Lightning Resistance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "18% increased Rarity of Items found",
+          "kind": "suffix",
+          "flags": [
+            "crafted"
+          ]
+        }
       ],
       "runes": [
         "Perfect Iron Rune",
@@ -304,18 +460,73 @@ export const MOCK_BUILD_2: BuildDto = {
         }
       ],
       "implicits": [
-        "60% increased Armour, Evasion and Energy Shield",
-        "Bonded: +60 to maximum Life",
-        "Bonded: +60 to maximum Mana"
+        {
+          "text": "60% increased Armour, Evasion and Energy Shield",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +60 to maximum Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: +60 to maximum Mana",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        }
       ],
       "explicits": [
-        "+32% to Fire Resistance",
-        "+81 to maximum Energy Shield",
-        "+22 to maximum Energy Shield",
-        "107% increased Energy Shield",
-        "38% increased Energy Shield",
-        "29.4 Life Regeneration per second",
-        "+33% to Cold Resistance"
+        {
+          "text": "+32% to Fire Resistance",
+          "kind": "suffix",
+          "flags": [
+            "fractured"
+          ]
+        },
+        {
+          "text": "+81 to maximum Energy Shield",
+          "kind": "prefix",
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "+22 to maximum Energy Shield",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "107% increased Energy Shield",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "38% increased Energy Shield",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "29.4 Life Regeneration per second",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "+33% to Cold Resistance",
+          "kind": "suffix",
+          "flags": [
+            "crafted"
+          ]
+        }
       ],
       "runes": [
         "Perfect Iron Rune",
@@ -354,17 +565,65 @@ export const MOCK_BUILD_2: BuildDto = {
         }
       ],
       "implicits": [
-        "8% increased Attack Speed",
-        "Bonded: 20% reduced Slowing Potency of Debuffs on You",
-        "Bonded: 15% increased Duration of Damaging Ailments on Enemies",
-        "20% increased Magnitude of Damaging Ailments you inflict"
+        {
+          "text": "8% increased Attack Speed",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 20% reduced Slowing Potency of Debuffs on You",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 15% increased Duration of Damaging Ailments on Enemies",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "20% increased Magnitude of Damaging Ailments you inflict",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        }
       ],
       "explicits": [
-        "52% increased Evasion and Energy Shield",
-        "Adds 1 to 44 Lightning damage to Attacks",
-        "+24 to Intelligence",
-        "+28% to Lightning Resistance",
-        "Life Leech is Converted to Energy Shield Leech"
+        {
+          "text": "52% increased Evasion and Energy Shield",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Adds 1 to 44 Lightning damage to Attacks",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+24 to Intelligence",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+28% to Lightning Resistance",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Life Leech is Converted to Energy Shield Leech",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [
         "Idol of Sirrius",
@@ -397,17 +656,69 @@ export const MOCK_BUILD_2: BuildDto = {
         }
       ],
       "implicits": [
-        "5% increased Movement Speed",
-        "10% increased Movement Speed when on Low Life",
-        "Bonded: 10% increased Cooldown Recovery Rate"
+        {
+          "text": "5% increased Movement Speed",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "10% increased Movement Speed when on Low Life",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        },
+        {
+          "text": "Bonded: 10% increased Cooldown Recovery Rate",
+          "kind": null,
+          "flags": [
+            "enchant",
+            "rune"
+          ]
+        }
       ],
       "explicits": [
-        "+43 to maximum Energy Shield",
-        "99% increased Energy Shield",
-        "+38% to Fire Resistance",
-        "+42% to Cold Resistance",
-        "30% increased Movement Speed",
-        "Cannot be Frozen"
+        {
+          "text": "+43 to maximum Energy Shield",
+          "kind": "prefix",
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "99% increased Energy Shield",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "+38% to Fire Resistance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "+42% to Cold Resistance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "30% increased Movement Speed",
+          "kind": "prefix",
+          "flags": [
+            "crafted"
+          ]
+        },
+        {
+          "text": "Cannot be Frozen",
+          "kind": "suffix",
+          "flags": [
+            "fractured",
+            "custom"
+          ]
+        }
       ],
       "runes": [
         "Farrul's Rune of the Chase",
@@ -435,16 +746,54 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "Allocates Zarokh's Gift",
-        "-1 Prefix Modifier allowed",
-        "-1 Suffix Modifier allowed",
-        "Grants Skill: Level 18 Rhoa Mount"
+        {
+          "text": "Allocates Zarokh's Gift",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        },
+        {
+          "text": "-1 Prefix Modifier allowed",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "-1 Suffix Modifier allowed",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Grants Skill: Level 18 Rhoa Mount",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "41% increased maximum Energy Shield",
-        "+46 to Spirit",
-        "+3 to Level of all Projectile Skills",
-        "25.2 Life Regeneration per second"
+        {
+          "text": "41% increased maximum Energy Shield",
+          "kind": "prefix",
+          "flags": [
+            "fractured"
+          ]
+        },
+        {
+          "text": "+46 to Spirit",
+          "kind": "prefix",
+          "flags": [
+            "desecrated"
+          ]
+        },
+        {
+          "text": "+3 to Level of all Projectile Skills",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "25.2 Life Regeneration per second",
+          "kind": "suffix",
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -468,15 +817,48 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "+22% to Lightning Resistance"
+        {
+          "text": "+22% to Lightning Resistance",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Adds 15 to 18 Physical Damage to Attacks",
-        "Adds 2 to 66 Lightning damage to Attacks",
-        "33% increased Chaos Damage",
-        "+33% to Lightning Resistance",
-        "+14 to Strength and Dexterity",
-        "+32% to Cold Resistance"
+        {
+          "text": "Adds 15 to 18 Physical Damage to Attacks",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "Adds 2 to 66 Lightning damage to Attacks",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "33% increased Chaos Damage",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "+33% to Lightning Resistance",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "+14 to Strength and Dexterity",
+          "kind": "suffix",
+          "flags": [
+            "desecrated",
+            "custom"
+          ]
+        },
+        {
+          "text": "+32% to Cold Resistance",
+          "kind": "suffix",
+          "flags": [
+            "crafted"
+          ]
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -498,15 +880,43 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "12% increased Rarity of Items found"
+        {
+          "text": "12% increased Rarity of Items found",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Adds 12 to 25 Physical Damage to Attacks",
-        "Adds 3 to 67 Lightning damage to Attacks",
-        "24% increased Chaos Damage",
-        "17% increased Rarity of Items found",
-        "+18 to Strength",
-        "+15% to all Elemental Resistances"
+        {
+          "text": "Adds 12 to 25 Physical Damage to Attacks",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "Adds 3 to 67 Lightning damage to Attacks",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "24% increased Chaos Damage",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "17% increased Rarity of Items found",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "+18 to Strength",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "+15% to all Elemental Resistances",
+          "kind": "suffix",
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -533,16 +943,48 @@ export const MOCK_BUILD_2: BuildDto = {
         }
       ],
       "implicits": [
-        "11% reduced Flask Charges used",
-        "Has 2 Charm Slots"
+        {
+          "text": "11% reduced Flask Charges used",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Has 2 Charm Slots",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "5% increased Movement Speed",
-        "-10 to Strength",
-        "+30 to Dexterity",
-        "35% increased Life and Mana Recovery from Flasks",
-        "You are Cursed with Despair",
-        "You count as on Low Life"
+        {
+          "text": "5% increased Movement Speed",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "-10 to Strength",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "+30 to Dexterity",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "35% increased Life and Mana Recovery from Flasks",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "You are Cursed with Despair",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "You count as on Low Life",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -564,11 +1006,23 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "Used when you become Stunned"
+        {
+          "text": "Used when you become Stunned",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "23% increased Duration",
-        "44% increased Charges gained"
+        {
+          "text": "23% increased Duration",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "44% increased Charges gained",
+          "kind": "suffix",
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -590,10 +1044,18 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Used when you are affected by a Slow"
+        {
+          "text": "Used when you are affected by a Slow",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Grants Onslaught during effect"
+        {
+          "text": "Grants Onslaught during effect",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -615,10 +1077,18 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": false,
       "properties": [],
       "implicits": [
-        "Used when you kill a Rare or Unique enemy"
+        {
+          "text": "Used when you kill a Rare or Unique enemy",
+          "kind": null,
+          "flags": []
+        }
       ],
       "explicits": [
-        "Possessed by Spirit Of The Cat for 18 seconds on use"
+        {
+          "text": "Possessed by Spirit Of The Cat for 18 seconds on use",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -641,8 +1111,16 @@ export const MOCK_BUILD_2: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "50% increased Amount Recovered",
-        "24% Chance to gain a charge when you kill an enemy"
+        {
+          "text": "50% increased Amount Recovered",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "24% Chance to gain a charge when you kill an enemy",
+          "kind": "suffix",
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -665,8 +1143,16 @@ export const MOCK_BUILD_2: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "This Flask cannot be Used but applies its Effect constantly",
-        "70% reduced Amount Recovered"
+        {
+          "text": "This Flask cannot be Used but applies its Effect constantly",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "70% reduced Amount Recovered",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -691,8 +1177,16 @@ export const MOCK_BUILD_2: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "Passives in radius are Conquered by the Abyssals",
-        "Desecration makes this item unstable"
+        {
+          "text": "Passives in radius are Conquered by the Abyssals",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Desecration makes this item unstable",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -715,11 +1209,42 @@ export const MOCK_BUILD_2: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "+1 Suffix Modifier allowed",
-        "3% increased Armour",
-        "9% increased Critical Damage Bonus",
-        "4% increased Life Regeneration rate",
-        "8% increased Stun Buildup"
+        {
+          "text": "+1 Suffix Modifier allowed",
+          "kind": "prefix",
+          "flags": [
+            "fractured"
+          ]
+        },
+        {
+          "text": "3% increased Armour",
+          "kind": "prefix",
+          "flags": [
+            "custom"
+          ]
+        },
+        {
+          "text": "9% increased Critical Damage Bonus",
+          "kind": "suffix",
+          "flags": [
+            "custom"
+          ]
+        },
+        {
+          "text": "4% increased Life Regeneration rate",
+          "kind": "suffix",
+          "flags": [
+            "desecrated",
+            "custom"
+          ]
+        },
+        {
+          "text": "8% increased Stun Buildup",
+          "kind": "suffix",
+          "flags": [
+            "custom"
+          ]
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -741,13 +1266,35 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "+6% to Fire Resistance"
+        {
+          "text": "+6% to Fire Resistance",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        }
       ],
       "explicits": [
-        "16% increased Critical Damage Bonus",
-        "13% increased Stun Buildup",
-        "11% increased Ignite Magnitude",
-        "8% increased Global Physical Damage"
+        {
+          "text": "16% increased Critical Damage Bonus",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "13% increased Stun Buildup",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "11% increased Ignite Magnitude",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "8% increased Global Physical Damage",
+          "kind": "prefix",
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -770,8 +1317,16 @@ export const MOCK_BUILD_2: BuildDto = {
       "properties": [],
       "implicits": [],
       "explicits": [
-        "Grants Lesser Impact Affinity",
-        "Grants Moderate Hunger Affinity"
+        {
+          "text": "Grants Lesser Impact Affinity",
+          "kind": null,
+          "flags": []
+        },
+        {
+          "text": "Grants Moderate Hunger Affinity",
+          "kind": null,
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],
@@ -793,13 +1348,35 @@ export const MOCK_BUILD_2: BuildDto = {
       "crafted": true,
       "properties": [],
       "implicits": [
-        "+7% to Cold Resistance"
+        {
+          "text": "+7% to Cold Resistance",
+          "kind": null,
+          "flags": [
+            "enchant"
+          ]
+        }
       ],
       "explicits": [
-        "18% increased Critical Damage Bonus",
-        "17% increased Stun Buildup",
-        "11% increased Global Physical Damage",
-        "11% increased Damage while Shapeshifted"
+        {
+          "text": "18% increased Critical Damage Bonus",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "17% increased Stun Buildup",
+          "kind": "suffix",
+          "flags": []
+        },
+        {
+          "text": "11% increased Global Physical Damage",
+          "kind": "prefix",
+          "flags": []
+        },
+        {
+          "text": "11% increased Damage while Shapeshifted",
+          "kind": "prefix",
+          "flags": []
+        }
       ],
       "runes": [],
       "sockets": [],

@@ -94,7 +94,7 @@ export function resolveAllocatedJewelSockets(
     for (const itemId of itemIds) {
       const item = parsedItem(itemId);
       if (!item) continue;
-      for (const mod of [...item.implicits, ...item.explicits]) {
+      for (const mod of [...item.implicits, ...item.explicits].map((entry) => entry.text)) {
         const sinister = SINISTER_ALLOCATE_RE.exec(mod);
         if (sinister) {
           const count = Number(sinister[1]);

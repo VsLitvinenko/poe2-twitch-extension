@@ -1,6 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { ItemDto } from '@poe2-twitch/shared';
+import type { ItemDto, ItemModDto, ItemModFlag } from '@poe2-twitch/shared';
 import { rarityClass, rarityLabel } from '../../../core/build-format';
+
+const FLAG_LABELS: Record<ItemModFlag, string> = {
+  fractured: 'Fractured',
+  desecrated: 'Desecrated',
+  crafted: 'Crafted',
+  custom: 'Custom',
+  enchant: 'Enchant',
+  rune: 'Rune',
+};
 
 @Component({
   selector: 'app-item-tooltip',
@@ -34,4 +43,23 @@ export class ItemTooltip {
     const item = this.item();
     return item.rarity === 'UNIQUE' || item.rarity === 'RARE' || item.rarity === 'NORMAL';
   });
+
+  protected flagLabel(flag: ItemModFlag): string {
+    return FLAG_LABELS[flag];
+  }
+
+  protected flagInitial(flag: ItemModFlag): string {
+    return FLAG_LABELS[flag].charAt(0);
+  }
+
+  protected modClass(mod: ItemModDto): string {
+    const modifiers = mod.flags.map((flag) => `tip__mod--${flag}`);
+    return ['tip__mod', ...modifiers].join(' ');
+  }
+
+  protected modTitle(mod: ItemModDto): string | null {
+    if (mod.kind === 'prefix') return 'Prefix modifier';
+    if (mod.kind === 'suffix') return 'Suffix modifier';
+    return null;
+  }
 }

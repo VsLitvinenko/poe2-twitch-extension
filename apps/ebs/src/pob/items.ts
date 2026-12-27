@@ -1,4 +1,12 @@
-import type { ItemDto, ItemPropertyDto, ItemRarity, JewelSocketDto } from '@poe2-twitch/shared';
+import type {
+  ItemDto,
+  ItemModDto,
+  ItemModFlag,
+  ItemModKind,
+  ItemPropertyDto,
+  ItemRarity,
+  JewelSocketDto,
+} from '@poe2-twitch/shared';
 import { isKnownItemSlot, isSlotActiveInWeaponSet } from '@poe2-twitch/shared';
 import { isBaseName, resolveMagicBaseType } from './item-bases.js';
 import { toNumber } from './util.js';
@@ -40,7 +48,17 @@ const GRANTS_SKILL_PREFIX = 'Grants Skill:';
 const RANGE_TAG_RE = /\{range:([^}]+)\}/;
 const RANGE_VALUE_RE = /([+-]?)\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g;
 const VALUE_WITH_RANGE_RE = /(\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)\)/g;
-const TAG_RE = /\{[^}]*\}/g;
+const TAG_RE = /\{([^}]*)\}/g;
+
+/** Mod flags recognized from PoB tags, in display order. */
+const MOD_FLAG_ORDER: readonly ItemModFlag[] = [
+  'fractured',
+  'desecrated',
+  'crafted',
+  'custom',
+  'enchant',
+  'rune',
+];
 
 /** Parsed fields of a single item's clipboard text (no slot / icon). */
 export interface ParsedItem {
@@ -55,8 +73,8 @@ export interface ParsedItem {
   mirrored: boolean;
   crafted: boolean;
   properties: ItemPropertyDto[];
-  implicits: string[];
-  explicits: string[];
+  implicits: ItemModDto[];
+  explicits: ItemModDto[];
   runes: string[];
   sockets: string[];
   grantsSkills: string[];
@@ -74,12 +92,35 @@ function isSpecLine(line: string): boolean {
   return SPEC_LINE_RE.test(line) || /^Requires\b/.test(line);
 }
 
+/** Splits every `{…}` tag of a raw PoB modifier line into comma-separated tokens. */
+function tagTokens(rawLine: string): string[] {
+  const tokens: string[] = [];
+  for (const match of rawLine.matchAll(/\{([^}]*)\}/g)) {
+    for (const part of (match[1] ?? '').split(',')) {
+      const token = part.trim();
+      if (token) tokens.push(token);
+    }
+  }
+  return tokens;
+}
+
 function hasRedHerringTag(line: string): boolean {
   for (const match of line.matchAll(/\{tags:([^}]*)\}/g)) {
     const tags = (match[1] ?? '').split(',').map((t) => t.trim());
     if (tags.includes('red_herring')) return true;
   }
   return false;
+}
+
+/** Extracts mod flags, kind and cleaned text from one raw PoB modifier line. */
+export function parseMod(rawLine: string): ItemModDto {
+  const tokens = tagTokens(rawLine);
+  let kind: ItemModKind | null = null;
+  if (tokens.includes('prefix')) kind = 'prefix';
+  else if (tokens.includes('suffix')) kind = 'suffix';
+  const present = new Set(tokens);
+  const flags = MOD_FLAG_ORDER.filter((flag) => present.has(flag));
+  return { text: cleanMod(rawLine), kind, flags };
 }
 
 /**
@@ -280,11 +321,11 @@ export function parseItemText(rawText: string): ParsedItem {
     if (isGrant) {
       const skill = raw.slice(GRANTS_SKILL_PREFIX.length).trim();
       if (skill) grantsSkills.push(skill);
-      if (targetImplicit) implicits.push(cleanMod(raw));
+      if (targetImplicit) implicits.push(raw);
       continue;
     }
 
-    targetList.push(cleanMod(raw));
+    targetList.push(raw);
   }
 
   return {
@@ -299,8 +340,8 @@ export function parseItemText(rawText: string): ParsedItem {
     mirrored,
     crafted,
     properties,
-    implicits,
-    explicits,
+    implicits: implicits.map(parseMod),
+    explicits: explicits.map(parseMod),
     runes,
     sockets,
     grantsSkills,
@@ -370,7 +411,7 @@ export function activeEquippedItemMods(itemsXml: PobItemsXml | undefined): strin
     const text = findItemXml(itemsXml, itemId)?.['#text'];
     if (typeof text !== 'string' || !text.trim()) continue;
     const parsed = parseItemText(text);
-    mods.push(...parsed.implicits, ...parsed.explicits);
+    mods.push(...parsed.implicits.map((mod) => mod.text), ...parsed.explicits.map((mod) => mod.text));
   }
   return mods;
 }
