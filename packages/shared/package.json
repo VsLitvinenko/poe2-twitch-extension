@@ -1,6 +1,6 @@
 {
   "name": "@poe2-twitch/shared",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Shared types and DTOs for the PoE2 Twitch Extension",
   "type": "module",
