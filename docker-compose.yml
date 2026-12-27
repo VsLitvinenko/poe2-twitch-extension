@@ -47,6 +47,7 @@ services:
       MONGODB_URI: mongodb://mongo:27017/poe2-twitch
       TWITCH_EXTENSION_SECRET: ${TWITCH_EXTENSION_SECRET:-}
       ICON_RESOLVER: ${ICON_RESOLVER:-poe2wiki}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - ebs-data:/app/apps/ebs/data
     logging:
