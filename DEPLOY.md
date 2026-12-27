@@ -103,6 +103,23 @@ TWITCH_EXTENSION_SECRET=<base64-секрет из Extension Settings → Key>
 
 В `production` EBS не стартует без `MONGODB_URI` (задаётся в compose) и `TWITCH_EXTENSION_SECRET`, JWT Twitch проверяется на всех `/api/channel/:channelId/...` (кроме включённого только вне production bypass для `dev`). После этого обычный браузер вне Twitch данные из API не получит — UI проверяется через Twitch (Hosted Test).
 
+### Логи EBS
+
+EBS пишет структурированные JSON-строки в stdout/stderr контейнера:
+
+```bash
+docker compose logs -f ebs
+docker compose logs --since=1h ebs
+docker compose logs ebs | grep '"level":"error"'
+docker compose logs ebs | grep '"msg":"request completed"' | tail -n 50
+```
+
+- Уровень задаётся `LOG_LEVEL` в `.env`: `debug`, `info` (по умолчанию), `warn`, `error` или `silent`.
+- Каждый HTTP-запрос — одна запись `request completed` (`requestId`, `method`, `path`, `status`, `durationMs`); `4xx` пишутся как `warn`, `5xx` — как `error`. Необработанные ошибки — отдельная запись `unhandled request error` со стеком и тем же `requestId`. Заголовок ответа `X-Request-Id` помогает сопоставить ошибку в браузере/прокси с логом.
+- Сбои внешних API иконок и дискового кэша пишутся как `warn`, события Mongo и падения процесса — как `info`/`warn`/`error`.
+- Секреты и пользовательские данные в логи не попадают: JWT, `TWITCH_EXTENSION_SECRET`, `MONGODB_URI`, PoB-код, заметки и имена персонажей не логируются.
+- Для `ebs` в `docker-compose.yml` включена ротация Docker-логов (`json-file`, 10 МБ × 5 файлов).
+
 ## 3. cloudpub
 
 Агент `cloudpub` живёт в том же compose и публикует `web:80` по внутренней сети Docker: `HTTP: web:80`. Туннель открывает исходящее соединение, поэтому входящие порты на сервере не нужны.

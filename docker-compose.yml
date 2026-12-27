@@ -49,6 +49,11 @@ services:
       ICON_RESOLVER: ${ICON_RESOLVER:-poe2wiki}
     volumes:
       - ebs-data:/app/apps/ebs/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   mongo:
     image: mongo:8

@@ -1,4 +1,5 @@
 import { IconResolver, NullIconResolver } from './icon-resolver.js';
+import type { Logger } from '../logger.js';
 import { Poe2DbIconResolver } from './poe2db-icon-resolver.js';
 import { Poe2WikiIconResolver } from './poe2wiki-icon-resolver.js';
 
@@ -22,12 +23,13 @@ export function parseIconResolverKind(raw: string | undefined): IconResolverKind
 /** Creates the icon resolver for the selected strategy (defaults to `poe2wiki`). */
 export function createIconResolver(
   kind: IconResolverKind = DEFAULT_ICON_RESOLVER_KIND,
+  logger?: Logger,
 ): IconResolver {
   switch (kind) {
     case 'poe2wiki':
-      return new Poe2WikiIconResolver();
+      return new Poe2WikiIconResolver({ logger });
     case 'poe2db':
-      return new Poe2DbIconResolver();
+      return new Poe2DbIconResolver({ logger });
     case 'none':
       return new NullIconResolver();
   }

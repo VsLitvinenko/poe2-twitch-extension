@@ -6,6 +6,8 @@ import type {
 } from '@poe2-twitch/shared';
 import type { BuildRepository, BuildWriteFields, StoredBuild } from '../db/build-repository.js';
 import type { IconResolver } from '../icons/icon-resolver.js';
+import { silentLogger, type Logger } from '../logger.js';
+import { PobError } from '../pob/errors.js';
 import { parseBuild } from '../pob/parse.js';
 import { BuildNotFoundError, NoBuildError } from './errors.js';
 import type { NormalizedSaveBuildRequest } from './request.js';
@@ -14,16 +16,20 @@ export interface BuildServiceOptions {
   repository: BuildRepository;
   /** Icon resolver used when parsing the active build for viewers. */
   icons?: IconResolver;
+  /** Logger for unexpected failures of persisted builds; defaults to a silent logger. */
+  logger?: Logger;
 }
 
 /** Channel build operations: CRUD, active build switching and parsing of the viewer build. */
 export class BuildService {
   private readonly repository: BuildRepository;
   private readonly icons: IconResolver | undefined;
+  private readonly logger: Logger;
 
   constructor(options: BuildServiceOptions) {
     this.repository = options.repository;
     this.icons = options.icons;
+    this.logger = options.logger ?? silentLogger;
   }
 
   async list(channelId: string): Promise<BuildListResponse> {
@@ -74,9 +80,20 @@ export class BuildService {
     const build = await this.repository.getById(channelId, activeBuildId);
     if (!build) throw new NoBuildError();
 
-    const dto = await parseBuild({ code: build.code }, { icons: this.icons });
-    applyStoredMeta(build, dto);
-    return dto;
+    try {
+      const dto = await parseBuild({ code: build.code }, { icons: this.icons });
+      applyStoredMeta(build, dto);
+      return dto;
+    } catch (err) {
+      if (err instanceof PobError) {
+        this.logger.error('stored active build failed to parse', {
+          channelId,
+          buildId: build.id,
+          err,
+        });
+      }
+      throw err;
+    }
   }
 
   /** Validates the PoB code (without resolving icons) and derives the build summary. */

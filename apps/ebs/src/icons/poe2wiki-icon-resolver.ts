@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { silentLogger, type Logger } from '../logger.js';
 import { REPO_ROOT } from '../paths.js';
 import { CachedIconResolver, type IconOutcome } from './cached-icon-resolver.js';
 import {
@@ -219,6 +220,8 @@ export interface Poe2WikiIconResolverOptions {
   requestIntervalMs?: number;
   /** When false, only cached entries are used (no network requests). */
   enabled?: boolean;
+  /** Logger for cache and network failures; defaults to a silent logger. */
+  logger?: Logger;
 }
 
 /**
@@ -238,6 +241,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
         options.cachePath ?? path.join(REPO_ROOT, 'apps', 'ebs', 'data', 'icon-cache-poe2wiki.json'),
       enabled: options.enabled ?? true,
       cacheVersion: CACHE_VERSION,
+      logger: (options.logger ?? silentLogger).child({ provider: 'poe2wiki' }),
     });
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 10000;
@@ -304,7 +308,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
       }
     } catch (err) {
       pagesFailed = true;
-      console.warn('[icons] poe2wiki page query failed:', err);
+      this.logger.warn('poe2wiki page query failed', { operation: 'images', err });
     }
 
     // Step 2: choose an icon file per request.
@@ -367,7 +371,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
         }
       } catch (err) {
         wikitextFailed = true;
-        console.warn('[icons] poe2wiki wikitext query failed:', err);
+        this.logger.warn('poe2wiki wikitext query failed', { operation: 'wikitext', err });
       }
 
       for (const request of unresolved) {
@@ -412,7 +416,7 @@ export class Poe2WikiIconResolver extends CachedIconResolver {
       resolvedUrls = await this.resolveFileUrls([...chosenTitles]);
     } catch (err) {
       urlsFailed = true;
-      console.warn('[icons] poe2wiki imageinfo query failed:', err);
+      this.logger.warn('poe2wiki imageinfo query failed', { operation: 'imageinfo', err });
     }
 
     for (const [key, title] of chosen) {

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { silentLogger, type Logger } from '../logger.js';
 import { REPO_ROOT } from '../paths.js';
 import {
   CachedIconResolver,
@@ -136,6 +137,8 @@ export interface Poe2DbIconResolverOptions {
   concurrency?: number;
   /** When false, only cached entries are used (no network requests). */
   enabled?: boolean;
+  /** Logger for cache and network failures; defaults to a silent logger. */
+  logger?: Logger;
 }
 
 /**
@@ -153,6 +156,7 @@ export class Poe2DbIconResolver extends CachedIconResolver {
     super({
       cachePath: options.cachePath ?? path.join(REPO_ROOT, 'apps', 'ebs', 'data', 'icon-cache.json'),
       enabled: options.enabled ?? true,
+      logger: (options.logger ?? silentLogger).child({ provider: 'poe2db' }),
     });
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 5000;
@@ -217,6 +221,7 @@ export class Poe2DbIconResolver extends CachedIconResolver {
   private async fetchPageIcon(name: string, kind: 'gem' | 'item'): Promise<IconOutcome> {
     const url = poe2dbPageUrl(name);
     let lastOutcome: IconOutcome = { icon: null, cacheable: false };
+    let lastError: unknown = null;
 
     for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
       try {
@@ -233,20 +238,25 @@ export class Poe2DbIconResolver extends CachedIconResolver {
         if (!res.ok) {
           // 429 / 5xx: retry, then give up without caching.
           lastOutcome = { icon: null, cacheable: false };
+          lastError = new Error(`poe2db responded with ${res.status}`);
           if (res.status === 429 || res.status >= 500) {
             await this.backoff(attempt);
             continue;
           }
-          return lastOutcome;
+          break;
         }
 
         const html = await res.text();
         const icon = kind === 'gem' ? extractGemIcon(html) : extractItemIcon(html);
         return { icon, cacheable: true };
-      } catch {
+      } catch (err) {
+        lastError = err;
         lastOutcome = { icon: null, cacheable: false };
         await this.backoff(attempt);
       }
+    }
+    if (lastError !== null) {
+      this.logger.warn('poe2db page fetch failed', { operation: 'fetch page', err: lastError });
     }
     return lastOutcome;
   }

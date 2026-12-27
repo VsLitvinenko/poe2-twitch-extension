@@ -10,8 +10,10 @@ import { BuildService } from './builds/service.js';
 import type { BuildRepository } from './db/build-repository.js';
 import { InMemoryBuildRepository } from './db/in-memory-build-repository.js';
 import { sendError } from './http.js';
+import { requestLogging, requestPath } from './http-logging.js';
 import { IconResolver } from './icons/icon-resolver.js';
 import { createIconResolver } from './icons/create-icon-resolver.js';
+import { silentLogger, type Logger } from './logger.js';
 import { PobError, pobErrorStatus } from './pob/errors.js';
 import { parseBuild } from './pob/parse.js';
 import { normalizeImportRequest } from './pob/request.js';
@@ -25,16 +27,25 @@ export interface CreateAppOptions {
   repository?: BuildRepository;
   /** Twitch extension JWT verification settings. */
   auth?: TwitchAuthOptions;
+  /** Structured logger; defaults to a silent logger (tests / library use). */
+  logger?: Logger;
 }
 
 export function createApp(options: CreateAppOptions = {}) {
   const app = express();
-  const icons = options.icons ?? createIconResolver();
+  const logger = options.logger ?? silentLogger;
+  const httpLogger = logger.child({ component: 'http' });
+  const icons = options.icons ?? createIconResolver(undefined, logger.child({ component: 'icons' }));
   const repository = options.repository ?? new InMemoryBuildRepository();
   const auth: TwitchAuthOptions = options.auth ?? { secret: null, allowDevBypass: true };
-  const builds = new BuildService({ repository, icons });
+  const builds = new BuildService({
+    repository,
+    icons,
+    logger: logger.child({ component: 'builds' }),
+  });
 
   app.disable('x-powered-by');
+  app.use(requestLogging(httpLogger));
   app.use(
     cors({
       allowedHeaders: ['content-type', JWT_HEADER],
@@ -82,7 +93,8 @@ export function createApp(options: CreateAppOptions = {}) {
     try {
       raw = getTreeRawJson(version);
     } catch (err) {
-      console.error(`Failed to load tree asset for version "${version}"`, err);
+      const requestLogger = (res.locals['logger'] as Logger | undefined) ?? httpLogger;
+      requestLogger.error('failed to load tree asset', { version, err });
       sendError(res, 500, ERROR_CODES.INTERNAL_ERROR, 'Tree asset is unavailable.');
       return;
     }
@@ -130,7 +142,12 @@ export function createApp(options: CreateAppOptions = {}) {
       sendError(res, 400, ERROR_CODES.INVALID_POB_CODE, 'Request body is not valid JSON.');
       return;
     }
-    console.error(err);
+    const requestLogger = (res.locals['logger'] as Logger | undefined) ?? httpLogger;
+    requestLogger.error('unhandled request error', {
+      method: _req.method,
+      path: requestPath(_req),
+      err,
+    });
     sendError(res, 500, ERROR_CODES.INTERNAL_ERROR, 'Internal server error');
   });
 

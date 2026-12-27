@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { silentLogger, type Logger } from '../logger.js';
 import { IconResolver, type IconRequest } from './icon-resolver.js';
 
 /** Result of resolving a single icon request. */
@@ -28,6 +29,8 @@ export interface CachedIconResolverOptions {
    * The legacy unversioned format (`key → URL | null`) counts as version 1.
    */
   cacheVersion?: number;
+  /** Logger for cache read/write failures; defaults to a silent logger. */
+  logger?: Logger;
 }
 
 /**
@@ -42,12 +45,14 @@ export abstract class CachedIconResolver extends IconResolver {
 
   private cache: CacheData | null = null;
   private writeChain: Promise<void> = Promise.resolve();
+  protected readonly logger: Logger;
 
   constructor(options: CachedIconResolverOptions) {
     super();
     this.cachePath = options.cachePath;
     this.enabled = options.enabled ?? true;
     this.cacheVersion = options.cacheVersion ?? 1;
+    this.logger = options.logger ?? silentLogger;
   }
 
   /** Whether network-backed resolution is enabled. */
@@ -57,8 +62,20 @@ export abstract class CachedIconResolver extends IconResolver {
 
   private loadCache(): CacheData {
     if (this.cache) return this.cache;
+
+    let raw: string;
     try {
-      const parsed = JSON.parse(fs.readFileSync(this.cachePath, 'utf8')) as unknown;
+      raw = fs.readFileSync(this.cachePath, 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        this.logger.warn('failed to read icon cache; starting with an empty cache', { err });
+      }
+      this.cache = {};
+      return this.cache;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as unknown;
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         const file = parsed as Partial<CacheFile>;
         if (
@@ -73,9 +90,11 @@ export abstract class CachedIconResolver extends IconResolver {
           this.cache = this.cacheVersion === 1 ? { ...(parsed as CacheData) } : {};
         }
       } else {
+        this.logger.warn('icon cache file has an unexpected format; starting with an empty cache');
         this.cache = {};
       }
-    } catch {
+    } catch (err) {
+      this.logger.warn('failed to parse icon cache; starting with an empty cache', { err });
       this.cache = {};
     }
     return this.cache;
@@ -91,7 +110,7 @@ export abstract class CachedIconResolver extends IconResolver {
         fs.writeFileSync(this.cachePath, snapshot);
       })
       .catch((err: unknown) => {
-        console.warn('[icons] failed to persist icon cache:', err);
+        this.logger.warn('failed to persist icon cache', { err });
       });
   }
 
