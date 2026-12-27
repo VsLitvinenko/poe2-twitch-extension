@@ -1,6 +1,6 @@
 {
   "name": "@poe2-twitch/ebs",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "description": "Extension Backend Service (EBS) for the PoE2 Twitch Extension",
   "type": "module",
@@ -13,7 +13,7 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@poe2-twitch/shared": "^0.2.5",
+    "@poe2-twitch/shared": "^0.2.6",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
