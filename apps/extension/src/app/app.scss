@@ -8,7 +8,9 @@
 .overlay {
   position: fixed;
   inset: 0;
-  pointer-events: none;
+  // Полноэкранная hover-зона: по ней определяем,
+  // что курсор над окном / плеером Twitch.
+  pointer-events: auto;
 
   &--hidden {
     visibility: hidden;
@@ -20,7 +22,8 @@
   left: 16px;
   top: calc(50% - 2px);
   transform: translateY(-50%);
-  pointer-events: auto;
+  pointer-events: none;
+  opacity: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -37,6 +40,7 @@
     0 0 0 1px rgba(0, 0, 0, 0.6),
     0 6px 18px rgba(0, 0, 0, 0.55);
   transition:
+    opacity 140ms ease,
     border-color 120ms ease,
     background 120ms ease;
 
@@ -47,6 +51,20 @@
   &:focus-visible {
     outline: 2px solid var(--gold-bright);
     outline-offset: 2px;
+  }
+}
+
+.overlay:hover .trigger,
+.trigger:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+// На тач-устройствах :hover нет — оставляем кнопку видимой.
+@media (hover: none) {
+  .trigger {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
