@@ -1,6 +1,6 @@
 {
     "name": "@poe2-twitch/extension",
-    "version": "0.2.9",
+    "version": "0.3.0",
     "scripts": {
         "ng": "ng",
         "start": "ng serve",
@@ -17,7 +17,7 @@
         "@angular/forms": "^22.3.0",
         "@angular/platform-browser": "^22.3.0",
         "@angular/router": "^22.3.0",
-        "@poe2-twitch/shared": "^0.2.9",
+        "@poe2-twitch/shared": "^0.3.0",
         "rxjs": "~7.8.0",
         "tslib": "^2.3.0"
     },
