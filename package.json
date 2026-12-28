@@ -1,6 +1,6 @@
 {
   "name": "poe2-twitch-extension",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "private": true,
   "description": "Twitch Extension (Overlay) for viewing a Path of Exile 2 character build",
   "packageManager": "npm@11.21.3",
