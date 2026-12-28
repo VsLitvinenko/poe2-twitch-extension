@@ -79,7 +79,12 @@
     <div class="banner banner--error" role="alert">{{ error }}</div>
   }
 
-  <div class="form__actions">
+  <div class="form__actions" [class.float]="floatActions()">
+    <span class="form__status" aria-live="polite">
+      @if (hasChanges() && !saving()) {
+        *Unsaved changes
+      }
+    </span>
     @if (showCancel()) {
       <button class="btn" type="button" [disabled]="saving()" (click)="close()">Cancel</button>
     }

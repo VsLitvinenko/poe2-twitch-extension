@@ -71,6 +71,7 @@
       @if (activeForm(); as data) {
         <app-build-form
           class="manager__form"
+          [floatActions]="true"
           [data]="data"
           [saving]="store.saving()"
           [serverError]="store.actionError()"

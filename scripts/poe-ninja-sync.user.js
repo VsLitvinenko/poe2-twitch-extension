@@ -1,13 +1,19 @@
 // ==UserScript==
 // @name         PoE2 Twitch Extension Sync
 // @namespace    https://poe2tvtiltvinenko.ru/
-// @version      0.3.1
+// @version      0.4.0
 // @description  Refreshes the character when possible, clicks "Copy PoB code" on a poe.ninja build page and sends the code to the PoE2 Twitch extension.
 // @match        https://poe.ninja/*
+// @match        https://dashboard.twitch.tv/*
 // @updateURL    https://poe2tvtiltvinenko.ru/api/userscript/poe-ninja-sync.user.js
 // @downloadURL  https://poe2tvtiltvinenko.ru/api/userscript/poe-ninja-sync.user.js
 // @run-at       document-start
-// @grant        none
+// @grant        GM_openInTab
+// @grant        GM_setValue
+// @grant        GM_deleteValue
+// @grant        GM_addValueChangeListener
+// @grant        GM_removeValueChangeListener
+// @grant        unsafeWindow
 // @noframes
 // ==/UserScript==
 
@@ -16,7 +22,11 @@
 
   const SYNC_PARAM = 'poe2-twitch-sync';
   const MESSAGE_TYPE = 'poe2-twitch-sync';
+  const EXTENSION_SOURCE = 'poe2-twitch-extension';
+  const DASHBOARD_SOURCE = 'poe2-twitch-dashboard-bridge';
   const STORAGE_KEY = 'poe2-twitch-sync-context';
+  const RESULT_KEY_PREFIX = 'poe2-twitch-sync-result:';
+  const DASHBOARD_HOST = 'dashboard.twitch.tv';
   const CONTEXT_TTL_MS = 10 * 60 * 1000;
   const MAX_POB_CODE_BYTES = 256 * 1024;
   const MIN_POB_CODE_LENGTH = 20;
@@ -31,10 +41,12 @@
   const CLOSE_DELAY_MS = 300;
   const BASE64URL_RE = /^[A-Za-z0-9_-]+={0,2}$/;
   const WEBSITE_ORIGIN = 'https://poe2tvtiltvinenko.ru';
+  const TRANSPORT_GM = 'gm';
+  const TRANSPORT_OPENER = 'opener';
 
-  const context = loadContext();
-  if (!context || context.done || !context.nonce) return;
+  const pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
+  let context = null;
   let panel = null;
   let panelOutput = null;
   let lastClickAt = 0;
@@ -69,15 +81,229 @@
     }
   }
 
+  function resultKey(nonce) {
+    return `${RESULT_KEY_PREFIX}${nonce}`;
+  }
+
+  function buildSyncUrl(rawUrl, nonce, targetOrigin) {
+    try {
+      const url = new URL(rawUrl);
+      if (url.protocol !== 'https:' || url.hostname !== 'poe.ninja' || url.port) {
+        return null;
+      }
+      const params = new URLSearchParams({
+        [SYNC_PARAM]: '1',
+        nonce,
+        target: targetOrigin,
+        transport: TRANSPORT_GM,
+      });
+      return `${url.origin}${url.pathname}#${params.toString()}`;
+    } catch {
+      return null;
+    }
+  }
+
+  function postBridgeMessage(source, origin, payload) {
+    try {
+      source.postMessage(
+        {
+          source: DASHBOARD_SOURCE,
+          version: 1,
+          type: MESSAGE_TYPE,
+          ...payload,
+        },
+        origin,
+      );
+    } catch {
+      // The extension iframe may already be gone.
+    }
+  }
+
+  function initDashboardBridge() {
+    if (
+      typeof GM_openInTab !== 'function' ||
+      typeof GM_setValue !== 'function' ||
+      typeof GM_deleteValue !== 'function' ||
+      typeof GM_addValueChangeListener !== 'function' ||
+      typeof GM_removeValueChangeListener !== 'function'
+    ) {
+      return;
+    }
+
+    const pendingTabs = new Map();
+
+    function removeEntry(entry) {
+      if (entry.listenerId) {
+        try {
+          GM_removeValueChangeListener(entry.listenerId);
+        } catch {
+          // Ignore cleanup failures.
+        }
+        entry.listenerId = null;
+      }
+      try {
+        GM_deleteValue(entry.key);
+      } catch {
+        // Ignore storage failures.
+      }
+      const tab = entry.tab;
+      entry.tab = null;
+      if (tab) {
+        try {
+          tab.onclose = undefined;
+        } catch {
+          // Ignore.
+        }
+        try {
+          tab.close();
+        } catch {
+          // The tab may already be closed.
+        }
+      }
+      pendingTabs.delete(entry.nonce);
+    }
+
+    function settleEntry(entry, payload) {
+      if (entry.settled) return;
+      entry.settled = true;
+      removeEntry(entry);
+      postBridgeMessage(entry.source, entry.origin, {
+        action: 'result',
+        nonce: entry.nonce,
+        ...payload,
+      });
+    }
+
+    function openSyncTab(source, origin, nonce, url, targetOrigin) {
+      const entry = {
+        nonce,
+        key: resultKey(nonce),
+        listenerId: null,
+        tab: null,
+        source,
+        origin,
+        settled: false,
+      };
+
+      try {
+        entry.listenerId = GM_addValueChangeListener(
+          entry.key,
+          (name, oldValue, newValue, remote) => {
+            if (!remote || entry.settled) return;
+            if (!newValue || typeof newValue !== 'object' || newValue.nonce !== nonce) return;
+            if (newValue.ok === true) {
+              settleEntry(entry, {
+                ok: true,
+                code: typeof newValue.code === 'string' ? newValue.code : '',
+              });
+            } else {
+              settleEntry(entry, {
+                ok: false,
+                error:
+                  typeof newValue.error === 'string' && newValue.error.trim()
+                    ? newValue.error.trim()
+                    : 'The userscript could not read the PoB code.',
+              });
+            }
+          },
+        );
+
+        pendingTabs.set(nonce, entry);
+        const syncUrl = buildSyncUrl(url, nonce, targetOrigin);
+        if (!syncUrl) {
+          settleEntry(entry, { ok: false, error: 'Enter a valid poe.ninja build URL first.' });
+          return;
+        }
+
+        const tab = GM_openInTab(syncUrl, { active: false, insert: true });
+        entry.tab = tab;
+        tab.onclose = () => {
+          if (entry.settled) return;
+          entry.settled = true;
+          removeEntry(entry);
+          postBridgeMessage(source, origin, {
+            action: 'result',
+            nonce,
+            ok: false,
+            error: 'The poe.ninja tab was closed before the code was synced.',
+          });
+        };
+      } catch (error) {
+        entry.settled = true;
+        removeEntry(entry);
+        postBridgeMessage(source, origin, {
+          action: 'result',
+          nonce,
+          ok: false,
+          error: `Could not open poe.ninja: ${error instanceof Error ? error.message : String(error)}`,
+        });
+      }
+    }
+
+    pageWindow.addEventListener('message', (event) => {
+      if (event.source === pageWindow || !isAllowedTarget(event.origin)) return;
+
+      const data = event.data;
+      if (typeof data !== 'object' || data === null) return;
+      if (data.source !== EXTENSION_SOURCE || data.version !== 1 || data.type !== MESSAGE_TYPE) {
+        return;
+      }
+
+      const source = event.source;
+      if (!source || typeof source.postMessage !== 'function') return;
+
+      const action = data.action;
+      if (action === 'ping') {
+        postBridgeMessage(source, event.origin, { action: 'pong' });
+        return;
+      }
+
+      const nonce = typeof data.nonce === 'string' ? data.nonce : '';
+      if (!nonce || nonce.length > 128) return;
+
+      if (action === 'open') {
+        if (pendingTabs.has(nonce)) return;
+        const targetOrigin = typeof data.targetOrigin === 'string' ? data.targetOrigin : '';
+        if (targetOrigin !== event.origin || !isAllowedTarget(targetOrigin)) {
+          postBridgeMessage(source, event.origin, {
+            action: 'result',
+            nonce,
+            ok: false,
+            error: 'Invalid sync target origin.',
+          });
+          return;
+        }
+        openSyncTab(source, event.origin, nonce, data.url, targetOrigin);
+        return;
+      }
+
+      if (action === 'cancel') {
+        const entry = pendingTabs.get(nonce);
+        if (!entry) return;
+        entry.settled = true;
+        removeEntry(entry);
+      }
+    });
+
+    pageWindow.addEventListener('pagehide', () => {
+      for (const entry of Array.from(pendingTabs.values())) {
+        entry.settled = true;
+        removeEntry(entry);
+      }
+    });
+  }
+
   function loadContext() {
     try {
-      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const hashParams = new URLSearchParams(pageWindow.location.hash.replace(/^#/, ''));
       if (hashParams.get(SYNC_PARAM) === '1') {
         const nonce = hashParams.get('nonce') || '';
         const target = hashParams.get('target') || '';
+        const transport =
+          hashParams.get('transport') === TRANSPORT_GM ? TRANSPORT_GM : TRANSPORT_OPENER;
         if (nonce && isAllowedTarget(target)) {
-          const fresh = { nonce, target, createdAt: Date.now(), done: false };
-          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+          const fresh = { nonce, target, transport, createdAt: Date.now(), done: false };
+          pageWindow.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
           cleanHash();
           return fresh;
         }
@@ -87,7 +313,7 @@
     }
 
     try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
+      const raw = pageWindow.sessionStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       const stored = JSON.parse(raw);
       if (
@@ -97,10 +323,13 @@
         !isAllowedTarget(stored.target) ||
         Date.now() - stored.createdAt > CONTEXT_TTL_MS
       ) {
-        sessionStorage.removeItem(STORAGE_KEY);
+        pageWindow.sessionStorage.removeItem(STORAGE_KEY);
         return null;
       }
-      return stored;
+      return {
+        ...stored,
+        transport: stored.transport === TRANSPORT_GM ? TRANSPORT_GM : TRANSPORT_OPENER,
+      };
     } catch {
       return null;
     }
@@ -108,7 +337,7 @@
 
   function saveContext() {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(context));
+      pageWindow.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(context));
     } catch {
       // Ignore storage failures; the in-memory context still works.
     }
@@ -116,8 +345,8 @@
 
   function cleanHash() {
     try {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, '', `${pathname}${search}`);
+      const { pathname, search } = pageWindow.location;
+      pageWindow.history.replaceState(null, '', `${pathname}${search}`);
     } catch {
       // Ignore history failures.
     }
@@ -129,22 +358,37 @@
   }
 
   function closeTab() {
-    window.setTimeout(() => {
+    pageWindow.setTimeout(() => {
       try {
-        window.close();
+        pageWindow.close();
       } catch {
         // The extension also closes the popup when it receives the message.
       }
     }, CLOSE_DELAY_MS);
   }
 
+  function writeGmResult(payload) {
+    if (typeof GM_setValue !== 'function') return false;
+    try {
+      GM_setValue(resultKey(context.nonce), {
+        nonce: context.nonce,
+        ...payload,
+        at: Date.now(),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function renderPanel() {
-    if (!panel || !panelOutput) return;
+    if (!panel || !panelOutput || !context) return;
     const lines = [
       `status: ${context.status || 'waiting'}`,
       `nonce: ${context.nonce}`,
       `targetOrigin: ${context.target}`,
-      `openerPresent: ${window.opener !== null}`,
+      `transport: ${context.transport || TRANSPORT_OPENER}`,
+      `openerPresent: ${Boolean(pageWindow.opener)}`,
       `refreshPhase: ${refreshPhase}`,
       `refreshClicks: ${refreshClicks}`,
       `refreshStatus: ${refreshStatus}`,
@@ -188,9 +432,15 @@
     context.error = error;
     setStatus('error', error);
     finish();
-    if (window.opener) {
+
+    if (context.transport === TRANSPORT_GM) {
+      writeGmResult({ ok: false, error });
+      return;
+    }
+
+    if (pageWindow.opener) {
       try {
-        window.opener.postMessage(
+        pageWindow.opener.postMessage(
           {
             type: MESSAGE_TYPE,
             version: 1,
@@ -220,13 +470,23 @@
     if (!looksLikePobCode(text)) return;
 
     const code = text.trim();
-    if (!window.opener) {
+    if (context.transport === TRANSPORT_GM) {
+      if (!writeGmResult({ ok: true, code })) {
+        sendFailure('Could not send the PoB code to the extension.');
+        return;
+      }
+      setStatus('synced');
+      finish();
+      return;
+    }
+
+    if (!pageWindow.opener) {
       sendFailure('window.opener is unavailable on the poe.ninja page.');
       return;
     }
 
     try {
-      window.opener.postMessage(
+      pageWindow.opener.postMessage(
         {
           type: MESSAGE_TYPE,
           version: 1,
@@ -246,7 +506,7 @@
 
   function wrapClipboard() {
     try {
-      const clipboard = navigator.clipboard;
+      const clipboard = pageWindow.navigator.clipboard;
       if (clipboard && typeof clipboard.writeText === 'function') {
         const originalWriteText = clipboard.writeText.bind(clipboard);
         const wrapped = function (text) {
@@ -267,7 +527,7 @@
     }
 
     try {
-      const proto = window.Clipboard && window.Clipboard.prototype;
+      const proto = pageWindow.Clipboard && pageWindow.Clipboard.prototype;
       if (proto && typeof proto.write === 'function') {
         const originalWrite = proto.write;
         proto.write = function (items) {
@@ -291,7 +551,7 @@
       // Ignore.
     }
 
-    window.addEventListener('copy', (event) => {
+    pageWindow.addEventListener('copy', (event) => {
       try {
         const text = event.clipboardData?.getData('text/plain');
         if (text) handleClipboardText(text);
@@ -495,7 +755,7 @@
   }
 
   function tick() {
-    if (context.done || !watcherStartedAt) return;
+    if (!context || context.done || !watcherStartedAt) return;
     const now = Date.now();
 
     if (now - watcherStartedAt >= OVERALL_TIMEOUT_MS) {
@@ -525,21 +785,28 @@
     tick();
   }
 
-  wrapClipboard();
+  function startPoeNinjaSync() {
+    wrapClipboard();
 
-  if (document.readyState === 'loading') {
-    document.addEventListener(
-      'DOMContentLoaded',
-      () => {
-        ensurePanel();
-        setStatus('waiting for the page');
-        startDomWatcher();
-      },
-      { once: true },
-    );
+    const onReady = () => {
+      ensurePanel();
+      setStatus('waiting for the page');
+      startDomWatcher();
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', onReady, { once: true });
+    } else {
+      onReady();
+    }
+  }
+
+  if (pageWindow.location.hostname === DASHBOARD_HOST) {
+    initDashboardBridge();
   } else {
-    ensurePanel();
-    setStatus('waiting for the page');
-    startDomWatcher();
+    context = loadContext();
+    if (context && !context.done && context.nonce) {
+      startPoeNinjaSync();
+    }
   }
 })();

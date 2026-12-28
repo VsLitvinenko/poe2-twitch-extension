@@ -42,6 +42,9 @@ export class BuildForm {
   readonly serverError = input<string | null>(null);
   readonly showCancel = input(false);
 
+  // actions style option
+  readonly floatActions = input(false);
+
   readonly save = output<SaveBuildRequest>();
   readonly cancel = output<void>();
 

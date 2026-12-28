@@ -58,6 +58,8 @@ test('GET /api/userscript/poe-ninja-sync.user.js serves the userscript', async (
   const body = await res.text();
   assert.match(body, /\/\/ ==UserScript==/);
   assert.match(body, /@match\s+https:\/\/poe\.ninja\/\*/);
+  assert.match(body, /@match\s+https:\/\/dashboard\.twitch\.tv\/\*/);
+  assert.match(body, /@grant\s+GM_openInTab/);
   assert.match(
     body,
     /@updateURL\s+https:\/\/poe2tvtiltvinenko\.ru\/api\/userscript\/poe-ninja-sync\.user\.js/,
@@ -66,7 +68,7 @@ test('GET /api/userscript/poe-ninja-sync.user.js serves the userscript', async (
     body,
     /@downloadURL\s+https:\/\/poe2tvtiltvinenko\.ru\/api\/userscript\/poe-ninja-sync\.user\.js/,
   );
-  assert.match(body, /@version\s+0\.3\.1/);
+  assert.match(body, /@version\s+0\.4\.0/);
 });
 
 test('POST /api/build/parse returns the parsed build', async () => {

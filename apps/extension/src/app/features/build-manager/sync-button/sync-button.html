@@ -27,7 +27,7 @@
     <div
       class="sync__status"
       [class.sync__status--pending]="status.kind === 'pending'"
-      [class.sync__status--success]="status.kind === 'success'"
+      [class.sync__status--synced]="status.kind === 'synced'"
       [class.sync__status--error]="status.kind === 'error'"
       role="status"
       aria-live="polite"

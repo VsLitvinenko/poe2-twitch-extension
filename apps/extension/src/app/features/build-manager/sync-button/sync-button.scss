@@ -46,10 +46,10 @@
       color: var(--text);
     }
 
-    &--success {
-      border-color: rgba(126, 200, 126, 0.55);
-      background: rgba(126, 200, 126, 0.1);
-      color: var(--good);
+    &--synced {
+      border-color: var(--gold);
+      background: rgba(197, 160, 89, 0.12);
+      color: var(--gold-bright);
     }
 
     &--error {
