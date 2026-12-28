@@ -293,13 +293,29 @@ test('PUT /builds/:buildId: keeps a valid poeNinjaUrl and clears it when omitted
     token: broadcasterToken(),
     body: {
       code: fixtureCode,
-      poeNinjaUrl: 'https://poe.ninja/ru/poe2/builds/standard/character/acc/name/',
+      poeNinjaUrl:
+        'https://poe.ninja/poe2/profile/tiltvinenko-6626/conquerorsofwraeclast/character/tiltvinenko_release/?x=1#hash',
     },
   });
   assert.equal(kept.status, 200);
   assert.equal(
     ((await kept.json()) as ChannelBuildDto).poeNinjaUrl,
-    'https://poe.ninja/ru/poe2/builds/standard/character/acc/name',
+    'https://poe.ninja/poe2/profile/tiltvinenko-6626/conquerorsofwraeclast/character/tiltvinenko_release',
+  );
+
+  const keptLocalized = await request(buildsPath(CHANNEL_ID, `/${created.id}`), {
+    method: 'PUT',
+    token: broadcasterToken(),
+    body: {
+      code: fixtureCode,
+      poeNinjaUrl:
+        'https://poe.ninja/ru/poe2/profile/tiltvinenko-6626/conquerorsofwraeclast/character/tiltvinenko_release/',
+    },
+  });
+  assert.equal(keptLocalized.status, 200);
+  assert.equal(
+    ((await keptLocalized.json()) as ChannelBuildDto).poeNinjaUrl,
+    'https://poe.ninja/ru/poe2/profile/tiltvinenko-6626/conquerorsofwraeclast/character/tiltvinenko_release',
   );
 
   const cleared = await request(buildsPath(CHANNEL_ID, `/${created.id}`), {

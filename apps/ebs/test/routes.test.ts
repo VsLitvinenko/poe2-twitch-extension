@@ -66,7 +66,7 @@ test('GET /api/userscript/poe-ninja-sync.user.js serves the userscript', async (
     body,
     /@downloadURL\s+https:\/\/poe2tvtiltvinenko\.ru\/api\/userscript\/poe-ninja-sync\.user\.js/,
   );
-  assert.match(body, /@version\s+0\.3\.0/);
+  assert.match(body, /@version\s+0\.3\.1/);
 });
 
 test('POST /api/build/parse returns the parsed build', async () => {

@@ -13,7 +13,7 @@ import { environment } from '../../../../environments/environment';
 const POE_NINJA_ORIGIN = 'https://poe.ninja';
 const SYNC_MESSAGE_TYPE = 'poe2-twitch-sync';
 const SYNC_HASH_PARAM = 'poe2-twitch-sync';
-const SYNC_TIMEOUT_MS = 90_000;
+const SYNC_TIMEOUT_MS = 120_000;
 const POPUP_POLL_MS = 500;
 const BASE64URL_RE = /^[A-Za-z0-9_-]+={0,2}$/;
 
@@ -118,7 +118,7 @@ export class SyncButton {
       this.status.set({
         kind: 'error',
         title: 'Enter a valid poe.ninja build URL first.',
-        details: ['Example: https://poe.ninja/poe2/builds/standard/character/account/name'],
+        details: ['Example: https://poe.ninja/poe2/profile/account/league/character/name'],
       });
       return;
     }
@@ -163,7 +163,7 @@ export class SyncButton {
       kind: 'pending',
       title: 'Opened poe.ninja, waiting for the PoB code…',
       details: [
-        'The userscript will click "Copy PoB code" automatically and close the poe.ninja tab when done.',
+        'The userscript will refresh the character when possible, click "Copy PoB code" automatically and close the poe.ninja tab when done.',
         'If nothing happens, click "Copy PoB code" on the poe.ninja tab yourself.',
       ],
     });

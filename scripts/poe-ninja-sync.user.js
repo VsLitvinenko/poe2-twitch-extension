@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         PoE2 Twitch Extension Sync
 // @namespace    https://poe2tvtiltvinenko.ru/
-// @version      0.3.0
-// @description  Clicks "Copy PoB code" on a poe.ninja build page and sends the code to the PoE2 Twitch extension.
+// @version      0.3.1
+// @description  Refreshes the character when possible, clicks "Copy PoB code" on a poe.ninja build page and sends the code to the PoE2 Twitch extension.
 // @match        https://poe.ninja/*
 // @updateURL    https://poe2tvtiltvinenko.ru/api/userscript/poe-ninja-sync.user.js
 // @downloadURL  https://poe2tvtiltvinenko.ru/api/userscript/poe-ninja-sync.user.js
@@ -21,7 +21,11 @@
   const MAX_POB_CODE_BYTES = 256 * 1024;
   const MIN_POB_CODE_LENGTH = 20;
   const BUTTON_TIMEOUT_MS = 45 * 1000;
-  const OVERALL_TIMEOUT_MS = 75 * 1000;
+  const REFRESH_TIMEOUT_MS = 30 * 1000;
+  const OVERALL_TIMEOUT_MS = 105 * 1000;
+  const TICK_INTERVAL_MS = 500;
+  const REFRESH_DETECT_GRACE_MS = 1000;
+  const REFRESH_SETTLE_DELAY_MS = 500;
   const RETRY_CLICK_MS = 5 * 1000;
   const MAX_CLICK_ATTEMPTS = 3;
   const CLOSE_DELAY_MS = 300;
@@ -35,6 +39,14 @@
   let panelOutput = null;
   let lastClickAt = 0;
   let clickCount = 0;
+  let refreshPhase = 'detecting';
+  let refreshClicks = 0;
+  let refreshStatus = 'checking for Refresh character';
+  let watcherStartedAt = 0;
+  let copyDetectedAt = 0;
+  let refreshStartedAt = 0;
+  let refreshFinishedAt = 0;
+  let copyNotBefore = 0;
 
   function isAllowedTarget(target) {
     try {
@@ -133,6 +145,9 @@
       `nonce: ${context.nonce}`,
       `targetOrigin: ${context.target}`,
       `openerPresent: ${window.opener !== null}`,
+      `refreshPhase: ${refreshPhase}`,
+      `refreshClicks: ${refreshClicks}`,
+      `refreshStatus: ${refreshStatus}`,
       `buttonClicks: ${clickCount}`,
     ];
     if (context.error) lines.push(`error: ${context.error}`);
@@ -286,34 +301,182 @@
     });
   }
 
+  function getButtonLabel(button) {
+    return [
+      button.textContent || '',
+      button.getAttribute('aria-label') || '',
+      button.getAttribute('title') || '',
+    ]
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function findCopyPobButton() {
     const buttons = document.querySelectorAll('button');
     let fallback = null;
     for (const button of buttons) {
-      const label = [
-        button.textContent || '',
-        button.getAttribute('aria-label') || '',
-        button.getAttribute('title') || '',
-      ]
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (/pob/i.test(label)) return button;
+      if (/pob/i.test(getButtonLabel(button))) return button;
       if (!fallback && button.querySelector('.lucide-copy')) fallback = button;
     }
     return fallback;
   }
 
+  function isButtonDisabled(button) {
+    return button.disabled || button.getAttribute('aria-disabled') === 'true';
+  }
+
   function isButtonReady(button) {
     return (
-      !button.disabled &&
+      !isButtonDisabled(button) &&
       button.getAttribute('aria-busy') !== 'true' &&
       button.getClientRects().length > 0
     );
   }
 
+  function findRefreshButton() {
+    let fallback = null;
+    for (const button of document.querySelectorAll('button')) {
+      if (/\brefresh\s+character\b|обновить\s+персонажа/i.test(getButtonLabel(button))) {
+        return button;
+      }
+      if (!fallback && button.querySelector('.lucide-rotate-ccw')) fallback = button;
+    }
+    return fallback;
+  }
+
+  function findRefreshCooldown() {
+    let fallback = null;
+    for (const button of document.querySelectorAll('button')) {
+      if (/\brefresh\s+cooldown\b|перезарядк/i.test(getButtonLabel(button))) {
+        return button;
+      }
+      if (!fallback && button.querySelector('.lucide-hourglass')) fallback = button;
+    }
+    return fallback;
+  }
+
+  function findRefreshComplete() {
+    let fallback = null;
+    for (const button of document.querySelectorAll('button')) {
+      const label = getButtonLabel(button);
+      const hasCheck = Boolean(button.querySelector('.lucide-check'));
+      const hasRotate = Boolean(button.querySelector('.lucide-rotate-ccw'));
+      const textComplete = /\bup[- ]?to[- ]?date\b|\bupdated\b|обновлен|актуальн/i.test(label);
+      if (textComplete && !hasRotate) return button;
+      if (!fallback && hasCheck && isButtonDisabled(button) && !hasRotate) fallback = button;
+    }
+    return fallback;
+  }
+
+  function completeRefresh(status, settleDelayMs, displayStatus) {
+    if (refreshPhase === 'done') return;
+    const now = Date.now();
+    refreshPhase = 'done';
+    refreshStatus = status;
+    refreshFinishedAt = now;
+    copyNotBefore = now + settleDelayMs;
+    setStatus(displayStatus || status);
+  }
+
+  function clickRefresh(button, now) {
+    refreshPhase = 'refreshing';
+    refreshClicks += 1;
+    refreshStartedAt = now;
+    refreshStatus = 'clicked Refresh character, waiting for update';
+    try {
+      button.click();
+      setStatus('clicked Refresh character, waiting for update');
+    } catch (error) {
+      completeRefresh(
+        `failed to click Refresh character: ${error instanceof Error ? error.message : String(error)}`,
+        0,
+        'Could not refresh the character, copying current PoB code',
+      );
+    }
+  }
+
+  function advanceRefresh(now) {
+    if (refreshPhase === 'detecting') {
+      if (findRefreshCooldown()) {
+        completeRefresh(
+          'refresh cooldown active on load',
+          0,
+          'Refresh cooldown active, copying PoB code',
+        );
+        return;
+      }
+      if (findRefreshComplete()) {
+        completeRefresh(
+          'character already up-to-date',
+          0,
+          'Character already up-to-date, copying PoB code',
+        );
+        return;
+      }
+
+      const refreshButton = findRefreshButton();
+      if (refreshButton) {
+        if (isButtonReady(refreshButton)) {
+          clickRefresh(refreshButton, now);
+        } else {
+          refreshPhase = 'refreshing';
+          refreshStartedAt = now;
+          refreshStatus = 'refresh button is disabled; waiting for update';
+          setStatus('Refresh character is disabled, waiting for update…');
+        }
+        return;
+      }
+
+      // No refresh control: wait a short grace period after Copy PoB code appears in case
+      // the refresh button is rendered a little later, then copy the current PoB code.
+      const copyButton = findCopyPobButton();
+      if (copyButton && isButtonReady(copyButton)) {
+        if (!copyDetectedAt) {
+          copyDetectedAt = now;
+          setStatus('checking Refresh character…');
+        }
+        if (now - copyDetectedAt >= REFRESH_DETECT_GRACE_MS) {
+          completeRefresh(
+            'Refresh character not available',
+            0,
+            'Refresh character not available, copying PoB code',
+          );
+        }
+      }
+      return;
+    }
+
+    if (refreshPhase === 'refreshing') {
+      if (findRefreshCooldown()) {
+        completeRefresh(
+          'refresh finished (cooldown)',
+          REFRESH_SETTLE_DELAY_MS,
+          'Character refreshed, waiting for Copy PoB code',
+        );
+        return;
+      }
+      if (findRefreshComplete()) {
+        completeRefresh(
+          'refresh finished',
+          REFRESH_SETTLE_DELAY_MS,
+          'Character refreshed, waiting for Copy PoB code',
+        );
+        return;
+      }
+      if (now - refreshStartedAt >= REFRESH_TIMEOUT_MS) {
+        completeRefresh(
+          'refresh timed out; copying current PoB code',
+          0,
+          'Refresh timed out, copying current PoB code',
+        );
+      }
+    }
+  }
+
   function tryAutoClick() {
     if (context.done || clickCount >= MAX_CLICK_ATTEMPTS) return;
+    if (refreshPhase !== 'done' || Date.now() < copyNotBefore) return;
     if (clickCount > 0 && Date.now() - lastClickAt < RETRY_CLICK_MS) return;
 
     const button = findCopyPobButton();
@@ -331,23 +494,35 @@
     }
   }
 
+  function tick() {
+    if (context.done || !watcherStartedAt) return;
+    const now = Date.now();
+
+    if (now - watcherStartedAt >= OVERALL_TIMEOUT_MS) {
+      sendFailure('Timed out waiting for the PoB code. Click "Copy PoB code" on the page.');
+      return;
+    }
+
+    advanceRefresh(now);
+
+    if (refreshPhase === 'done') {
+      if (clickCount === 0 && now - refreshFinishedAt >= BUTTON_TIMEOUT_MS) {
+        sendFailure('Could not find the "Copy PoB code" button on the poe.ninja page.');
+        return;
+      }
+      tryAutoClick();
+    }
+  }
+
   function startDomWatcher() {
-    const observer = new MutationObserver(() => tryAutoClick());
+    watcherStartedAt = Date.now();
+    const observer = new MutationObserver(tick);
     observer.observe(document.documentElement, {
       childList: true,
       subtree: true,
     });
-    window.setInterval(tryAutoClick, 1000);
-    window.setTimeout(() => {
-      if (context.done) return;
-      if (clickCount === 0) {
-        sendFailure('Could not find the "Copy PoB code" button on the poe.ninja page.');
-      }
-    }, BUTTON_TIMEOUT_MS);
-    window.setTimeout(() => {
-      if (context.done) return;
-      sendFailure('Timed out waiting for the PoB code. Click "Copy PoB code" on the page.');
-    }, OVERALL_TIMEOUT_MS);
+    window.setInterval(tick, TICK_INTERVAL_MS);
+    tick();
   }
 
   wrapClipboard();

@@ -70,7 +70,7 @@ export class BuildForm {
       if (!normalizePoeNinjaBuildUrl(raw)) {
         return {
           kind: 'invalid-poe-ninja-url',
-          message: 'Enter a poe.ninja character build URL (https://poe.ninja/poe2/builds/…).',
+          message: 'Enter a poe.ninja character build URL (https://poe.ninja/poe2/…).',
         };
       }
       return null;

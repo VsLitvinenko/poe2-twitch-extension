@@ -75,7 +75,7 @@ export const MAX_NOTE_LENGTH = 1000;
 export const MAX_POE_NINJA_URL_LENGTH = 500;
 
 const POE_NINJA_BUILD_PATH_RE =
-  /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?poe2\/builds\/[^/]+\/character\/[^/]+\/[^/]+$/;
+  /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?poe2\/(?:builds\/[^/]+\/character\/[^/]+\/[^/]+|profile\/[^/]+\/[^/]+\/character\/[^/]+)$/;
 
 /**
  * Validates a poe.ninja character build URL and returns its canonical form
