@@ -4,7 +4,7 @@
       <h1 class="manager__title">{{ live() ? 'Edit active build' : 'Build Manager' }}</h1>
       <p class="manager__subtitle">
         @if (live()) {
-          Edit the build viewers currently see in the overlay. Changes apply on their next refresh.
+          Edit the active build. Changes apply on their next refresh.
         } @else {
           Manage the builds of your channel. Viewers see the active build only.
         }

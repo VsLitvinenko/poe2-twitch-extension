@@ -47,9 +47,14 @@
     }
 
     &--synced {
-      border-color: var(--gold);
-      background: rgba(197, 160, 89, 0.12);
-      color: var(--gold-bright);
+      border-color: rgba(110, 168, 255, 0.75);
+      background: rgba(70, 130, 230, 0.16);
+      color: #b9d4ff;
+      box-shadow: inset 3px 0 0 #6ea8ff;
+
+      .sync__detail {
+        color: #c5d7f5;
+      }
     }
 
     &--error {

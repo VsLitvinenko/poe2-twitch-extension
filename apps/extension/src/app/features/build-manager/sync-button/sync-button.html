@@ -8,15 +8,14 @@
       rel="noopener noreferrer"
     >Violentmonkey</a> in your browser,
     enable <strong>Allow User Scripts</strong>
-    (Chrome → Extensions → Violentmonkey → Details) and
+    (Extensions → Violentmonkey → Details) and
     <a
       class="sync__link"
       [href]="userscriptUrl"
       target="_blank"
       rel="noopener noreferrer"
     >click this link</a>.
-    This is a one-time setup <br>
-    Without it, paste the PoB code manually.
+    This is a one-time setup
   </p>
 
   <button class="btn btn--small" type="button" [disabled]="disabled()" (click)="sync()">
