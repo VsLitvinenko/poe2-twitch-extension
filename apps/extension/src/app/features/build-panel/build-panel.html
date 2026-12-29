@@ -91,13 +91,19 @@
         <button
           class="refresh"
           type="button"
+          title="Refresh build"
           aria-label="Refresh build"
           [disabled]="store.loading()"
           (click)="refresh()"
         >
           ↻
         </button>
-        <button class="close" type="button" aria-label="Close build panel" (click)="close()">
+        <button
+          class="close" type="button"
+          title="Close panel"
+          aria-label="Close panel"
+          (click)="close()"
+        >
           ✕
         </button>
       </div>
