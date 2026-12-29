@@ -5,6 +5,7 @@ import { TwitchService } from '../../core/twitch.service';
 import { GearTab } from '../gear/gear-tab';
 import { GemsTab } from '../gems/gems-tab';
 import { PassivesTab } from '../passives/passives-tab';
+import { PobCodeTab } from '../pob-code/pob-code-tab';
 import { StatsTab } from '../stats/stats-tab';
 
 interface TabDef {
@@ -14,7 +15,7 @@ interface TabDef {
 
 @Component({
   selector: 'app-build-panel',
-  imports: [GearTab, GemsTab, PassivesTab, StatsTab],
+  imports: [GearTab, GemsTab, PassivesTab, PobCodeTab, StatsTab],
   templateUrl: './build-panel.html',
   styleUrl: './build-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +34,7 @@ export class BuildPanel {
     { id: 'gems', label: 'Gems' },
     { id: 'passives', label: 'Passives' },
     { id: 'stats', label: 'Stats' },
+    { id: 'pob-code', label: 'PoB Code' },
   ];
 
   protected selectTab(tab: TabId): void {

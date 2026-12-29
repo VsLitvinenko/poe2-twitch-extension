@@ -4,9 +4,10 @@ import { MOCK_BUILDS, resolveInitialMockBuildId } from '../mock/mock-builds';
 import { BuildApiService, apiErrorMessage, hasApiErrorCode } from './build-api.service';
 import { GemDescriptionsService } from './gem-descriptions.service';
 import { PassiveTreeService } from './passive-tree.service';
+import { PobCodeService } from './pob-code.service';
 import { TwitchService } from './twitch.service';
 
-export type TabId = 'gear' | 'gems' | 'passives' | 'stats';
+export type TabId = 'gear' | 'gems' | 'passives' | 'stats' | 'pob-code';
 
 @Injectable({ providedIn: 'root' })
 export class BuildStore {
@@ -14,6 +15,7 @@ export class BuildStore {
   private readonly api = inject(BuildApiService);
   private readonly gemDescriptions = inject(GemDescriptionsService);
   private readonly passiveTree = inject(PassiveTreeService);
+  private readonly pobCode = inject(PobCodeService);
 
   readonly build = signal<BuildDto | null>(null);
   readonly loading = signal(false);
@@ -130,6 +132,8 @@ export class BuildStore {
       this.passiveTree.ensureLoaded(this.build()?.meta.treeVersion ?? '1_0');
     } else if (tab === 'gems') {
       this.gemDescriptions.ensureLoaded();
+    } else if (tab === 'pob-code' && !this.mockMode()) {
+      this.pobCode.ensureLoaded();
     }
   }
 
@@ -152,6 +156,11 @@ export class BuildStore {
     if (version && version !== previousVersion) {
       this.passiveTree.reset();
       if (this.activeTab() === 'passives') this.passiveTree.ensureLoaded(version);
+    }
+
+    this.pobCode.reset();
+    if (this.activeTab() === 'pob-code' && !this.mockMode()) {
+      this.pobCode.ensureLoaded();
     }
   }
 }

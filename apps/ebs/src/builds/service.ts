@@ -3,6 +3,7 @@ import type {
   BuildListResponse,
   BuildSummaryDto,
   ChannelBuildDto,
+  PobCodeDto,
 } from '@poe2-twitch/shared';
 import type { BuildRepository, BuildWriteFields, StoredBuild } from '../db/build-repository.js';
 import type { IconResolver } from '../icons/icon-resolver.js';
@@ -75,10 +76,7 @@ export class BuildService {
    * Throws `NoBuildError` when the channel has no active build and `PobError` when the stored code no longer parses.
    */
   async getActiveBuild(channelId: string): Promise<BuildDto> {
-    const activeBuildId = await this.repository.getActiveBuildId(channelId);
-    if (!activeBuildId) throw new NoBuildError();
-    const build = await this.repository.getById(channelId, activeBuildId);
-    if (!build) throw new NoBuildError();
+    const build = await this.getActiveStoredBuild(channelId);
 
     try {
       const dto = await parseBuild({ code: build.code }, { icons: this.icons });
@@ -94,6 +92,20 @@ export class BuildService {
       }
       throw err;
     }
+  }
+
+  /** Raw PoB export code of the active build, without parsing or icon resolution. */
+  async getActiveBuildCode(channelId: string): Promise<PobCodeDto> {
+    const build = await this.getActiveStoredBuild(channelId);
+    return { code: build.code };
+  }
+
+  private async getActiveStoredBuild(channelId: string): Promise<StoredBuild> {
+    const activeBuildId = await this.repository.getActiveBuildId(channelId);
+    if (!activeBuildId) throw new NoBuildError();
+    const build = await this.repository.getById(channelId, activeBuildId);
+    if (!build) throw new NoBuildError();
+    return build;
   }
 
   /** Validates the PoB code (without resolving icons) and derives the build summary. */

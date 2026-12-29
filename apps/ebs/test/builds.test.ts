@@ -12,6 +12,7 @@ import {
   type BuildDto,
   type BuildListResponse,
   type ChannelBuildDto,
+  type PobCodeDto,
 } from '@poe2-twitch/shared';
 import { createApp } from '../src/app.js';
 import { verifyTwitchJwt } from '../src/auth/twitch-jwt.js';
@@ -445,6 +446,79 @@ test('GET /build: returns the active build, hides a private note and shows a pub
   const shownBuild = JSON.parse(shown.text) as BuildDto;
   assert.equal(shownBuild.meta.note, 'Public note');
   assert.equal(shownBuild.meta.characterName, 'PublicNote');
+});
+
+test('GET /build/code: returns the exact active code and follows the active build', async () => {
+  const channelId = 'code-channel';
+  const secondCode = encodePobCode(
+    '<PathOfBuilding2><Build className="Witch" ascendClassName="Blood Mage" level="90"/><Tree activeSpec="1"><Spec treeVersion="1_0" nodes="52"/></Tree></PathOfBuilding2>',
+  );
+  const first = await createBuild({ code: fixtureCode }, channelId);
+  const second = await createBuild({ code: secondCode }, channelId);
+
+  const getCode = () =>
+    request(`/api/channel/${channelId}/build/code`, { token: viewerToken(channelId) });
+
+  const initial = await getCode();
+  assert.equal(initial.status, 200);
+  assert.equal(initial.headers.get('cache-control'), 'no-store');
+  assert.deepEqual((await initial.json()) as PobCodeDto, { code: fixtureCode });
+
+  const activated = await request(buildsPath(channelId, `/${second.id}/active`), {
+    method: 'PUT',
+    token: broadcasterToken(channelId),
+  });
+  assert.equal(activated.status, 200);
+
+  const switched = await getCode();
+  assert.equal(switched.status, 200);
+  assert.deepEqual((await switched.json()) as PobCodeDto, { code: secondCode });
+
+  // The parsed viewer response stays unchanged and does not carry the raw code.
+  const viewer = await request(`/api/channel/${channelId}/build`, {
+    token: viewerToken(channelId),
+  });
+  assert.equal(viewer.status, 200);
+  const viewerText = await viewer.text();
+  assert.equal('code' in (JSON.parse(viewerText) as Record<string, unknown>), false);
+
+  // The active build can be removed, leaving no code to return.
+  const removed = await request(buildsPath(channelId, `/${second.id}`), {
+    method: 'DELETE',
+    token: broadcasterToken(channelId),
+  });
+  assert.equal(removed.status, 204);
+  const fallback = await getCode();
+  assert.equal(fallback.status, 200);
+  assert.deepEqual((await fallback.json()) as PobCodeDto, { code: fixtureCode });
+
+  assert.equal((await request(buildsPath(channelId, `/${first.id}`), {
+    method: 'DELETE',
+    token: broadcasterToken(channelId),
+  })).status, 204);
+  const none = await getCode();
+  assert.equal(none.status, 404);
+  assert.equal(((await none.json()) as ApiErrorDto).error, ERROR_CODES.NO_BUILD);
+});
+
+test('GET /build/code: requires a valid token for the channel', async () => {
+  const channelId = 'code-auth-channel';
+  await createBuild({ code: fixtureCode }, channelId);
+
+  const noToken = await request(`/api/channel/${channelId}/build/code`);
+  assert.equal(noToken.status, 401);
+  assert.equal(((await noToken.json()) as ApiErrorDto).error, ERROR_CODES.UNAUTHORIZED);
+
+  const foreign = await request(`/api/channel/${channelId}/build/code`, {
+    token: viewerToken(OTHER_CHANNEL_ID),
+  });
+  assert.equal(foreign.status, 403);
+  assert.equal(((await foreign.json()) as ApiErrorDto).error, ERROR_CODES.FORBIDDEN);
+
+  const viewer = await request(`/api/channel/${channelId}/build/code`, {
+    token: viewerToken(channelId),
+  });
+  assert.equal(viewer.status, 200);
 });
 
 test('auth: 401 without a token, 403 for viewer mutations and foreign channels, broadcaster allowed', async () => {

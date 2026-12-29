@@ -1,0 +1,51 @@
+@if (store.mockMode()) {
+  <div class="state">
+    <p>PoB code is unavailable for mock builds.</p>
+  </div>
+} @else if (pobCode.code(); as code) {
+  <div class="code">
+    <div class="toolbar">
+      <span
+        class="toolbar__hint"
+        [class.toolbar__hint--copied]="copyStatus() === 'copied'"
+        [class.toolbar__hint--manual]="copyStatus() === 'manual'"
+        aria-live="polite"
+      >
+        @switch (copyStatus()) {
+          @case ('copied') {
+            Copied to clipboard.
+          }
+          @case ('manual') {
+            Clipboard is blocked in this iframe — press Ctrl+C (⌘C on Mac).
+          }
+          @default {
+            Use Copy or press Ctrl+C / ⌘C to copy the code.
+          }
+        }
+      </span>
+      <button class="btn btn--small" type="button" (click)="copy()">Copy</button>
+    </div>
+
+    <textarea
+      #codeArea
+      class="code__area"
+      readonly
+      wrap="soft"
+      spellcheck="false"
+      autocomplete="off"
+      aria-label="Path of Building code"
+      [value]="code"
+      (focus)="onFocus()"
+    ></textarea>
+  </div>
+} @else if (pobCode.error(); as error) {
+  <div class="state state--error">
+    <p>{{ error }}</p>
+    <button class="btn btn--small" type="button" (click)="retry()">Retry</button>
+  </div>
+} @else {
+  <div class="state" role="status">
+    <span class="spinner" aria-hidden="true"></span>
+    <p>Loading PoB code…</p>
+  </div>
+}

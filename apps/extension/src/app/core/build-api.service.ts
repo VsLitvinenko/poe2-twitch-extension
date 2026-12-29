@@ -6,6 +6,7 @@ import type {
   BuildListResponse,
   ChannelBuildDto,
   ImportBuildRequest,
+  PobCodeDto,
   SaveBuildRequest,
   TreeDataDto,
 } from '@poe2-twitch/shared';
@@ -36,6 +37,14 @@ export class BuildApiService {
     return this.http.get<BuildDto>(`${this.apiBase}/api/channel/${this.encode(channelId)}/build`, {
       headers: this.authHeaders(jwt),
     });
+  }
+
+  /** Raw PoB export code of the active build, loaded lazily by the PoB Code tab. */
+  getActiveBuildCode(channelId: string, jwt: string | null): Observable<PobCodeDto> {
+    return this.http.get<PobCodeDto>(
+      `${this.apiBase}/api/channel/${this.encode(channelId)}/build/code`,
+      { headers: this.authHeaders(jwt) },
+    );
   }
 
   listBuilds(channelId: string, jwt: string | null): Observable<BuildListResponse> {

@@ -238,6 +238,12 @@
   overflow: auto;
   scrollbar-gutter: stable;
   padding: 14px 16px 16px;
+
+  &--fill {
+    display: flex;
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
 }
 
 .panel__state {

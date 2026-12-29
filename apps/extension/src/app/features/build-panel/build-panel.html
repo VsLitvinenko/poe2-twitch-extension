@@ -94,7 +94,12 @@
       }
     </nav>
 
-    <div class="panel__body" [attr.id]="'panel-' + store.activeTab()" role="tabpanel">
+    <div
+      class="panel__body"
+      [class.panel__body--fill]="store.activeTab() === 'pob-code'"
+      [attr.id]="'panel-' + store.activeTab()"
+      role="tabpanel"
+    >
       @switch (store.activeTab()) {
         @case ('gear') {
           <app-gear-tab />
@@ -107,6 +112,9 @@
         }
         @case ('stats') {
           <app-stats-tab />
+        }
+        @case ('pob-code') {
+          <app-pob-code-tab />
         }
       }
     </div>

@@ -66,6 +66,11 @@ export interface BuildListResponse {
   builds: ChannelBuildDto[];
 }
 
+/** Body of `GET /api/channel/:channelId/build/code`: the raw PoB export code of the active build. */
+export interface PobCodeDto {
+  code: string;
+}
+
 export const SUPPORTED_TREE_VERSIONS = ['1_0'] as const;
 export type TreeVersion = (typeof SUPPORTED_TREE_VERSIONS)[number];
 

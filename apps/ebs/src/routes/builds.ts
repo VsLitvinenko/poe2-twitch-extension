@@ -59,5 +59,10 @@ export function createBuildsRouter(options: BuildsRouterOptions): Router {
     res.json(await service.getActiveBuild(routeParam(req, 'channelId')));
   });
 
+  router.get('/build/code', requireChannelAccess(auth), async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await service.getActiveBuildCode(routeParam(req, 'channelId')));
+  });
+
   return router;
 }
