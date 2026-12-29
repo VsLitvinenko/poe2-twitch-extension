@@ -97,12 +97,35 @@ function decodeHtmlEntities(value: string): string {
     .replace(/&gt;/g, '>');
 }
 
+const CDN_IMAGE_BASE = 'https://cdn.poe2db.tw/image/';
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Normalizes an icon URL extracted from a poe2db page: relative paths are resolved against
+ * the CDN image root (`https://cdn.poe2db.tw/image/`). poe2db `og:image` often points to a
+ * `.png` that only exists as `.webp` on the CDN, so when the page body references the same
+ * image with another extension, that absolute URL is preferred.
+ */
+function normalizeCdnImageUrl(raw: string, html: string): string | null {
+  const value = decodeHtmlEntities(raw).trim();
+  if (!value) return null;
+  if (/^https?:\/\//i.test(value)) return value;
+  const relative = value.replace(/^\/+/, '').replace(/^image\//i, '');
+  const normalized = `${CDN_IMAGE_BASE}${relative}`;
+  const stem = normalized.replace(/\.[a-z0-9]+$/i, '');
+  const inPage = new RegExp(`${escapeRegExp(stem)}\\.[a-z0-9]+`, 'i').exec(html)?.[0];
+  return inPage ?? normalized;
+}
+
 function extractMetaImage(html: string): string | null {
   for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
     const tag = match[0];
     if (!/property=["']og:image["']/i.test(tag)) continue;
     const content = /content=["']([^"']+)["']/i.exec(tag)?.[1];
-    if (content) return decodeHtmlEntities(content);
+    if (content) return normalizeCdnImageUrl(content, html);
   }
   return null;
 }
@@ -113,7 +136,7 @@ export function extractGemIcon(html: string): string | null {
     const tag = match[0];
     if (!/\bclass=["'][^"']*\bgemSkill\b[^"']*["']/i.test(tag)) continue;
     const src = /\bsrc=["']([^"']+)["']/i.exec(tag)?.[1];
-    if (src) return decodeHtmlEntities(src);
+    if (src) return normalizeCdnImageUrl(src, html);
   }
   const support = /https:\/\/cdn\.poe2db\.tw\/image\/art\/2dart\/skillicons\/support\/4k\/[^"'\s<>]+/i.exec(html)?.[0];
   if (support) return decodeHtmlEntities(support);

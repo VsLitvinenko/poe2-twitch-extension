@@ -63,6 +63,38 @@ test('extractGemIcon: active gem, support/lineage, og:image fallback', () => {
   assert.equal(extractGemIcon('<html><body>nothing</body></html>'), null);
 });
 
+test('extractGemIcon/extractItemIcon: relative og:image resolves against the CDN', () => {
+  // poe2db pages like `Biting Frost` expose a relative `.png` og:image while the page body
+  // references the real `.webp` icon on the CDN.
+  const relativeWithWebp =
+    '<meta property="og:image" content="Art/2DArt/SkillIcons/passives/colddamage.png" />' +
+    '<img loading="lazy" src="https://cdn.poe2db.tw/image/Art/2DArt/SkillIcons/passives/colddamage.webp">';
+  assert.equal(
+    extractGemIcon(relativeWithWebp),
+    'https://cdn.poe2db.tw/image/Art/2DArt/SkillIcons/passives/colddamage.webp',
+  );
+
+  const relativeOnly =
+    '<meta property="og:image" content="Art/2DItems/Rings/Basetypes/GoldRing.webp" />';
+  assert.equal(
+    extractGemIcon(relativeOnly),
+    'https://cdn.poe2db.tw/image/Art/2DItems/Rings/Basetypes/GoldRing.webp',
+  );
+  assert.equal(
+    extractItemIcon(relativeOnly),
+    'https://cdn.poe2db.tw/image/Art/2DItems/Rings/Basetypes/GoldRing.webp',
+  );
+
+  // Same image on the page with different casing is matched case-insensitively.
+  const differentCase =
+    '<meta property="og:image" content="art/2dart/skillicons/passives/colddamage.png" />' +
+    '<img src="https://cdn.poe2db.tw/image/Art/2DArt/SkillIcons/passives/ColdDamage.webp">';
+  assert.equal(
+    extractGemIcon(differentCase),
+    'https://cdn.poe2db.tw/image/Art/2DArt/SkillIcons/passives/ColdDamage.webp',
+  );
+});
+
 test('extractItemIcon: prefers og:image 2DItems, then first CDN 2DItems image', () => {
   const og =
     '<meta property="og:image" content="https://cdn.poe2db.tw/image/Art/2DItems/Amours/Gloves/Uniques/AtzirisAcuity.webp" />';

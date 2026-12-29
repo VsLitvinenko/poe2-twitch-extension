@@ -115,7 +115,9 @@ async function main(): Promise<void> {
   logger = createLogger({ level: config.logLevel });
 
   const runtime = await createRepository(config, logger.child({ component: 'db' }));
-  const icons = createIconResolver(config.iconResolver, logger.child({ component: 'icons' }));
+  const icons = createIconResolver(config.iconResolver, logger.child({ component: 'icons' }), {
+    iconsBaseUrl: config.iconsBaseUrl,
+  });
   const app = createApp({
     repository: runtime.repository,
     icons,

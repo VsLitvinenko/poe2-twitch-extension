@@ -18,6 +18,7 @@
     "build:tree": "node scripts/build-tree-data.mjs",
     "build:bases": "node scripts/build-item-bases.mjs",
     "build:gems": "node scripts/build-gem-descriptions.mjs",
+    "build:icons": "tsx scripts/build-icon-base.mts",
     "test": "npm run build:shared && npm run test --workspace @poe2-twitch/ebs"
   }
 }

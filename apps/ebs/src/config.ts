@@ -8,8 +8,10 @@ export interface EbsConfig {
   readonly isProduction: boolean;
   readonly mongodbUri: string | null;
   readonly twitchExtensionSecret: string | null;
-  /** Icon resolver strategy selected by `ICON_RESOLVER` (`poe2wiki` by default, `poe2db`, or `none`). */
+  /** Icon resolver strategy selected by `ICON_RESOLVER` (`poe2wiki` by default, `poe2db`, `local`, or `none`). */
   readonly iconResolver: IconResolverKind;
+  /** Public EBS base URL used by the `local` resolver for icon URLs (`ICONS_BASE_URL`). */
+  readonly iconsBaseUrl: string;
   /** Minimum log level selected by `LOG_LEVEL` (`info` by default). */
   readonly logLevel: LogLevel;
   /** Requests to channel `dev` may skip the extension JWT outside production. */
@@ -27,6 +29,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): EbsConfig {
   const mongodbUri = env.MONGODB_URI?.trim() || null;
   const twitchExtensionSecret = env.TWITCH_EXTENSION_SECRET?.trim() || null;
   const iconResolver = parseIconResolverKind(env.ICON_RESOLVER);
+  const iconsBaseUrl = (env.ICONS_BASE_URL ?? '').trim().replace(/\/+$/, '');
   const logLevel = parseLogLevel(env.LOG_LEVEL);
 
   if (isProduction) {
@@ -45,6 +48,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): EbsConfig {
     mongodbUri,
     twitchExtensionSecret,
     iconResolver,
+    iconsBaseUrl,
     logLevel,
     allowDevBypass: !isProduction,
   };

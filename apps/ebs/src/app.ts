@@ -19,11 +19,16 @@ import { parseBuild } from './pob/parse.js';
 import { normalizeImportRequest } from './pob/request.js';
 import { getTreeEtag, getTreeRawJson, isSupportedTreeVersion } from './pob/tree-data.js';
 import { createBuildsRouter } from './routes/builds.js';
+import { createIconsRouter } from './routes/icons.js';
 import { createUserscriptRouter } from './routes/userscript.js';
 
 export interface CreateAppOptions {
   /** Icon resolver used by build parsing routes. Defaults to a disk-cached poe2wiki resolver. */
   icons?: IconResolver;
+  /** Public API base URL for the default icon resolver when it is `local`. */
+  iconsBaseUrl?: string;
+  /** Directory with local icon files (defaults to `data/icons/files`). */
+  iconFilesDir?: string;
   /** Channel build storage. Defaults to an in-memory repository (tests / local runs without Mongo). */
   repository?: BuildRepository;
   /** Twitch extension JWT verification settings. */
@@ -36,7 +41,11 @@ export function createApp(options: CreateAppOptions = {}) {
   const app = express();
   const logger = options.logger ?? silentLogger;
   const httpLogger = logger.child({ component: 'http' });
-  const icons = options.icons ?? createIconResolver(undefined, logger.child({ component: 'icons' }));
+  const icons =
+    options.icons ??
+    createIconResolver(undefined, logger.child({ component: 'icons' }), {
+      iconsBaseUrl: options.iconsBaseUrl,
+    });
   const repository = options.repository ?? new InMemoryBuildRepository();
   const auth: TwitchAuthOptions = options.auth ?? { secret: null, allowDevBypass: true };
   const builds = new BuildService({
@@ -111,6 +120,7 @@ export function createApp(options: CreateAppOptions = {}) {
   });
 
   app.use('/api/userscript', createUserscriptRouter());
+  app.use('/api/icons', createIconsRouter({ filesDir: options.iconFilesDir }));
 
   app.use('/api/channel/:channelId', createBuildsRouter({ service: builds, auth }));
 
