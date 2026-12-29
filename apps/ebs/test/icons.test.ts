@@ -14,8 +14,10 @@ import {
   Poe2DbIconResolver,
   extractGemIcon,
   extractItemIcon,
+  extractItemIconVariant,
   poe2dbPageUrl,
   poe2dbSlug,
+  splitItemVariantName,
 } from '../src/icons/poe2db-icon-resolver.js';
 import {
   Poe2WikiIconResolver,
@@ -118,6 +120,45 @@ test('extractItemIcon: prefers og:image 2DItems, then first CDN 2DItems image', 
   );
 
   assert.equal(extractItemIcon('<html><body>nothing</body></html>'), null);
+});
+
+test('extractItemIconVariant: picks the icon from the tab whose properties match the variant', () => {
+  const html = [
+    '<div class="tab-content">',
+    '<div id="EnergyBladeStormBladeOneHand" class="tab-pane fade show active">',
+    '<div class="property">One Hand Swords</div>',
+    '<img loading="lazy" src="https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordStormBlade.webp"/>',
+    '</div>',
+    '<div id="EnergyBladeStormBladeTwoHand" class="tab-pane fade">',
+    '<div class="property">Two Hand Swords</div>',
+    '<img loading="lazy" src="https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/TwoHandSwordStormBlade.webp"/>',
+    '</div>',
+    '<div id="storm_bladebuff" class="tab-pane fade"><div class="property">Buff</div></div>',
+    '</div>',
+  ].join('');
+  assert.equal(
+    extractItemIconVariant(html, 'One Hand'),
+    'https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordStormBlade.webp',
+  );
+  assert.equal(
+    extractItemIconVariant(html, 'Two Hand'),
+    'https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/TwoHandSwordStormBlade.webp',
+  );
+  assert.equal(extractItemIconVariant(html, 'One Hand Axe'), null);
+  assert.equal(extractItemIconVariant('<html></html>', 'One Hand'), null);
+});
+
+test('splitItemVariantName: splits hidden One/Two Handed PoB bases into page and tab property', () => {
+  assert.deepEqual(splitItemVariantName('Energy Blade One Handed'), {
+    page: 'Energy Blade',
+    property: 'One Hand',
+  });
+  assert.deepEqual(splitItemVariantName('Energy Blade Two Handed'), {
+    page: 'Energy Blade',
+    property: 'Two Hand',
+  });
+  assert.equal(splitItemVariantName('Gold Ring'), null);
+  assert.equal(splitItemVariantName('Some One Handed Thing'), null);
 });
 
 test('Poe2DbIconResolver: resolves, caches on disk, negative-caches, respects concurrency and retries', async () => {
@@ -271,6 +312,67 @@ test('Poe2DbIconResolver: runic-prefixed base falls back to the prefixed page wh
   };
   assert.equal(saved.version, 1);
   assert.equal(saved.entries['item:Elegant Focus'], iconUrl);
+});
+
+test('Poe2DbIconResolver: hidden One/Two Handed bases fall back to the tabbed parent page', async () => {
+  const cachePath = tempCachePath();
+  const calls: string[] = [];
+  const html = [
+    '<div class="tab-content">',
+    '<div id="EnergyBladeStormBladeOneHand" class="tab-pane fade show active">',
+    '<div class="property">One Hand Swords</div>',
+    '<img src="https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordStormBlade.webp"/>',
+    '</div>',
+    '<div id="EnergyBladeStormBladeTwoHand" class="tab-pane fade">',
+    '<div class="property">Two Hand Swords</div>',
+    '<img src="https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/TwoHandSwordStormBlade.webp"/>',
+    '</div>',
+    '</div>',
+  ].join('');
+  const fakeFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith('/Energy_Blade')) return new Response(html, { status: 200 });
+    return new Response('not found', { status: 404 });
+  }) as typeof fetch;
+
+  const resolver = new Poe2DbIconResolver({ cachePath, fetchImpl: fakeFetch });
+  const icons = await resolver.resolveAll([
+    {
+      key: itemIconKey('Energy Blade One Handed'),
+      kind: 'item',
+      queries: ['Energy Blade One Handed'],
+    },
+    {
+      key: itemIconKey('Energy Blade Two Handed'),
+      kind: 'item',
+      queries: ['Energy Blade Two Handed'],
+    },
+  ]);
+  await resolver.flush();
+
+  assert.equal(
+    icons.get('item:Energy Blade One Handed'),
+    'https://cdn.poe2db.tw/image/Art/2DItems/Weapons/OneHandWeapons/OneHandSwords/OneHandSwordStormBlade.webp',
+  );
+  assert.equal(
+    icons.get('item:Energy Blade Two Handed'),
+    'https://cdn.poe2db.tw/image/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/TwoHandSwordStormBlade.webp',
+  );
+  assert.deepEqual(
+    calls.map((url) => new URL(url).pathname).sort(),
+    [
+      '/us/Energy_Blade',
+      '/us/Energy_Blade',
+      '/us/Energy_Blade_One_Handed',
+      '/us/Energy_Blade_Two_Handed',
+    ],
+  );
+  const saved = JSON.parse(fs.readFileSync(cachePath, 'utf8')) as {
+    version: number;
+    entries: Record<string, string | null>;
+  };
+  assert.equal(saved.entries['item:Energy Blade Two Handed'], icons.get('item:Energy Blade Two Handed'));
 });
 
 test('Poe2DbIconResolver: disabled mode never calls fetch', async () => {

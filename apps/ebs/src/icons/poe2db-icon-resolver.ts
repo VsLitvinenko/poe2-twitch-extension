@@ -152,6 +152,41 @@ export function extractItemIcon(html: string): string | null {
   return og;
 }
 
+/**
+ * Extracts the icon of one variant from a tabbed poe2db item page. PoB has hidden bases
+ * like `Energy Blade One Handed` / `Energy Blade Two Handed` that share a single page
+ * (`Energy Blade`) with separate tabs labelled by item class (`One Hand Swords` /
+ * `Two Hand Swords`). Finds the tab pane whose item properties contain `property` and
+ * extracts the icon from it.
+ */
+export function extractItemIconVariant(html: string, property: string): string | null {
+  const wanted = property.trim().toLowerCase();
+  if (!wanted) return null;
+  const panes = [...html.matchAll(/<div\s+id="[^"]+"\s+class="tab-pane[^"]*">/gi)];
+  for (let index = 0; index < panes.length; index++) {
+    const start = panes[index]!.index ?? 0;
+    const end = index + 1 < panes.length ? (panes[index + 1]!.index ?? html.length) : html.length;
+    const pane = html.slice(start, end);
+    const properties = [...pane.matchAll(/<div class="property">([^<]*)<\/div>/gi)].map((match) =>
+      decodeHtmlEntities(match[1] ?? '').toLowerCase(),
+    );
+    if (!properties.some((value) => value.includes(wanted))) continue;
+    const icon = extractItemIcon(pane);
+    if (icon) return icon;
+  }
+  return null;
+}
+
+/**
+ * Splits hidden PoB base names like `Energy Blade One Handed` into the shared poe2db page
+ * name (`Energy Blade`) and the tab property to match (`One Hand`).
+ */
+export function splitItemVariantName(name: string): { page: string; property: string } | null {
+  const match = /^(.+?) (One|Two) Handed$/i.exec(name.trim());
+  if (!match?.[1] || !match[2]) return null;
+  return { page: match[1], property: `${match[2]} Hand` };
+}
+
 export interface Poe2DbIconResolverOptions {
   cachePath?: string;
   fetchImpl?: typeof fetch;
@@ -237,11 +272,24 @@ export class Poe2DbIconResolver extends CachedIconResolver {
       if (outcome.icon) return outcome;
       // Definitive miss on this page: try the next candidate (e.g. base type for uniques).
       if (!outcome.cacheable) return outcome;
+      if (request.kind === 'item') {
+        // Hidden PoB bases `... One Handed` / `... Two Handed` share the parent page with tabs.
+        const variant = splitItemVariantName(trimmed);
+        if (variant) {
+          const variantOutcome = await this.fetchPageIcon(variant.page, 'item', variant.property);
+          if (variantOutcome.icon) return variantOutcome;
+          if (!variantOutcome.cacheable) return variantOutcome;
+        }
+      }
     }
     return { icon: null, cacheable: true };
   }
 
-  private async fetchPageIcon(name: string, kind: 'gem' | 'item'): Promise<IconOutcome> {
+  private async fetchPageIcon(
+    name: string,
+    kind: 'gem' | 'item',
+    variantProperty?: string,
+  ): Promise<IconOutcome> {
     const url = poe2dbPageUrl(name);
     let lastOutcome: IconOutcome = { icon: null, cacheable: false };
     let lastError: unknown = null;
@@ -270,7 +318,12 @@ export class Poe2DbIconResolver extends CachedIconResolver {
         }
 
         const html = await res.text();
-        const icon = kind === 'gem' ? extractGemIcon(html) : extractItemIcon(html);
+        const icon =
+          kind === 'gem'
+            ? extractGemIcon(html)
+            : variantProperty
+              ? extractItemIconVariant(html, variantProperty)
+              : extractItemIcon(html);
         return { icon, cacheable: true };
       } catch (err) {
         lastError = err;

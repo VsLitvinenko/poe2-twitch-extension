@@ -5,6 +5,32 @@ export function gemIconKey(name: string): string {
   return `gem:${name.trim()}`;
 }
 
+export interface GemIconAlias {
+  /** Name prefix used by PoB for the templated gem (e.g. `Companion: Zekoa, the Headcrusher`). */
+  prefix: string;
+  /** Base gem whose icon is shown for the templated gem. */
+  gemName: string;
+}
+
+/**
+ * Templated minion gems in PoB (`Companion: <beast>`, `Spectre: <spectre>`, `Soul Crystal: <minion>`)
+ * share the icon of the base gem that grants them. Maps the name prefix to that base gem name.
+ */
+export const GEM_ICON_ALIASES: readonly GemIconAlias[] = [
+  { prefix: 'Companion:', gemName: 'Tame Beast' },
+  { prefix: 'Spectre:', gemName: 'Bind Spectre' },
+  { prefix: 'Soul Crystal:', gemName: 'His Grave Command' },
+];
+
+/** Resolves a gem name to the name whose icon it uses (templated minion gems map to their base gem). */
+export function gemIconName(name: string): string {
+  const trimmed = name.trim();
+  for (const { prefix, gemName } of GEM_ICON_ALIASES) {
+    if (trimmed.startsWith(prefix)) return gemName;
+  }
+  return trimmed;
+}
+
 /** Cache key for an item icon (`item:<unique name>` or `item:<ordinary base type>`). */
 export function itemIconKey(name: string): string {
   return `item:${name.trim()}`;

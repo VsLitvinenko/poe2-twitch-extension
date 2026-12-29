@@ -579,6 +579,37 @@ test('collectIconRequests/applyIcons: runic-prefixed bases share the ordinary ba
   assert.equal(boots.iconUrl, icons.get('item:Simple Boots'));
 });
 
+test('collectIconRequests/applyIcons: templated minion gems use the base gem icon', async () => {
+  const build = await parseBuild({ code: fixtureCode });
+  const gem = build.skillGroups[0]!.gems[0]!;
+  gem.name = 'Companion: Zekoa, the Headcrusher';
+  const spectre = build.skillGroups[0]!.gems[1]!;
+  spectre.name = 'Spectre: Skeleton Sniper';
+  const soulCrystal = build.skillGroups[0]!.gems[2]!;
+  soulCrystal.name = 'Soul Crystal: The Unborn Lich';
+
+  const requests = collectIconRequests(build);
+  const gemKeys = requests.filter((request) => request.kind === 'gem').map((request) => request.key);
+  assert.ok(gemKeys.includes('gem:Tame Beast'));
+  assert.ok(gemKeys.includes('gem:Bind Spectre'));
+  assert.ok(gemKeys.includes('gem:His Grave Command'));
+  assert.ok(!gemKeys.some((key) => key.startsWith('gem:Companion:')));
+
+  const icons = new Map<string, string | null>([
+    ['gem:Tame Beast', 'https://example.test/tame-beast.webp'],
+    ['gem:Bind Spectre', 'https://example.test/bind-spectre.webp'],
+    ['gem:His Grave Command', 'https://example.test/his-grave-command.webp'],
+  ]);
+  applyIcons(build, icons);
+  assert.equal(gem.iconUrl, 'https://example.test/tame-beast.webp');
+  assert.equal(spectre.iconUrl, 'https://example.test/bind-spectre.webp');
+  assert.equal(soulCrystal.iconUrl, 'https://example.test/his-grave-command.webp');
+  // Displayed names are unchanged.
+  assert.equal(gem.name, 'Companion: Zekoa, the Headcrusher');
+  assert.equal(spectre.name, 'Spectre: Skeleton Sniper');
+  assert.equal(soulCrystal.name, 'Soul Crystal: The Unborn Lich');
+});
+
 test('parseBuild: accepts any IconResolver strategy implementation', async () => {
   const { IconResolver } = await import('../src/icons/icon-resolver.js');
   class StubIconResolver extends IconResolver {

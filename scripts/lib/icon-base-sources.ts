@@ -1,4 +1,5 @@
 import {
+  GEM_ICON_ALIASES,
   characterIconKey,
   gemIconKey,
   itemIconKey,
@@ -86,6 +87,44 @@ export function parsePobUniqueBlocks(lua: string): PobUnique[] {
       break;
     }
     result.push({ name, baseType });
+  }
+  return result;
+}
+
+/**
+ * Parses programmatically generated uniques from PoB `src/Data/Uniques/Special/Generated.lua`.
+ * Those are not `[[ ... ]]` blocks: each unique is a Lua table of string literals
+ * (`local megalomaniac = { "Megalomaniac", "Diamond", ... }`) appended to
+ * `data.uniques.generated` via `table.insert(data.uniques.generated, table.concat(<var>, "\n"))`.
+ * Only tables actually appended to `data.uniques.generated` are used (helper tables like
+ * `excludedItemKeystones` or `baseModNames` are ignored). The first entry is the name, the
+ * second the base type.
+ */
+export function parsePobGeneratedUniques(lua: string): PobUnique[] {
+  const generatedVars = new Set<string>();
+  for (const match of lua.matchAll(
+    /table\.insert\(\s*data\.uniques\.generated\s*,\s*table\.concat\(\s*([A-Za-z_]\w*)\s*,/g,
+  )) {
+    if (match[1]) generatedVars.add(match[1]);
+  }
+  if (generatedVars.size === 0) return [];
+
+  const result: PobUnique[] = [];
+  const lines = lua.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const header = /^\s*local\s+([A-Za-z_]\w*)\s*=\s*\{\s*(?:--.*)?$/.exec(lines[i] ?? '');
+    if (!header || !generatedVars.has(header[1] ?? '')) continue;
+    const entries: string[] = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      const line = (lines[j] ?? '').trim();
+      if (line === '' || line.startsWith('--')) continue;
+      if (line === '}') break;
+      const literal = /^"((?:[^"\\]|\\.)*)"\s*,?\s*(?:--.*)?$/.exec(line);
+      if (literal?.[1] !== undefined) entries.push(unescapeLuaString(literal[1]));
+    }
+    const name = entries[0]?.trim();
+    if (!name) continue;
+    result.push({ name, baseType: entries[1]?.trim() ?? '' });
   }
   return result;
 }
@@ -180,11 +219,22 @@ export function collectIconBaseRequests(sources: IconBaseSources): IconRequest[]
     add({ key: itemIconKey(name), kind: 'item', queries });
   }
 
+  const gemAliasTargets = new Set<string>();
   for (const gem of sources.gems) {
     const name = gem.name.trim();
-    if (!name || name.includes('{')) continue;
+    if (!name) continue;
+    if (name.includes('{')) {
+      // Templated minion gems (`Companion: {0}`, `Spectre: {0}`, `Soul Crystal: {0}`): at runtime
+      // PoB replaces `{0}` with a minion name, and the icon is the base gem's icon.
+      const alias = GEM_ICON_ALIASES.find((entry) => name.startsWith(entry.prefix));
+      if (alias) gemAliasTargets.add(alias.gemName);
+      continue;
+    }
     const queries = dedupeQueries([name, gem.baseTypeName, gem.gemFamily]);
     add({ key: gemIconKey(name), kind: 'gem', queries });
+  }
+  for (const target of gemAliasTargets) {
+    add({ key: gemIconKey(target), kind: 'gem', queries: [target] });
   }
 
   return requests;

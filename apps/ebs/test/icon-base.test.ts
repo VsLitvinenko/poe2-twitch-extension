@@ -25,6 +25,7 @@ import {
 import {
   characterIconKey,
   gemIconKey,
+  gemIconName,
   itemIconKey,
   NullIconResolver,
 } from '../src/icons/icon-resolver.js';
@@ -32,11 +33,13 @@ import { LocalIconResolver } from '../src/icons/local-icon-resolver.js';
 import type { LogFields, Logger } from '../src/logger.js';
 import {
   collectIconBaseRequests,
+  parsePobGeneratedUniques,
   parsePobGems,
   parsePobUniqueBlocks,
   parseTreeClasses,
 } from '../../../scripts/lib/icon-base-sources.js';
 import {
+  POB_SPECIAL_UNIQUE_FILES,
   POB_UNIQUE_FILES,
   buildIconBase,
   looksLikeImage,
@@ -389,6 +392,70 @@ Requires Level 20
   assert.deepEqual(parsePobUniqueBlocks('return {\n}'), []);
 });
 
+test('parsePobGeneratedUniques: reads uniques built as Lua tables, ignores helper tables', () => {
+  const lua = `data.uniques.generated = { }
+
+local excludedItemKeystones = {
+	"Acrobatics",
+	"Dance with Death",
+}
+
+do
+	local against = {
+		"Against the Darkness",
+		"Time-Lost Diamond",
+		"Source: Drops from unique{Zarokh, the Temporal}",
+	}
+	table.insert(against, "Radius: Small")
+	table.insert(data.uniques.generated, table.concat(against, "\\n"))
+end
+
+do
+	local megalomaniac = {
+		"Megalomaniac",
+		"Diamond",
+		"Source: Drops from unique{Kosis, The Revelation}",
+		"Limited to: 1",
+	}
+	local megalomaniacMods = {}
+	for _, node in pairs(nodes) do
+		if node.isNotable == true and node.recipe then
+			table.insert(megalomaniacMods, node)
+		end
+	end
+	table.insert(data.uniques.generated, table.concat(megalomaniac, "\\n"))
+end
+
+do
+	local loreweave = {
+		"Loreweave",
+		"Ornate Ringmail",
+	}
+	local baseModNames = {
+		"UniqueAddedPhysicalDamage1BigRange",
+		"UniqueIncreasedAccuracy1BigRange",
+	}
+	table.insert(loreweave, "Variant: Test")
+	table.insert(data.uniques.generated, table.concat(loreweave, "\\n"))
+end`;
+  assert.deepEqual(parsePobGeneratedUniques(lua), [
+    { name: 'Against the Darkness', baseType: 'Time-Lost Diamond' },
+    { name: 'Megalomaniac', baseType: 'Diamond' },
+    { name: 'Loreweave', baseType: 'Ornate Ringmail' },
+  ]);
+  assert.deepEqual(parsePobGeneratedUniques('return {\n}'), []);
+  assert.deepEqual(parsePobGeneratedUniques('local x = {\n\t"X",\n\t"Y",\n}'), []);
+});
+
+test('gemIconName: templated minion gems map to their base gem icon', () => {
+  assert.equal(gemIconName('Companion: Zekoa, the Headcrusher'), 'Tame Beast');
+  assert.equal(gemIconName('Companion: Plague Harvester'), 'Tame Beast');
+  assert.equal(gemIconName('Spectre: Skeleton Sniper'), 'Bind Spectre');
+  assert.equal(gemIconName('Soul Crystal: The Unborn Lich'), 'His Grave Command');
+  assert.equal(gemIconName('  Arc  '), 'Arc');
+  assert.equal(gemIconName('Tame Beast'), 'Tame Beast');
+});
+
 test('parsePobGems: parses gem names, base types and families', () => {
   const lua = `-- Gem data
 return {
@@ -454,6 +521,25 @@ test('collectIconBaseRequests: mirrors the runtime icon requests', () => {
       kind: 'gem',
       queries: ['Fire Infusion', 'Fire'],
     },
+  ]);
+});
+
+test('collectIconBaseRequests: templated minion gems add their base gem requests', () => {
+  const requests = collectIconBaseRequests({
+    classes: [],
+    itemBases: [],
+    uniques: [],
+    gems: [
+      { name: 'Companion: {0}', baseTypeName: 'Companion: {0}', gemFamily: null },
+      { name: 'Spectre: {0}', baseTypeName: 'Spectre: {0}', gemFamily: null },
+      { name: 'Soul Crystal: {0}', baseTypeName: 'Soul Crystal: {0}', gemFamily: null },
+    ],
+  });
+
+  assert.deepEqual(requests, [
+    { key: gemIconKey('Tame Beast'), kind: 'gem', queries: ['Tame Beast'] },
+    { key: gemIconKey('Bind Spectre'), kind: 'gem', queries: ['Bind Spectre'] },
+    { key: gemIconKey('His Grave Command'), kind: 'gem', queries: ['His Grave Command'] },
   ]);
 });
 
@@ -532,12 +618,26 @@ Implicits: 1
 ]],
 }`;
 
+const GENERATED_LUA = `data.uniques.generated = { }
+
+do
+	local megalomaniac = {
+		"Megalomaniac",
+		"Diamond",
+		"Source: Drops from unique{Kosis, The Revelation}",
+	}
+	table.insert(megalomaniac, "Corrupted")
+	table.insert(data.uniques.generated, table.concat(megalomaniac, "\\n"))
+end`;
+
 const POE2DB_PAGES: Record<string, string> = {
   Arc: '<img class="gemSkill" src="https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/arc.webp">',
   Fire_Infusion:
     '<img class="gemSkill" src="https://cdn.poe2db.tw/image/art/2dart/skillicons/4k/fireinfusion.webp">',
   Test_Ring:
     '<meta property="og:image" content="https://cdn.poe2db.tw/image/Art/2DItems/Rings/testring.webp">',
+  Megalomaniac:
+    '<meta property="og:image" content="https://cdn.poe2db.tw/image/Art/2DItems/Jewels/DeliriumJewel.webp">',
   Gold_Ring:
     '<meta property="og:image" content="https://cdn.poe2db.tw/image/Art/2DItems/Rings/GoldRing.webp">',
   Bad_Base:
@@ -557,6 +657,9 @@ function createFakeFetch(state: FakeFetchState): typeof fetch {
       state.pobFetches.push(url);
       if (url.endsWith('/Gems.lua')) return new Response(GEMS_LUA, { status: 200 });
       if (url.endsWith('/Uniques/ring.lua')) return new Response(RING_LUA, { status: 200 });
+      if (url.endsWith('/Uniques/Special/Generated.lua')) {
+        return new Response(GENERATED_LUA, { status: 200 });
+      }
       if (url.includes('/Uniques/')) return new Response('return {\n}\n', { status: 200 });
       return new Response('', { status: 404 });
     }
@@ -614,13 +717,13 @@ test('buildIconBase: downloads icons, writes the manifest and is incremental', a
   const fixture = createBuildFixture();
   const summary = await buildIconBase(fixture.buildOptions);
 
-  assert.equal(summary.requests, 7);
-  assert.equal(summary.found, 6);
+  assert.equal(summary.requests, 8);
+  assert.equal(summary.found, 7);
   assert.equal(summary.misses, 1);
-  assert.equal(summary.downloaded, 6);
+  assert.equal(summary.downloaded, 7);
   assert.equal(summary.cached, 0);
   assert.equal(summary.errors, 0);
-  assert.equal(summary.entries, 6);
+  assert.equal(summary.entries, 7);
   assert.equal(summary.removedFiles, 0);
 
   const manifest = readManifestFile(fixture.manifestPath);
@@ -632,6 +735,7 @@ test('buildIconBase: downloads icons, writes the manifest and is incremental', a
     'gem:Arc',
     'gem:Fire Infusion',
     'item:Gold Ring',
+    'item:Megalomaniac',
     'item:Test Ring',
   ]);
   const expectEntry = (key: string, url: string) => {
@@ -653,14 +757,15 @@ test('buildIconBase: downloads icons, writes the manifest and is incremental', a
   );
   expectEntry('item:Gold Ring', 'https://cdn.poe2db.tw/image/Art/2DItems/Rings/GoldRing.webp');
   expectEntry('item:Test Ring', 'https://cdn.poe2db.tw/image/Art/2DItems/Rings/testring.webp');
-  assert.equal(fs.readdirSync(fixture.filesDir).length, 6);
+  expectEntry('item:Megalomaniac', 'https://cdn.poe2db.tw/image/Art/2DItems/Jewels/DeliriumJewel.webp');
+  assert.equal(fs.readdirSync(fixture.filesDir).length, 7);
 
   // LocalIconResolver serves the built base.
   const resolver = new LocalIconResolver({
     manifestPath: fixture.manifestPath,
     baseUrl: 'https://poe2tvtiltvinenko.ru',
   });
-  assert.equal(resolver.size, 6);
+  assert.equal(resolver.size, 7);
   const icons = await resolver.resolveAll([
     { key: gemIconKey('Arc'), kind: 'gem', queries: ['Arc'] },
     { key: gemIconKey('Missing Base'), kind: 'gem', queries: ['Missing Base'] },
@@ -678,8 +783,8 @@ test('buildIconBase: downloads icons, writes the manifest and is incremental', a
   assert.equal(fixture.state.pageFetches, pagesAfterFirst);
   assert.equal(fixture.state.cdnFetches, cdnAfterFirst);
   assert.equal(second.downloaded, 0);
-  assert.equal(second.cached, 6);
-  assert.equal(second.found, 6);
+  assert.equal(second.cached, 7);
+  assert.equal(second.found, 7);
   assert.equal(second.misses, 1);
   assert.equal(second.errors, 0);
   assert.equal(second.removedFiles, 0);
@@ -719,15 +824,15 @@ test('buildIconBase: dry run resolves without downloading or writing', async () 
   const fixture = createBuildFixture();
   const summary = await buildIconBase({ ...fixture.buildOptions, dryRun: true });
 
-  assert.equal(summary.requests, 7);
-  assert.equal(summary.found, 6);
+  assert.equal(summary.requests, 8);
+  assert.equal(summary.found, 7);
   assert.equal(summary.misses, 1);
   assert.equal(summary.downloaded, 0);
-  assert.equal(summary.wouldDownload, 6);
+  assert.equal(summary.wouldDownload, 7);
   assert.equal(summary.errors, 0);
-  assert.equal(summary.entries, 6);
-  // Characters come from static maps; only the 5 item/gem requests hit poe2db pages.
-  assert.equal(fixture.state.pageFetches, 5);
+  assert.equal(summary.entries, 7);
+  // Characters come from static maps; only the 6 item/gem requests hit poe2db pages.
+  assert.equal(fixture.state.pageFetches, 6);
   assert.equal(fixture.state.cdnFetches, 0);
   assert.equal(fs.existsSync(fixture.manifestPath), false);
   assert.equal(fs.existsSync(fixture.filesDir), false);
@@ -737,16 +842,20 @@ test('buildIconBase: non-image responses are reported as errors and not stored',
   const fixture = createBuildFixture({ itemBases: ['Bad Base'] });
   const summary = await buildIconBase({ ...fixture.buildOptions, only: ['item'] });
 
-  // The unique from ring.lua resolves; the base with a non-image CDN response does not.
-  assert.equal(summary.requests, 2);
-  assert.equal(summary.found, 2);
-  assert.equal(summary.downloaded, 1);
+  // The unique from ring.lua and the generated unique resolve; the base with a non-image CDN response does not.
+  assert.equal(summary.requests, 3);
+  assert.equal(summary.found, 3);
+  assert.equal(summary.downloaded, 2);
   assert.equal(summary.errors, 1);
-  assert.equal(summary.entries, 1);
-  assert.deepEqual(Object.keys(readManifestFile(fixture.manifestPath).entries), ['item:Test Ring']);
-  assert.deepEqual(fs.readdirSync(fixture.filesDir), [
-    iconFileName('https://cdn.poe2db.tw/image/Art/2DItems/Rings/testring.webp'),
+  assert.equal(summary.entries, 2);
+  assert.deepEqual(Object.keys(readManifestFile(fixture.manifestPath).entries), [
+    'item:Megalomaniac',
+    'item:Test Ring',
   ]);
+  assert.deepEqual(fs.readdirSync(fixture.filesDir).sort(), [
+    iconFileName('https://cdn.poe2db.tw/image/Art/2DItems/Jewels/DeliriumJewel.webp'),
+    iconFileName('https://cdn.poe2db.tw/image/Art/2DItems/Rings/testring.webp'),
+  ].sort());
 });
 
 test('POB_UNIQUE_FILES: covers the PoB unique slot files', () => {
@@ -754,6 +863,11 @@ test('POB_UNIQUE_FILES: covers the PoB unique slot files', () => {
   assert.ok(POB_UNIQUE_FILES.includes('body'));
   assert.ok(POB_UNIQUE_FILES.includes('wand'));
   assert.equal(new Set(POB_UNIQUE_FILES).size, POB_UNIQUE_FILES.length);
+});
+
+test('POB_SPECIAL_UNIQUE_FILES: includes generated uniques', () => {
+  assert.ok(POB_SPECIAL_UNIQUE_FILES.includes('Generated'));
+  assert.equal(new Set(POB_SPECIAL_UNIQUE_FILES).size, POB_SPECIAL_UNIQUE_FILES.length);
 });
 
 test('data/icons: committed icon base is consistent (entries exist, no orphan files)', () => {

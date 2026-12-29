@@ -1,8 +1,9 @@
 import type { BuildDto, BuildMetaDto, ImportBuildRequest, ItemDto } from '@poe2-twitch/shared';
-import { ERROR_CODES, RUNIC_BASE_PREFIX_RE, stripRunicBasePrefix } from '@poe2-twitch/shared';
+import { ERROR_CODES, stripRunicBasePrefix } from '@poe2-twitch/shared';
 import {
   characterIconKey,
   gemIconKey,
+  gemIconName,
   itemIconKey,
   type IconRequest,
   type IconResolver,
@@ -66,10 +67,10 @@ export function collectIconRequests(build: BuildDto): IconRequest[] {
   for (const group of build.skillGroups) {
     for (const gem of group.gems) {
       if (!gem.name) continue;
-      const key = gemIconKey(gem.name);
+      const key = gemIconKey(gemIconName(gem.name));
       if (seen.has(key)) continue;
       seen.add(key);
-      requests.push({ key, kind: 'gem', queries: [gem.name] });
+      requests.push({ key, kind: 'gem', queries: [gemIconName(gem.name)] });
     }
   }
 
@@ -112,7 +113,7 @@ export function applyIcons(build: BuildDto, icons: ReadonlyMap<string, string | 
   }
   for (const group of build.skillGroups) {
     for (const gem of group.gems) {
-      gem.iconUrl = gem.name ? (icons.get(gemIconKey(gem.name)) ?? null) : null;
+      gem.iconUrl = gem.name ? (icons.get(gemIconKey(gemIconName(gem.name))) ?? null) : null;
     }
   }
 }

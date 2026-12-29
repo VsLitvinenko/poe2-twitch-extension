@@ -15,6 +15,7 @@ import type { IconKind, IconRequest } from '../../apps/ebs/src/icons/icon-resolv
 import { Poe2DbIconResolver } from '../../apps/ebs/src/icons/poe2db-icon-resolver.js';
 import {
   collectIconBaseRequests,
+  parsePobGeneratedUniques,
   parsePobGems,
   parsePobUniqueBlocks,
   parseTreeClasses,
@@ -71,6 +72,9 @@ export const POB_UNIQUE_FILES = [
   'traptool',
   'wand',
 ] as const;
+
+/** PoB unique files under `Uniques/Special/` (generated and upcoming uniques). */
+export const POB_SPECIAL_UNIQUE_FILES = ['Generated', 'New', 'race'] as const;
 
 export const ALL_ICON_KINDS: readonly IconKind[] = ['gem', 'item', 'character'];
 
@@ -214,6 +218,32 @@ async function loadSources(options: LoadSourcesOptions): Promise<IconBaseSources
         throw new Error(`Failed to download PoB Uniques/${file}.lua (HTTP ${result.status})`);
       }
       uniques.push(...parsePobUniqueBlocks(result.text));
+    }
+    // `Uniques/Special/Generated.lua` builds its uniques in Lua code (not `[[ ... ]]` blocks);
+    // `New.lua` / `race.lua` are regular block files that may be empty.
+    const specialFiles = await Promise.all(
+      POB_SPECIAL_UNIQUE_FILES.map(async (file) => ({
+        file,
+        result: await fetchText(
+          `${options.pobBaseUrl}/Uniques/Special/${file}.lua`,
+          fetchImpl,
+          logger,
+        ),
+      })),
+    );
+    for (const { file, result } of specialFiles) {
+      if (!result.ok) {
+        if (result.status === 404) {
+          logger.warn('PoB special unique file is missing; skipped', { file });
+          continue;
+        }
+        throw new Error(`Failed to download PoB Uniques/Special/${file}.lua (HTTP ${result.status})`);
+      }
+      uniques.push(
+        ...(file === 'Generated'
+          ? parsePobGeneratedUniques(result.text)
+          : parsePobUniqueBlocks(result.text)),
+      );
     }
     logger.info('loaded item sources', { itemBases: itemBases.length, uniques: uniques.length });
   }
