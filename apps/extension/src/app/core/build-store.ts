@@ -9,6 +9,8 @@ import { TwitchService } from './twitch.service';
 
 export type TabId = 'gear' | 'gems' | 'passives' | 'stats' | 'pob-code';
 
+const AUTO_REFRESH_INTERVAL_MS = 60_000;
+
 @Injectable({ providedIn: 'root' })
 export class BuildStore {
   private readonly twitch = inject(TwitchService);
@@ -48,17 +50,37 @@ export class BuildStore {
         this.load();
       }
     });
+
+    // Periodically refresh the active build for viewers while the overlay panel is closed.
+    // `onCleanup` clears the previous timer whenever the conditions change or the store is destroyed.
+    effect((onCleanup) => {
+      const shouldAutoRefresh =
+        this.twitch.ready() &&
+        this.twitch.isViewer() &&
+        this.twitch.view() === 'overlay' &&
+        !this.panelOpen() &&
+        !this.mockMode();
+      if (!shouldAutoRefresh) return;
+
+      const timer = setInterval(() => this.load({ silent: true }), AUTO_REFRESH_INTERVAL_MS);
+      onCleanup(() => clearInterval(timer));
+    });
   }
 
   /**
    * Loads the active build of the channel from the EBS.
    * In dev mode a mock build is used when `?mock=` is set or the EBS cannot be reached;
    * an explicit `NO_BUILD` answer from the EBS is shown as an empty state.
+   * A silent load (periodic auto-refresh) keeps the current UI state and keeps the
+   * previous build if a transient request fails.
    */
-  load(): void {
+  load(options: { silent?: boolean } = {}): void {
+    const silent = options.silent === true;
     const requestId = ++this.loadRequestId;
-    this.loading.set(true);
-    this.error.set(null);
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
 
     if (this.twitch.mode() === 'dev' && this.forceMock()) {
       this.applyMockBuild();
@@ -69,7 +91,7 @@ export class BuildStore {
     if (!channelId) {
       this.loading.set(false);
       this.build.set(null);
-      this.error.set('Channel is not available yet.');
+      if (!silent) this.error.set('Channel is not available yet.');
       return;
     }
 
@@ -77,7 +99,10 @@ export class BuildStore {
       next: (build) => {
         if (requestId !== this.loadRequestId) return;
         this.mockMode.set(false);
-        this.applyBuild(build);
+        if (!silent || !this.isSameBuild(build)) {
+          this.applyBuild(build);
+        }
+        this.error.set(null);
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -86,6 +111,7 @@ export class BuildStore {
           this.mockMode.set(false);
           this.build.set(null);
           this.pobCode.reset();
+          this.error.set(null);
           this.loading.set(false);
           return;
         }
@@ -96,6 +122,12 @@ export class BuildStore {
             this.applyMockBuild();
             return;
           }
+        }
+        if (silent && this.build()) {
+          // Keep showing the stale build on a transient error from the periodic refresh.
+          console.warn('Failed to auto-refresh the active build', err);
+          this.loading.set(false);
+          return;
         }
         console.error('Failed to load the active build', err);
         this.build.set(null);
@@ -162,6 +194,11 @@ export class BuildStore {
 
   selectItem(item: ItemDto | null): void {
     this.selectedItem.set(item);
+  }
+
+  private isSameBuild(next: BuildDto): boolean {
+    const current = this.build();
+    return current !== null && JSON.stringify(current) === JSON.stringify(next);
   }
 
   private applyMockBuild(): void {
