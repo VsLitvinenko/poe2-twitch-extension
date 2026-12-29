@@ -9,6 +9,7 @@ import {
 import {
   CHARM_SLOTS,
   isWeaponSetSlot,
+  shouldShowBondedMods,
   weaponSlotLabel,
   type ItemDto,
   type ItemSlot as ItemSlotName,
@@ -95,10 +96,10 @@ export class GearTab {
   protected readonly hoveredItem = signal<ItemDto | null>(null);
   protected readonly pinnedItem = computed(() => this.store.selectedItem());
 
-  /** Active weapon set, initialised from the build and switchable locally. */
-  protected readonly weaponSet = linkedSignal<number>(() => {
-    const active = this.store.build()?.weaponSet ?? 1;
-    return Math.min(Math.max(1, Math.trunc(active) || 1), this.weaponSetCount());
+  /** Active weapon set, always starting at 1 for a newly loaded build and switchable locally. */
+  protected readonly weaponSet = linkedSignal({
+    source: () => this.store.build(),
+    computation: () => 1,
   });
 
   private readonly itemsBySlot = computed(
@@ -137,6 +138,13 @@ export class GearTab {
   protected readonly jewels = computed(() => this.store.build()?.jewels ?? []);
 
   protected readonly detailItem = computed(() => this.pinnedItem() ?? this.hoveredItem());
+
+  /** Bonded modifiers are shown only when they can work for this item in the current build. */
+  protected readonly bondedModsActive = computed(() => {
+    const build = this.store.build();
+    const item = this.detailItem();
+    return build !== null && item !== null && shouldShowBondedMods(item, build.passives);
+  });
 
   /** Charms sit in the six half-columns: two half-columns per charm, three per row. */
   protected charmColumn(index: number): string {

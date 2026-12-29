@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
   ITEM_MOD_FLAG_LABELS,
+  isBondedMod,
   type ItemDto,
   type ItemModDto,
   type ItemModFlag,
@@ -16,6 +17,7 @@ import { rarityClass, rarityLabel } from '../../../core/helpers/build-format';
 export class ItemTooltip {
   readonly item = input.required<ItemDto>();
   readonly pinned = input(false);
+  readonly bondedModsActive = input(false);
 
   protected readonly rarityClass = rarityClass;
   protected readonly rarityLabel = rarityLabel;
@@ -26,9 +28,11 @@ export class ItemTooltip {
   protected readonly modSections = computed(() => {
     const item = this.item();
     const uniqueClass = this.isUnique() ? ' tip__explicits--unique' : '';
+    const visibleMods = (mods: readonly ItemModDto[]): ItemModDto[] =>
+      this.bondedModsActive() ? [...mods] : mods.filter((mod) => !isBondedMod(mod));
     return [
-      { id: 'implicits', cssClass: 'tip__section tip__implicits', mods: item.implicits },
-      { id: 'explicits', cssClass: `tip__section tip__explicits${uniqueClass}`, mods: item.explicits },
+      { id: 'implicits', cssClass: 'tip__section tip__implicits', mods: visibleMods(item.implicits) },
+      { id: 'explicits', cssClass: `tip__section tip__explicits${uniqueClass}`, mods: visibleMods(item.explicits) },
     ].filter((section) => section.mods.length > 0);
   });
 

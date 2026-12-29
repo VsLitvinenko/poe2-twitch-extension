@@ -70,7 +70,11 @@
 
   <aside class="gear__detail" aria-live="polite">
     @if (detailItem(); as item) {
-      <app-item-tooltip [item]="item" [pinned]="pinnedItem()?.slot === item.slot" />
+      <app-item-tooltip
+        [item]="item"
+        [pinned]="pinnedItem()?.slot === item.slot"
+        [bondedModsActive]="bondedModsActive()"
+      />
     } @else {
       <div class="gear__hint">
         <p>Hover or tap an item to inspect its modifiers.</p>
