@@ -95,10 +95,10 @@ export class GearTab {
   protected readonly hoveredItem = signal<ItemDto | null>(null);
   protected readonly pinnedItem = computed(() => this.store.selectedItem());
 
-  /** Active weapon set, initialised from the build and switchable locally. */
-  protected readonly weaponSet = linkedSignal<number>(() => {
-    const active = this.store.build()?.weaponSet ?? 1;
-    return Math.min(Math.max(1, Math.trunc(active) || 1), this.weaponSetCount());
+  /** Active weapon set, always starting at 1 for a newly loaded build and switchable locally. */
+  protected readonly weaponSet = linkedSignal({
+    source: () => this.store.build(),
+    computation: () => 1,
   });
 
   private readonly itemsBySlot = computed(

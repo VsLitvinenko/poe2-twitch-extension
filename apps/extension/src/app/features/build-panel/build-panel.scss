@@ -8,7 +8,7 @@
   // тёмную схему включаем только внутри панели (скроллбары, нативные контролы, тултипы).
   color-scheme: dark;
   position: absolute;
-  top: calc(50% - 2px);
+  top: calc(50% - 8px);
   left: 16px;
   transform: translateY(-50%);
   // bottom: 80px;
