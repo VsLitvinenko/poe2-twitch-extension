@@ -33,6 +33,8 @@ export class BuildStore {
   );
   /** True when the current build comes from `MOCK_BUILDS` (no EBS request was made). */
   readonly mockMode = signal(false);
+  /** The PoB Code tab is hidden until an automatic copy attempt fails. */
+  readonly pobCodeTabVisible = signal(false);
 
   readonly meta = computed(() => this.build()?.meta ?? null);
   readonly stats = computed<StatDto[]>(() => this.build()?.stats ?? []);
@@ -83,6 +85,7 @@ export class BuildStore {
         if (hasApiErrorCode(err, ERROR_CODES.NO_BUILD)) {
           this.mockMode.set(false);
           this.build.set(null);
+          this.pobCode.reset();
           this.loading.set(false);
           return;
         }
@@ -96,6 +99,7 @@ export class BuildStore {
         }
         console.error('Failed to load the active build', err);
         this.build.set(null);
+        this.pobCode.reset();
         this.loading.set(false);
         this.error.set(apiErrorMessage(err, 'Failed to load the build.'));
       },
@@ -123,17 +127,36 @@ export class BuildStore {
   closePanel(): void {
     this.panelOpen.set(false);
     this.selectedItem.set(null);
+    if (this.activeTab() === 'pob-code') {
+      this.activeTab.set('gear');
+    }
+    this.pobCodeTabVisible.set(false);
+    this.pobCode.clearFeedback();
   }
 
   selectTab(tab: TabId): void {
+    if (tab === 'pob-code' && !this.pobCodeTabVisible()) return;
     this.activeTab.set(tab);
     this.selectedItem.set(null);
     if (tab === 'passives') {
       this.passiveTree.ensureLoaded(this.build()?.meta.treeVersion ?? '1_0');
     } else if (tab === 'gems') {
       this.gemDescriptions.ensureLoaded();
-    } else if (tab === 'pob-code' && !this.mockMode()) {
-      this.pobCode.ensureLoaded();
+    }
+  }
+
+  /**
+   * Copies the active build's PoB code from the header. On success the button briefly shows
+   * "Copied"; on failure the PoB Code tab is revealed, opened and explains why.
+   */
+  async copyPobCode(): Promise<void> {
+    if (this.pobCode.copying()) return;
+    const copied = await this.pobCode.copy(this.mockMode());
+    if (copied) return;
+    const notice = this.pobCode.notice();
+    if (notice) {
+      this.pobCodeTabVisible.set(true);
+      this.selectTab('pob-code');
     }
   }
 
@@ -159,8 +182,13 @@ export class BuildStore {
     }
 
     this.pobCode.reset();
-    if (this.activeTab() === 'pob-code' && !this.mockMode()) {
-      this.pobCode.ensureLoaded();
+    this.pobCodeTabVisible.set(false);
+    if (this.activeTab() === 'pob-code') {
+      this.activeTab.set('gear');
+    }
+    if (!this.mockMode()) {
+      // Prefetch so the header Copy button can copy synchronously inside the click gesture.
+      void this.pobCode.ensureLoaded();
     }
   }
 }

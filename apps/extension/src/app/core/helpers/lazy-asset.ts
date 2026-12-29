@@ -18,9 +18,12 @@ export class LazyAsset<T> {
   constructor(private readonly failureMessage: string) {}
 
   /** Loads the asset once per key. Concurrent calls share the pending request. */
-  ensureLoaded(key: string, source: () => Observable<T>): void {
-    if (this.request || (this.state() !== null && this.loadedKey === key)) {
-      return;
+  ensureLoaded(key: string, source: () => Observable<T>): Promise<void> {
+    if (this.request) {
+      return this.request;
+    }
+    if (this.state() !== null && this.loadedKey === key) {
+      return Promise.resolve();
     }
     const generation = ++this.generation;
     this.loading.set(true);
@@ -46,6 +49,7 @@ export class LazyAsset<T> {
         },
       });
     });
+    return this.request;
   }
 
   /** Drops the cached value and ignores any in-flight response. */

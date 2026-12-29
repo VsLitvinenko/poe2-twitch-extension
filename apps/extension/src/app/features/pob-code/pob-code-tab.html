@@ -1,31 +1,13 @@
+@if (!store.mockMode() && pobCode.notice(); as notice) {
+  <div class="notice" role="status">{{ notice }}</div>
+}
+
 @if (store.mockMode()) {
   <div class="state">
-    <p>PoB code is unavailable for mock builds.</p>
+    <p>{{ pobCode.notice() || 'PoB code is unavailable for mock builds.' }}</p>
   </div>
 } @else if (pobCode.code(); as code) {
   <div class="code">
-    <div class="toolbar">
-      <span
-        class="toolbar__hint"
-        [class.toolbar__hint--copied]="copyStatus() === 'copied'"
-        [class.toolbar__hint--manual]="copyStatus() === 'manual'"
-        aria-live="polite"
-      >
-        @switch (copyStatus()) {
-          @case ('copied') {
-            Copied to clipboard.
-          }
-          @case ('manual') {
-            Clipboard is blocked in this iframe — press Ctrl+C (⌘C on Mac).
-          }
-          @default {
-            Use Copy or press Ctrl+C / ⌘C to copy the code.
-          }
-        }
-      </span>
-      <button class="btn btn--small" type="button" (click)="copy()">Copy</button>
-    </div>
-
     <textarea
       #codeArea
       class="code__area"

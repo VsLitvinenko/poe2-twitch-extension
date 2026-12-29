@@ -15,30 +15,16 @@
   min-height: 0;
 }
 
-.toolbar {
-  display: flex;
+.notice {
   flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-
-  .btn {
-    flex: none;
-  }
-}
-
-.toolbar__hint {
-  min-width: 0;
-  font-size: 12px;
-  color: var(--text-dim);
-
-  &--copied {
-    color: var(--good);
-  }
-
-  &--manual {
-    color: var(--gold-bright);
-  }
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border: 1px solid rgba(224, 108, 108, 0.4);
+  border-radius: 6px;
+  background: rgba(224, 108, 108, 0.08);
+  color: #d68f8f;
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .code__area {

@@ -61,6 +61,34 @@
       </div>
       <div class="panel__actions">
         <button
+          class="copy-code"
+          type="button"
+          title="Copy PoB code"
+          [attr.aria-label]="pobCode.copied() ? 'PoB code copied' : 'Copy PoB code'"
+          [class.copy-code--copied]="pobCode.copied()"
+          [disabled]="store.loading() || pobCode.copying()"
+          (click)="copyPobCode()"
+        >
+          <span class="copy-code__icon" aria-hidden="true">{{ pobCode.copied() ? '✓' : '⧉' }}</span>
+          <span class="copy-code__labels" aria-hidden="true">
+            <span
+              class="copy-code__label"
+              [class.copy-code__label--visible]="!pobCode.copying() && !pobCode.copied()"
+            >
+              Copy PoB Code
+            </span>
+            <span class="copy-code__label" [class.copy-code__label--visible]="pobCode.copying()">
+              Copying…
+            </span>
+            <span class="copy-code__label" [class.copy-code__label--visible]="pobCode.copied()">
+              Copied
+            </span>
+          </span>
+          <span class="sr-only" role="status" aria-live="polite">{{
+            pobCode.copied() ? 'PoB code copied to clipboard' : ''
+          }}</span>
+        </button>
+        <button
           class="refresh"
           type="button"
           aria-label="Refresh build"
@@ -76,7 +104,7 @@
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Build sections">
-      @for (tab of tabs; track tab.id; let i = $index) {
+      @for (tab of tabs(); track tab.id; let i = $index) {
         <button
           class="tabs__tab"
           type="button"
