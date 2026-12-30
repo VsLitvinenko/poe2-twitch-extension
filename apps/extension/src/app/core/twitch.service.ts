@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { environment } from '../../environments/environment';
 
 export interface TwitchAuth {
   token: string;
@@ -41,13 +42,14 @@ function viewFromQuery(search: string): ExtensionView {
 
 /**
  * Thin wrapper around the Twitch Extension helper (`window.Twitch.ext`).
- * Outside Twitch (plain `ng serve`, or if the helper never authorizes) it falls back to dev mode.
+ * Outside Twitch (plain `ng serve`, or if the helper never authorizes) it falls back to dev mode
+ * in non-production builds only.
  */
 @Injectable({ providedIn: 'root' })
 export class TwitchService {
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly mode = signal<'twitch' | 'dev'>('dev');
+  readonly mode = signal<'twitch' | 'dev' | 'none'>(environment.production ? 'none' : 'dev');
   readonly authorized = signal(false);
   readonly channelId = signal<string | null>(null);
   readonly token = signal<string | null>(null);
@@ -109,6 +111,10 @@ export class TwitchService {
   }
 
   private enterDevMode(): void {
+    if (environment.production) {
+      console.error('Twitch extension helper is unavailable; dev mode is disabled in production.');
+      return;
+    }
     this.mode.set('dev');
     this.channelId.set(DEV_CHANNEL_ID);
     this.ready.set(true);
